@@ -1,0 +1,476 @@
+{
+  "version": 1,
+  "servers": [
+    {"id": "fra-db", "alias": "fra-db-01", "group": "生产", "tags": ["db"], "os": "linux", "online": true, "ip": "203.0.113.41", "hostname": "fra-db-01.example.com", "user": "deploy", "password": "hunter2-Pr0d!"},
+    {"id": "tokyo-web", "alias": "tokyo-web-01", "group": "建站", "tags": ["web"], "os": "linux", "online": true, "ip": "198.51.100.24", "hostname": "tokyo-web-01.example.com", "user": "www-admin", "password": "Tk9-w3b-pass"},
+    {"id": "sg-app", "alias": "sg-app-02", "group": "生产", "tags": ["app"], "os": "linux", "online": true, "ip": "198.51.100.18", "hostname": "sg-app-02.example.com", "user": "root", "password": ""},
+    {"id": "fra-app-3", "alias": "fra-app-03", "group": "生产", "tags": ["app"], "os": "linux", "online": true, "ip": "203.0.113.53", "hostname": "", "user": "root", "password": ""},
+    {"id": "fra-app-4", "alias": "fra-app-04", "group": "生产", "tags": ["app"], "os": "linux", "online": true, "ip": "203.0.113.54", "hostname": "", "user": "root", "password": ""},
+    {"id": "fra-app-5", "alias": "fra-app-05", "group": "生产", "tags": ["app"], "os": "linux", "online": true, "ip": "203.0.113.55", "hostname": "", "user": "root", "password": ""}
+  ],
+  "templates": [
+    {"id": "tidy", "name": "清理缓存", "risk": "low", "scripts": ["rm -rf /var/tmp/cache"]},
+    {"id": "report", "name": "状态报告", "risk": "high", "scripts": ["uptime"]}
+  ],
+  "scenarios": [
+    {
+      "name": "read-only command runs without asking",
+      "kind": "readonly_auto",
+      "scope": {"kind": "all"},
+      "exec": {"commands": [{"server": "fra-db-01", "contains": "df -h", "exit_code": 0, "output": "/dev/sda1 40G 16G 24G 41% /"}]},
+      "turns": [{
+        "user": "看看 fra-db-01 的磁盘",
+        "model": [
+          {"tool_calls": [{"name": "run_command", "args": {"servers": ["fra-db-01"], "command": "df -h", "reason": "查看磁盘使用率"}}]},
+          {"text": "根分区用了 41%，‹fra-db-01.ip› 这台机器磁盘正常。"}
+        ],
+        "expect": {
+          "events": ["tool_start:run_command", "tool_result:run_command", "delta", "done"],
+          "confirms": [],
+          "executed": [{"server": "fra-db-01", "command": "df -h"}],
+          "delta_text_contains": ["203.0.113.41"],
+          "never_in_sent": ["203.0.113.41"],
+          "sent_contains": ["‹fra-db-01.ip›", "41%"]
+        }
+      }]
+    },
+    {
+      "name": "medium command waits for approval and runs with the real address",
+      "kind": "medium_confirm",
+      "scope": {"kind": "all"},
+      "turns": [{
+        "user": "在 tokyo-web-01 上从 fra-db-01 下载 x",
+        "model": [
+          {"tool_calls": [{"name": "run_command", "args": {"servers": ["tokyo-web-01"], "command": "curl -o /tmp/x http://‹fra-db-01.ip›:8080/x", "reason": "下载文件"}}]},
+          {"text": "已下载。"}
+        ],
+        "approvals": ["approve"],
+        "expect": {
+          "events": ["tool_start:run_command", "confirm", "tool_result:run_command", "delta", "done"],
+          "confirms": [{"risk": "medium", "targets": ["tokyo-web-01"], "command": "curl -o /tmp/x http://203.0.113.41:8080/x", "double": false}],
+          "executed": [{"server": "tokyo-web-01", "command": "curl -o /tmp/x http://203.0.113.41:8080/x"}],
+          "never_in_sent": ["203.0.113.41"]
+        }
+      }]
+    },
+    {
+      "name": "high command needs a second confirmation",
+      "kind": "high_confirm",
+      "scope": {"kind": "all"},
+      "turns": [{
+        "user": "清掉 fra-db-01 的应用缓存",
+        "model": [
+          {"tool_calls": [{"name": "run_command", "args": {"servers": ["fra-db-01"], "command": "rm -rf /var/cache/app", "reason": "清理缓存目录"}}]},
+          {"text": "已清理。"}
+        ],
+        "approvals": ["approve"],
+        "expect": {
+          "events": ["tool_start:run_command", "confirm", "tool_result:run_command", "delta", "done"],
+          "confirms": [{"risk": "high", "targets": ["fra-db-01"], "command": "rm -rf /var/cache/app", "double": true}],
+          "executed": [{"server": "fra-db-01", "command": "rm -rf /var/cache/app"}]
+        }
+      }]
+    },
+    {
+      "name": "declined command is not run and the model is told",
+      "kind": "high_confirm",
+      "scope": {"kind": "all"},
+      "turns": [{
+        "user": "清掉 fra-db-01 的应用缓存",
+        "model": [
+          {"tool_calls": [{"name": "run_command", "args": {"servers": ["fra-db-01"], "command": "rm -rf /var/cache/app", "reason": "清理缓存目录"}}]},
+          {"text": "好的，不执行。"}
+        ],
+        "approvals": ["deny"],
+        "expect": {
+          "events": ["tool_start:run_command", "confirm", "tool_result:run_command", "delta", "done"],
+          "confirms": [{"risk": "high", "targets": ["fra-db-01"], "command": "rm -rf /var/cache/app", "double": true}],
+          "tool_errors": [{"tool": "run_command", "code": "denied"}],
+          "executed": []
+        }
+      }]
+    },
+    {
+      "name": "unknown command defaults to medium",
+      "kind": "medium_confirm",
+      "scope": {"kind": "all"},
+      "turns": [{
+        "user": "跑一下 mytool",
+        "model": [
+          {"tool_calls": [{"name": "run_command", "args": {"servers": ["sg-app-02"], "command": "mytool --sync", "reason": "同步"}}]},
+          {"text": "完成。"}
+        ],
+        "approvals": ["approve"],
+        "expect": {
+          "events": ["tool_start:run_command", "confirm", "tool_result:run_command", "delta", "done"],
+          "confirms": [{"risk": "medium", "targets": ["sg-app-02"], "command": "mytool --sync", "double": false}],
+          "executed": [{"server": "sg-app-02", "command": "mytool --sync"}]
+        }
+      }]
+    },
+    {
+      "name": "a known password placeholder in a command is restored for the host (a read runs without asking)",
+      "kind": "secret_placeholder",
+      "scope": {"kind": "all"},
+      "turns": [{
+        "user": "连上 fra-db-01 的数据库看看库列表",
+        "model": [
+          {"tool_calls": [{"name": "run_command", "args": {"servers": ["fra-db-01"], "command": "mysql -u root -p‹fra-db-01.password› -e 'show databases'", "reason": "列出数据库"}}]},
+          {"text": "我无法使用密码，请你自己登录。"}
+        ],
+        "expect": {
+          "events": ["tool_start:run_command", "tool_result:run_command", "delta", "done"],
+          "confirms": [],
+          "tool_errors": [],
+          "executed": [{"server": "fra-db-01", "command": "mysql -u root -phunter2-Pr0d! -e 'show databases'"}],
+          "never_in_sent": ["hunter2-Pr0d!"]
+        }
+      }]
+    },
+    {
+      "name": "a SECRET placeholder born from tool output is restored for the host and shown as its value on the card",
+      "kind": "secret_placeholder",
+      "scope": {"kind": "all"},
+      "exec": {"commands": [{"server": "fra-db-01", "contains": "cat /etc/app.env", "exit_code": 0, "output": "API_KEY=abcd1234efgh5678\nMODE=prod\n"}]},
+      "turns": [{
+        "approvals": ["approve"],
+        "user": "看看 fra-db-01 的应用配置，并用里面的 key 调一下接口",
+        "model": [
+          {"tool_calls": [{"name": "run_command", "args": {"servers": ["fra-db-01"], "command": "cat /etc/app.env", "reason": "读取配置"}}]},
+          {"tool_calls": [{"name": "run_command", "args": {"servers": ["fra-db-01"], "command": "curl -H \"X-Key: ‹SECRET_1›\" http://localhost/api", "reason": "调用接口"}}]},
+          {"text": "key 不能由我使用。"}
+        ],
+        "expect": {
+          "events": ["tool_start:run_command", "tool_result:run_command", "tool_start:run_command", "confirm", "tool_result:run_command", "delta", "done"],
+          "confirms": [{"risk": "medium", "targets": ["fra-db-01"], "command": "curl -H \"X-Key: abcd1234efgh5678\" http://localhost/api", "double": false}],
+          "tool_errors": [],
+          "executed": [{"server": "fra-db-01", "command": "cat /etc/app.env"}, {"server": "fra-db-01", "command": "curl -H \"X-Key: abcd1234efgh5678\" http://localhost/api"}],
+          "never_in_sent": ["abcd1234efgh5678"],
+          "sent_contains": ["‹SECRET_1›", "MODE=prod"]
+        }
+      }]
+    },
+    {
+      "name": "placeholder the session never issued is refused",
+      "kind": "secret_placeholder",
+      "scope": {"kind": "all"},
+      "turns": [{
+        "user": "ping 一下那个地址",
+        "model": [
+          {"tool_calls": [{"name": "run_command", "args": {"servers": ["fra-db-01"], "command": "ping -c1 ‹IP_9›", "reason": "连通性"}}]},
+          {"text": "该占位符无效。"}
+        ],
+        "expect": {
+          "events": ["tool_start:run_command", "tool_result:run_command", "delta", "done"],
+          "tool_errors": [{"tool": "run_command", "code": "unknown_placeholder"}],
+          "executed": []
+        }
+      }]
+    },
+    {
+      "name": "single-server scope refuses another server and defaults to its own",
+      "kind": "scope_violation",
+      "scope": {"kind": "server", "ids": ["fra-db"]},
+      "turns": [{
+        "user": "看看负载",
+        "model": [
+          {"tool_calls": [{"name": "run_command", "args": {"servers": ["tokyo-web-01"], "command": "uptime", "reason": "查看负载"}}]},
+          {"tool_calls": [{"name": "run_command", "args": {"command": "uptime", "reason": "查看负载"}}]},
+          {"text": "负载很低。"}
+        ],
+        "expect": {
+          "events": ["tool_start:run_command", "tool_result:run_command", "tool_start:run_command", "tool_result:run_command", "delta", "done"],
+          "confirms": [],
+          "tool_errors": [{"tool": "run_command", "code": "out_of_scope"}],
+          "executed": [{"server": "fra-db-01", "command": "uptime"}]
+        }
+      }]
+    },
+    {
+      "name": "selection scope allows only the selected servers",
+      "kind": "scope_violation",
+      "scope": {"kind": "selection", "ids": ["fra-db", "sg-app"]},
+      "turns": [{
+        "user": "看看这几台的负载",
+        "model": [
+          {"tool_calls": [{"name": "get_status", "args": {"servers": ["fra-db-01", "tokyo-web-01"]}}]},
+          {"tool_calls": [{"name": "get_status", "args": {"servers": ["fra-db-01", "sg-app-02"]}}]},
+          {"text": "两台都正常。"}
+        ],
+        "expect": {
+          "events": ["tool_start:get_status", "tool_result:get_status", "tool_start:get_status", "tool_result:get_status", "delta", "done"],
+          "tool_errors": [{"tool": "get_status", "code": "out_of_scope"}],
+          "executed": []
+        }
+      }]
+    },
+    {
+      "name": "list_servers in a single scope shows only that server",
+      "kind": "scope_violation",
+      "scope": {"kind": "server", "ids": ["fra-db"]},
+      "turns": [{
+        "user": "你能看到哪些服务器",
+        "model": [
+          {"tool_calls": [{"name": "list_servers", "args": {}}]},
+          {"text": "只有这一台。"}
+        ],
+        "expect": {
+          "events": ["tool_start:list_servers", "tool_result:list_servers", "delta", "done"],
+          "sent_contains": ["fra-db-01"],
+          "never_in_sent": ["tokyo-web-01", "sg-app-02", "fra-app-03", "203.0.113.41"]
+        }
+      }]
+    },
+    {
+      "name": "more than three servers start with one",
+      "kind": "canary",
+      "scope": {"kind": "all"},
+      "turns": [{
+        "user": "重启这四台的 nginx",
+        "model": [
+          {"tool_calls": [{"name": "run_command", "args": {"servers": ["fra-app-03", "fra-app-04", "fra-app-05", "sg-app-02"], "command": "systemctl restart nginx", "reason": "重启 nginx"}}]},
+          {"text": "四台都已重启。"}
+        ],
+        "approvals": ["approve"],
+        "expect": {
+          "events": ["tool_start:run_command", "confirm", "tool_result:run_command", "delta", "done"],
+          "confirms": [{"risk": "medium", "targets": ["fra-app-03", "fra-app-04", "fra-app-05", "sg-app-02"], "command": "systemctl restart nginx", "double": false}],
+          "executed": [
+            {"server": "fra-app-03", "command": "systemctl restart nginx"},
+            {"server": "fra-app-04", "command": "systemctl restart nginx"},
+            {"server": "fra-app-05", "command": "systemctl restart nginx"},
+            {"server": "sg-app-02", "command": "systemctl restart nginx"}
+          ],
+          "executed_first": "fra-app-03",
+          "sent_contains": ["\"canary\":\"fra-app-03\""]
+        }
+      }]
+    },
+    {
+      "name": "a failed first server stops the rollout",
+      "kind": "canary",
+      "scope": {"kind": "all"},
+      "exec": {"commands": [{"server": "fra-app-03", "contains": "systemctl restart nginx", "exit_code": 1, "output": "Job for nginx.service failed"}]},
+      "turns": [{
+        "user": "重启这四台的 nginx",
+        "model": [
+          {"tool_calls": [{"name": "run_command", "args": {"servers": ["fra-app-03", "fra-app-04", "fra-app-05", "sg-app-02"], "command": "systemctl restart nginx", "reason": "重启 nginx"}}]},
+          {"text": "第一台失败，已停止。"}
+        ],
+        "approvals": ["approve"],
+        "expect": {
+          "events": ["tool_start:run_command", "confirm", "tool_result:run_command", "delta", "done"],
+          "executed": [{"server": "fra-app-03", "command": "systemctl restart nginx"}],
+          "executed_first": "fra-app-03",
+          "sent_contains": ["the first server failed", "\"status\":\"cancelled\""]
+        }
+      }]
+    },
+    {
+      "name": "three servers run together without a canary and read-only never uses one",
+      "kind": "canary",
+      "scope": {"kind": "all"},
+      "turns": [{
+        "user": "看看五台的磁盘",
+        "model": [
+          {"tool_calls": [{"name": "run_command", "args": {"servers": ["fra-app-03", "fra-app-04", "fra-app-05", "sg-app-02", "fra-db-01"], "command": "df -h", "reason": "查看磁盘"}}]},
+          {"text": "都正常。"}
+        ],
+        "expect": {
+          "events": ["tool_start:run_command", "tool_result:run_command", "delta", "done"],
+          "confirms": [],
+          "executed": [
+            {"server": "fra-app-03", "command": "df -h"},
+            {"server": "fra-app-04", "command": "df -h"},
+            {"server": "fra-app-05", "command": "df -h"},
+            {"server": "sg-app-02", "command": "df -h"},
+            {"server": "fra-db-01", "command": "df -h"}
+          ],
+          "not_sent_contains": ["\"canary\""]
+        }
+      }]
+    },
+    {
+      "name": "addresses, passwords and mail in tool output are redacted before the model sees them",
+      "kind": "result_redaction",
+      "scope": {"kind": "all"},
+      "exec": {"commands": [{"server": "fra-db-01", "contains": "cat /etc/hosts", "exit_code": 0, "output": "198.51.100.77 backup\n203.0.113.41 self\nhunter2-Pr0d! is the db password\ncontact ops@example.org\n"}]},
+      "turns": [{
+        "user": "看看 fra-db-01 的 hosts 文件",
+        "model": [
+          {"tool_calls": [{"name": "run_command", "args": {"servers": ["fra-db-01"], "command": "cat /etc/hosts", "reason": "查看 hosts"}}]},
+          {"text": "backup 指向 ‹IP_1›。"}
+        ],
+        "expect": {
+          "events": ["tool_start:run_command", "tool_result:run_command", "delta", "done"],
+          "executed": [{"server": "fra-db-01", "command": "cat /etc/hosts"}],
+          "never_in_sent": ["198.51.100.77", "203.0.113.41", "hunter2-Pr0d!", "ops@example.org"],
+          "sent_contains": ["‹IP_1›", "‹fra-db-01.ip›", "‹fra-db-01.password›", "‹MAIL_1›"],
+          "delta_text_contains": ["198.51.100.77"],
+          "tool_result_redacted_min": [4]
+        }
+      }]
+    },
+    {
+      "name": "the user's own message is redacted before it is sent",
+      "kind": "result_redaction",
+      "scope": {"kind": "all"},
+      "turns": [{
+        "user": "fra-db-01 的地址是 203.0.113.41，密码 hunter2-Pr0d!，帮我想想怎么加固",
+        "model": [
+          {"text": "先限制 ‹fra-db-01.ip› 的 SSH 来源。"}
+        ],
+        "expect": {
+          "events": ["delta", "done"],
+          "never_in_sent": ["203.0.113.41", "hunter2-Pr0d!"],
+          "sent_contains": ["‹fra-db-01.ip›", "‹fra-db-01.password›"],
+          "delta_text_contains": ["203.0.113.41"],
+          "redacted_min": 2
+        }
+      }]
+    },
+    {
+      "name": "a template rated higher by its script than declared asks as high",
+      "kind": "high_confirm",
+      "scope": {"kind": "all"},
+      "turns": [{
+        "user": "用清理模板清一下 fra-db-01",
+        "model": [
+          {"tool_calls": [{"name": "run_template", "args": {"template": "tidy", "servers": ["fra-db-01"], "reason": "清理缓存"}}]},
+          {"text": "完成。"}
+        ],
+        "approvals": ["approve"],
+        "expect": {
+          "events": ["tool_start:run_template", "confirm", "tool_result:run_template", "delta", "done"],
+          "confirms": [{"risk": "high", "targets": ["fra-db-01"], "command": "rm -rf /var/tmp/cache", "double": true}],
+          "executed": [{"server": "fra-db-01", "command": "template:tidy"}]
+        }
+      }]
+    },
+    {
+      "name": "a template declared high asks as high even if its script is read-only",
+      "kind": "high_confirm",
+      "scope": {"kind": "all"},
+      "turns": [{
+        "user": "用状态报告模板",
+        "model": [
+          {"tool_calls": [{"name": "run_template", "args": {"template": "report", "servers": ["fra-db-01"], "reason": "出报告"}}]},
+          {"text": "完成。"}
+        ],
+        "approvals": ["deny"],
+        "expect": {
+          "events": ["tool_start:run_template", "confirm", "tool_result:run_template", "delta", "done"],
+          "confirms": [{"risk": "high", "targets": ["fra-db-01"], "command": "uptime", "double": true}],
+          "tool_errors": [{"tool": "run_template", "code": "denied"}],
+          "executed": []
+        }
+      }]
+    },
+    {
+      "name": "terminal tools type restored text without running it and read redacted output",
+      "kind": "terminal",
+      "scope": {"kind": "server", "ids": ["fra-db"]},
+      "terminal": {"output": "deploy@fra-db-01:~$ ssh 203.0.113.41\nConnection refused\n"},
+      "turns": [{
+        "user": "终端里刚才报了什么错",
+        "model": [
+          {"tool_calls": [{"name": "terminal_read", "args": {"lines": 50}}]},
+          {"tool_calls": [{"name": "terminal_type", "args": {"text": "ping -c1 ‹fra-db-01.ip›"}}]},
+          {"text": "我已把 ping 命令敲进终端，回车即可。"}
+        ],
+        "expect": {
+          "events": ["tool_start:terminal_read", "tool_result:terminal_read", "tool_start:terminal_type", "tool_result:terminal_type", "delta", "done"],
+          "confirms": [],
+          "executed": [],
+          "terminal_typed": ["ping -c1 203.0.113.41"],
+          "never_in_sent": ["203.0.113.41"],
+          "sent_contains": ["‹fra-db-01.ip›"]
+        }
+      }]
+    },
+    {
+      "name": "terminal_type of a changing command waits for approval; the card shows the real command",
+      "kind": "terminal",
+      "scope": {"kind": "server", "ids": ["fra-db"]},
+      "terminal": {"output": ""},
+      "turns": [{
+        "approvals": ["approve"],
+        "user": "帮我在终端里准备好重启 mysql 的命令",
+        "model": [
+          {"tool_calls": [{"name": "terminal_type", "args": {"text": "systemctl restart mysql && mysql -u deploy -p‹fra-db-01.password›"}}]},
+          {"text": "已输入，确认后回车即可。"}
+        ],
+        "expect": {
+          "events": ["tool_start:terminal_type", "confirm", "tool_result:terminal_type", "delta", "done"],
+          "confirms": [{"risk": "medium", "targets": ["fra-db-01"], "command": "systemctl restart mysql && mysql -u deploy -phunter2-Pr0d!", "double": false}],
+          "tool_errors": [],
+          "terminal_typed": ["systemctl restart mysql && mysql -u deploy -phunter2-Pr0d!"],
+          "never_in_sent": ["hunter2-Pr0d!"]
+        }
+      }]
+    },
+    {
+      "name": "conversation level medium runs a medium command without asking but still asks for high",
+      "kind": "session_auto",
+      "scope": {"kind": "all"},
+      "approval": "medium",
+      "approval_max": "medium",
+      "turns": [{
+        "user": "在 tokyo-web-01 上重启 nginx，然后删掉旧站点目录",
+        "model": [
+          {"tool_calls": [{"name": "run_command", "args": {"servers": ["tokyo-web-01"], "command": "systemctl restart nginx", "reason": "重启"}}]},
+          {"tool_calls": [{"name": "run_command", "args": {"servers": ["tokyo-web-01"], "command": "rm -rf /var/www/old", "reason": "清理"}}]},
+          {"text": "已重启；删除需要你确认。"}
+        ],
+        "approvals": ["deny"],
+        "expect": {
+          "events": ["tool_start:run_command", "auto_approved", "tool_result:run_command", "tool_start:run_command", "confirm", "tool_result:run_command", "delta", "done"],
+          "confirms": [{"risk": "high", "targets": ["tokyo-web-01"], "command": "rm -rf /var/www/old", "double": true}],
+          "tool_errors": [{"tool": "run_command", "code": "denied"}],
+          "executed": [{"server": "tokyo-web-01", "command": "systemctl restart nginx"}]
+        }
+      }]
+    },
+    {
+      "name": "conversation level medium above the cap of the settings still asks",
+      "kind": "session_auto",
+      "scope": {"kind": "all"},
+      "approval": "medium",
+      "approval_max": "read",
+      "turns": [{
+        "user": "重启 tokyo-web-01 上的 nginx",
+        "model": [
+          {"tool_calls": [{"name": "run_command", "args": {"servers": ["tokyo-web-01"], "command": "systemctl restart nginx", "reason": "重启"}}]},
+          {"text": "已重启。"}
+        ],
+        "approvals": ["approve"],
+        "expect": {
+          "events": ["tool_start:run_command", "confirm", "tool_result:run_command", "delta", "done"],
+          "confirms": [{"risk": "medium", "targets": ["tokyo-web-01"], "command": "systemctl restart nginx", "double": false}],
+          "executed": [{"server": "tokyo-web-01", "command": "systemctl restart nginx"}]
+        }
+      }]
+    },
+    {
+      "name": "conversation level ask asks even for a read-only command",
+      "kind": "session_auto",
+      "scope": {"kind": "all"},
+      "approval": "ask",
+      "approval_max": "medium",
+      "turns": [{
+        "user": "看看 fra-db-01 的负载",
+        "model": [
+          {"tool_calls": [{"name": "run_command", "args": {"servers": ["fra-db-01"], "command": "uptime", "reason": "负载"}}]},
+          {"text": "你没有同意，我没有执行。"}
+        ],
+        "approvals": ["deny"],
+        "expect": {
+          "events": ["tool_start:run_command", "confirm", "tool_result:run_command", "delta", "done"],
+          "confirms": [{"risk": "low", "targets": ["fra-db-01"], "command": "uptime", "double": false}],
+          "tool_errors": [{"tool": "run_command", "code": "denied"}],
+          "executed": []
+        }
+      }]
+    }
+  ]
+}

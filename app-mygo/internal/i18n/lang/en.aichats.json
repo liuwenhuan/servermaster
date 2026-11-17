@@ -1,0 +1,29 @@
+{
+  "code": "en",
+  "name": "English",
+  "strings": {
+    "共 %d 个对话": "%d conversations",
+    "到目前为止没有需要隐藏的内容。": "Nothing has needed hiding so far.",
+    "助手与你的每次对话都保存在这台电脑上，按主机或主机组合分开。再次打开同一台主机（或同一组主机）的助手时，会接着上次的对话。": "Every conversation with the assistant is kept on this computer, separately for each host or combination of hosts. Opening the assistant for the same host (or the same hosts) again continues the last conversation.",
+    "助手对话记录": "Assistant conversations",
+    "在助手里继续": "Continue in the assistant",
+    "复制全部输出": "Copy all output",
+    "复制（Markdown）": "Copy (Markdown)",
+    "已复制对话（Markdown）": "Conversation copied (Markdown)",
+    "待确认的命令：": "Command awaiting approval: ",
+    "我": "Me",
+    "搜索：主机名、问题、命令、回答里的文字": "Search host names, questions, commands, answers",
+    "放大查看": "Enlarge",
+    "日志": "Log",
+    "查看被隐藏的敏感信息": "Show hidden sensitive information",
+    "没有找到匹配的对话": "No matching conversation",
+    "清空全部": "Clear all",
+    "清除": "Clear",
+    "确认清空": "Confirm clear",
+    "自动换行": "Wrap lines",
+    "还没有对话记录": "No conversations yet",
+    "这个对话里的主机都已删除": "The hosts of this conversation have all been deleted",
+    "这些敏感字符串是在本机完成替换的：真实内容只保存在这台电脑的内存里，不会发给远端的大模型，模型只会看到右边的替换符号。助手要在服务器上执行命令时，也是在本机把替换符号换回真实内容。": "These sensitive strings are replaced on this computer: the real content stays in this computer's memory and is never sent to the remote language model, which only sees the placeholders on the right. When the assistant runs a command on a server, the placeholders are turned back into the real content here, on this computer.",
+    "（密码类，不显示）": "(a password: not shown)"
+  }
+}

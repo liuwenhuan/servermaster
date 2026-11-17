@@ -1,0 +1,19 @@
+批量执行：系统升级
+时间 2026-11-12 10:32（UTC+8） · 4 台 · 2 成功 · 1 失败 · ServerMaster
+========================================================
+服务器          结果              退出码     用时
+服务器 A        成功                   0   12.4 s
+服务器 B        失败                 100    8.2 s
+服务器 C        成功，需要重启         0   47.3 s
+服务器 D        跳过                   —        —
+
+--- 服务器 A ---
+4 upgraded, 0 newly installed, 0 to remove.
+
+--- 服务器 B ---
+Reading package lists...
+E: Could not get lock /var/lib/dpkg/lock-frontend.
+mirror 198.51.x.x token=••••
+
+--- 服务器 C ---
+Installed 2 updates. Restart required.

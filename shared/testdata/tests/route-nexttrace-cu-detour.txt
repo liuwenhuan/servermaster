@@ -1,0 +1,10 @@
+NextTrace v1.3.7 (synthetic sample, format of nexttrace -C -q 3)
+traceroute to 210.22.97.1, 30 hops max, 52 byte packets
+1  172.17.0.1  0.20 ms / 0.22 ms / 0.19 ms  * LAN Address
+2  100.64.12.1  0.80 ms / 0.77 ms / 0.91 ms  * 运营商级 NAT
+3  198.51.100.9  1.50 ms / 1.61 ms / 1.44 ms  AS64500  [EXAMPLE-NET]  美国 洛杉矶 example.net
+4  4.69.1.1  2.10 ms / 2.00 ms / 2.35 ms  AS3356  [LEVEL3]  美国 洛杉矶 lumen.com
+5  *
+6  219.158.97.1  150.20 ms / 151.00 ms / 149.80 ms  AS4837  [CHINA169-BACKBONE]  中国 北京 chinaunicom.cn
+7  *
+8  210.22.97.1  170.50 ms / 171.10 ms / 169.90 ms  AS17621  [CNCGROUP-SH]  中国 上海 chinaunicom.cn

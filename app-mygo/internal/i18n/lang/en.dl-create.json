@@ -1,0 +1,19 @@
+{
+  "code": "en",
+  "name": "English",
+  "strings": {
+    "取回文件的下载目录": "Download folder for fetched files",
+    "主机": "server",
+    "文件在系统目录": "The file is in a system folder",
+    "文件较大（%s）": "The file is large (%s)",
+    "以 root 身份读取": "Read as root",
+    "保存位置：": "Saved to: ",
+    "把 %s 上的 %s（%s）取回到本机，保存到 %s": "Fetch %s from %s (%s) to this computer, saved to %s",
+    "已把 %s 上的 %s 保存到 %s": "Saved %s from %s to %s",
+    "取回 %s": "Fetch %s",
+    "取回 %s 上的 %s": "Fetch %s from %s",
+    "提示：生成的 %s 里有 %d 处像密码或密钥的内容，保存或上传前请确认": "Note: the generated %s has %d thing(s) that look like passwords or keys; check it before saving or uploading",
+    "已生成 %s（%s），在对话里可预览、保存或上传": "Generated %s (%s); preview, save or upload it in the conversation",
+    "生成文件 %s（%d 字节）": "Generate file %s (%d bytes)"
+  }
+}

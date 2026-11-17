@@ -1,0 +1,60 @@
+cases:
+  - name: issues_list sends the token and keeps few fields
+    action: issues_list
+    params: { owner: octo, repo: demo }
+    secrets: { token: ghp_test_secret_123 }
+    http:
+      - request:
+          method: GET
+          url: https://api.github.com/repos/octo/demo/issues
+          query: { state: open }
+          headers: { Authorization: "Bearer ghp_test_secret_123" }
+        respond:
+          status: 200
+          body:
+            - { number: 7, title: Crash on start, state: open, user: { login: ada }, comments: 2, created_at: "2026-01-02T00:00:00Z", node_id: ignored }
+    expect:
+      risk: low
+      requests: 1
+      result:
+        count: 1
+        items:
+          - { number: 7, title: Crash on start, author: ada }
+
+  - name: issue_create leaves out the optional fields
+    action: issue_create
+    params: { owner: octo, repo: demo, title: Hello }
+    secrets: { token: ghp_test_secret_123 }
+    http:
+      - request:
+          method: POST
+          url: https://api.github.com/repos/octo/demo/issues
+          body: { title: Hello }
+        respond: { status: 201, body: { number: 8, title: Hello, state: open, html_url: "https://github.com/octo/demo/issues/8" } }
+    expect:
+      risk: medium
+      describe: "新建 Issue：Hello"
+      result: { number: 8, state: open }
+
+  - name: issue_close shows the real issue before it is closed
+    action: issue_close
+    params: { owner: octo, repo: demo, number: 7 }
+    secrets: { token: ghp_test_secret_123 }
+    http:
+      - request: { method: GET, url: "https://api.github.com/repos/octo/demo/issues/7" }
+        respond: { status: 200, body: { number: 7, title: Crash on start, state: open } }
+      - request: { method: PATCH, url: "https://api.github.com/repos/octo/demo/issues/7", body: { state: closed } }
+        respond: { status: 200, body: { number: 7, title: Crash on start, state: closed } }
+    expect:
+      objects: ["title: Crash on start"]
+      result: { state: closed }
+
+  - name: a missing repository is an error the user can read
+    action: repo_get
+    params: { owner: octo, repo: nope }
+    secrets: { token: ghp_test_secret_123 }
+    http:
+      - request: { method: GET, url: "https://api.github.com/repos/octo/nope" }
+        respond: { status: 404, body: { message: Not Found } }
+    expect:
+      error: Not Found

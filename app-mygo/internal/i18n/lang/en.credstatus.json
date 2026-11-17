@@ -1,0 +1,28 @@
+{
+  "code": "en",
+  "name": "English",
+  "strings": {
+    "认证失败": "Login refused",
+    "缺少私钥": "No private key",
+    "缺少密码": "No password",
+    "没有可用的系统钥匙串": "No system keychain available",
+    "钥匙串里没有": "Not in the keychain",
+    "没有设置私钥": "No private key set",
+    "私钥文件不存在：": "Private key file does not exist: ",
+    "私钥文件无法读取：": "Private key file cannot be read: ",
+    "钥匙串读取失败：": "Keychain read failed: ",
+    "检查服务器「%s」是否缺少密码或私钥": "Check whether server \"%s\" lacks a password or private key",
+    "检查哪些服务器缺少密码或私钥": "Check which servers lack a password or private key",
+    "%d 台服务器缺少密码或私钥": "%d servers lack a password or private key",
+    "，%d 台无法确认（钥匙串被锁定或没有响应）": ", %d could not be checked (the keychain is locked or not answering)",
+    "去填写": "Fill in",
+    "，去填写": ", fill in",
+    "没有密码可用来登录，所以没有尝试连接。": "There is no password to log in with, so no connection was tried.",
+    "没有可用的私钥，所以没有尝试连接。": "There is no usable private key, so no connection was tried.",
+    "，无法连接": ", cannot connect",
+    "补上后会马上连接": "It connects as soon as it is added",
+    " 认证失败": " login refused",
+    "服务器拒绝了登录": "The server refused the login",
+    "服务器拒绝了登录：密码或私钥不对，或这个用户不允许这样登录": "The server refused the login: wrong password or key, or this user may not log in this way"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "code": "en",
+  "name": "English",
+  "strings": {
+    "液态玻璃": "Liquid Glass",
+    "玻璃效果": "Glass effect",
+    "标题栏、侧栏、卡片和对话框变成半透明的玻璃，透出后面的柔和色彩；也可以用标题栏上的按钮快速开关": "The title bar, side panels, cards and dialogs become panes of translucent glass over a soft colour backdrop. The button in the title bar switches it quickly.",
+    "关": "Off",
+    "标准": "Regular",
+    "清透": "Clear"
+  }
+}

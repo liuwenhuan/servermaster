@@ -1,0 +1,18 @@
+{
+  "code": "en",
+  "name": "English",
+  "strings": {
+    "分组方式": "Group by",
+    "分组方式：%s": "Group by: %s",
+    "按%s筛选": "Filter by %s",
+    "分组名": "Group",
+    "未设置": "Not set",
+    "按%s统计主机": "Count servers by %s",
+    "按%s共 %d 类": "By %s: %d categories",
+    "不能拖到其他国家": "Can't move to another country",
+    "不能拖到其他服务商": "Can't move to another provider",
+    "统计全部主机": "Count all servers",
+    "拖动调整「%s」的位置": "Drag to move “%s”",
+    "拖动可调整顺序": "Drag to reorder"
+  }
+}

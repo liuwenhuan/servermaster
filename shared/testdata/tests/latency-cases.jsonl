@@ -1,0 +1,11 @@
+{"name":"steady","rtts":[10.0,10.0,10.0,10.0],"expect":{"sent":4,"recv":4,"lost":0,"min":10.0,"avg":10.0,"max":10.0,"jitter":0.0}}
+{"name":"varying","rtts":[12.34,15.0,11.2,40.5,13.0],"expect":{"sent":5,"recv":5,"lost":0,"min":11.2,"avg":18.4,"max":40.5,"jitter":15.8}}
+{"name":"with-loss","rtts":[20.1,null,22.3,null,21.0,25.7],"expect":{"sent":6,"recv":4,"lost":2,"min":20.1,"avg":22.3,"max":25.7,"jitter":2.7}}
+{"name":"all-lost","rtts":[null,null,null],"expect":{"sent":3,"recv":0,"lost":3,"min":0,"avg":0,"max":0,"jitter":0}}
+{"name":"single","rtts":[33.33],"expect":{"sent":1,"recv":1,"lost":0,"min":33.3,"avg":33.3,"max":33.3,"jitter":0.0}}
+{"name":"first-last-lost","rtts":[null,5.55,6.66,7.77,null],"expect":{"sent":5,"recv":3,"lost":2,"min":5.6,"avg":6.7,"max":7.8,"jitter":1.1}}
+{"name":"sub-ms","rtts":[0.21,0.35,0.18,0.4],"expect":{"sent":4,"recv":4,"lost":0,"min":0.2,"avg":0.3,"max":0.4,"jitter":0.2}}
+{"name":"rounding","rtts":[1.04,1.06,1.14,2.26],"expect":{"sent":4,"recv":4,"lost":0,"min":1.0,"avg":1.4,"max":2.3,"jitter":0.4}}
+{"name":"loss-gaps-jitter","rtts":[10.0,null,null,20.0,15.0],"expect":{"sent":5,"recv":3,"lost":2,"min":10.0,"avg":15.0,"max":20.0,"jitter":7.5}}
+{"name":"twenty","rtts":[30.1,30.8,31.5,null,32.9,30.1,30.8,31.5,32.2,32.9,30.1,null,31.5,32.2,32.9,30.1,30.8,31.5,32.2,32.9],"expect":{"sent":20,"recv":18,"lost":2,"min":30.1,"avg":31.5,"max":32.9,"jitter":1.2}}
+{"name":"empty","rtts":[],"expect":{"sent":0,"recv":0,"lost":0,"min":0,"avg":0,"max":0,"jitter":0}}

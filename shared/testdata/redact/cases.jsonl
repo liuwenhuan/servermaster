@@ -1,0 +1,28 @@
+{"name": "ssh_failed_login_keeps_time", "servers": [], "inputs": ["Nov 12 10:02:11 sshd[4410]: Failed password for root from 198.51.100.200 port 51122"], "outputs": ["Nov 12 10:02:11 sshd[4410]: Failed password for root from ‹IP_1› port 51122"], "count": 1}
+{"name": "known_ip_uses_alias", "servers": [{"alias": "fra-db-01", "ip": "203.0.113.41", "user": "root", "password": "Xk29!pq7Lm"}, {"alias": "fra-app-01", "ip": "203.0.113.42", "hostname": "app1.example.net", "user": "deploy"}], "inputs": ["Accepted publickey for deploy from 203.0.113.42 port 2201"], "outputs": ["Accepted publickey for ‹fra-app-01.user› from ‹fra-app-01.ip› port 2201"], "count": 2}
+{"name": "known_password_and_common_user", "servers": [{"alias": "fra-db-01", "ip": "203.0.113.41", "user": "root", "password": "Xk29!pq7Lm"}, {"alias": "fra-app-01", "ip": "203.0.113.42", "hostname": "app1.example.net", "user": "deploy"}], "inputs": ["mysql -u root -pXk29!pq7Lm shop"], "outputs": ["mysql -u root -p‹fra-db-01.password› shop"], "count": 1}
+{"name": "known_hostname", "servers": [{"alias": "fra-db-01", "ip": "203.0.113.41", "user": "root", "password": "Xk29!pq7Lm"}, {"alias": "fra-app-01", "ip": "203.0.113.42", "hostname": "app1.example.net", "user": "deploy"}], "inputs": ["curl https://app1.example.net/health"], "outputs": ["curl https://‹fra-app-01.hostname›/health"], "count": 1}
+{"name": "env_password", "servers": [], "inputs": ["DB_PASSWORD=Xk29!pq7Lm"], "outputs": ["DB_PASSWORD=‹SECRET_1›"], "count": 1}
+{"name": "api_key_colon", "servers": [], "inputs": ["api_key: sk-9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c"], "outputs": ["api_key: ‹SECRET_1›"], "count": 1}
+{"name": "quoted_token", "servers": [], "inputs": ["{\"token\": \"ghp_x1Y2z3W4v5U6t7S8r9Q0\"}"], "outputs": ["{\"token\": \"‹SECRET_1›\"}"], "count": 1}
+{"name": "email", "servers": [], "inputs": ["alert_to: ops@example.com"], "outputs": ["alert_to: ‹MAIL_1›"], "count": 1}
+{"name": "private_ip_kept", "servers": [], "inputs": ["inet 10.0.0.5/24 brd 10.0.0.255 scope global eth0"], "outputs": ["inet 10.0.0.5/24 brd 10.0.0.255 scope global eth0"], "count": 0}
+{"name": "stable_placeholders_across_inputs", "servers": [], "inputs": ["from 198.51.100.7 and 198.51.100.8", "again 198.51.100.7"], "outputs": ["from ‹IP_1› and ‹IP_2›", "again ‹IP_1›"], "count": 3}
+{"name": "pem_block", "servers": [], "inputs": ["key:\n-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAA\nAAAA\n-----END OPENSSH PRIVATE KEY-----\ndone"], "outputs": ["key:\n‹SECRET_1›\ndone"], "count": 1}
+{"name": "url_credentials", "servers": [], "inputs": ["DSN=mysql://app:s3cr3tPass@db.internal:3306/shop"], "outputs": ["DSN=mysql://app:‹SECRET_1›@db.internal:3306/shop"], "count": 1}
+{"name": "jwt", "servers": [], "inputs": ["Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.dBjftJeZ4CVPmB92K27uhbUJU1p1r_wW1gFWFOEjXk"], "outputs": ["Authorization: Bearer ‹SECRET_1›"], "count": 1}
+{"name": "aws_key", "servers": [], "inputs": ["export AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE"], "outputs": ["export AWS_ACCESS_KEY_ID=‹SECRET_1›"], "count": 1}
+{"name": "mac_not_ipv6", "servers": [], "inputs": ["link/ether 02:42:ac:11:00:02 brd ff:ff:ff:ff:ff:ff"], "outputs": ["link/ether ‹MAC_1› brd ‹MAC_2›"], "count": 2}
+{"name": "ipv6_public_and_loopback", "servers": [], "inputs": ["listen [2001:db8::1]:443 and [::1]:8080"], "outputs": ["listen [‹IP_1›]:443 and [::1]:8080"], "count": 1}
+{"name": "high_entropy_hex", "servers": [], "inputs": ["release 8f14e45fceea167a5a36dedd4bea2543c1f3d2a9b ready"], "outputs": ["release ‹SECRET_1› ready"], "count": 1}
+{"name": "low_entropy_long_word_kept", "servers": [], "inputs": ["path /aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/x"], "outputs": ["path /aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/x"], "count": 0}
+{"name": "cjk_boundary", "servers": [], "inputs": ["地址198.51.100.9，端口22"], "outputs": ["地址‹IP_1›，端口22"], "count": 1}
+{"name": "version_like_not_ip", "servers": [], "inputs": ["nginx/1.24.0 openssl 3.0.15"], "outputs": ["nginx/1.24.0 openssl 3.0.15"], "count": 0}
+{"name": "zh_password_fullwidth_colon", "servers": [], "inputs": ["数据库密码：Qw3rty-778 请保管好"], "outputs": ["数据库密码：‹SECRET_1› 请保管好"], "count": 1}
+{"name": "zh_password_shi", "servers": [], "inputs": ["root 的口令是 s3cret!Pw，令牌为ghp_Ab12Cd34"], "outputs": ["root 的口令是 ‹SECRET_1›，令牌为‹SECRET_2›"], "count": 2}
+{"name": "zh_password_question_kept", "servers": [], "inputs": ["密码是否正确？密码为空"], "outputs": ["密码是否正确？密码为空"], "count": 0}
+{"name": "en_password_fullwidth_colon", "servers": [], "inputs": ["password：Xk29pq7Lm"], "outputs": ["password：‹SECRET_1›"], "count": 1}
+{"name": "domain_fqdn", "servers": [], "inputs": ["curl -I https://shop.mysite.cn/health && ping api.acme-corp.io", "again shop.mysite.cn"], "outputs": ["curl -I https://‹HOST_1›/health && ping ‹HOST_2›", "again ‹HOST_1›"], "count": 3}
+{"name": "domain_public_kept", "servers": [], "inputs": ["git clone https://github.com/vpsmaster/x && apt from archive.ubuntu.com, see www.example.org"], "outputs": ["git clone https://github.com/vpsmaster/x && apt from archive.ubuntu.com, see www.example.org"], "count": 0}
+{"name": "domain_code_and_files_kept", "servers": [], "inputs": ["vim nginx.conf deploy.sh README.md main.py; logger.info(x); org.apache.commons; os.path.join"], "outputs": ["vim nginx.conf deploy.sh README.md main.py; logger.info(x); org.apache.commons; os.path.join"], "count": 0}
+{"name": "domain_alias_and_placeholder_kept", "servers": [{"alias": "hk.vps.com", "ip": "203.0.113.9"}], "inputs": ["hk.vps.com is at 203.0.113.9"], "outputs": ["hk.vps.com is at ‹hk.vps.com.ip›"], "count": 1}

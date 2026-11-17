@@ -1,0 +1,14 @@
+{
+  "code": "en",
+  "name": "English",
+  "strings": {
+    "%d 个动作": "%d actions",
+    "用户已输入（不会发给模型）": "Typed by the user (not sent to the model)",
+    "将要进行的修改：": "The change about to be made:",
+    "助手需要一个密码或密钥": "The assistant needs a password or key",
+    "已输入，不会发给模型": "Entered; it is not sent to the model",
+    "已取消": "Cancelled",
+    "确定": "OK",
+    "只在本机使用，不会发给模型，也不会留在对话记录里。": "Used on this computer only: not sent to the model and not kept in the conversation."
+  }
+}

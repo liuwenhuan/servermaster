@@ -1,0 +1,699 @@
+package gui
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/plugins/terminal"
+	"github.com/egoist/mygo/ui"
+
+	"github.com/vpsmaster/app-mygo/internal/assistant"
+	"github.com/vpsmaster/app-mygo/internal/termexec"
+)
+
+// termTab is one SSH session in the floating terminal window.
+type termTab struct {
+	id       int
+	serverID string
+	title    string
+	term     *terminal.Terminal
+	err      string
+	exited   bool
+	started  time.Time
+	ai       *aiPanel          // the assistant for this tab's server, created on first use
+	exec     *termexec.Manager // runs the assistant's commands in this terminal (termexec.go); guarded by mu
+
+	mu sync.Mutex // guards term for the assistant's goroutine (termHost); the UI thread writes it through setTerm
+}
+
+func (t *termTab) getTerm() *terminal.Terminal {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.term
+}
+
+func (t *termTab) setTerm(x *terminal.Terminal) {
+	t.mu.Lock()
+	t.term = x
+	t.mu.Unlock()
+}
+
+// TermWindow is the floating multi-tab terminal window (design v5: terminals never embed in the main window).
+type TermWindow struct {
+	app     *App
+	win     *mygo.Window
+	minZoom float32 // the zoom the window's minimum size was last set for (fontlay_b.go)
+	tabs    []*termTab
+	active  int
+	nextID  int
+	aiOpen  bool
+	bar     barState
+	shown   int // id of the tab last scrolled into view in the tab strip
+
+	// docked: the terminals sit in the main window, to the right of the overview, instead of in a window of their
+	// own. That is what opening one does while the app is maximized. dockW is the width the user dragged it to.
+	docked bool
+	dockW  float32
+	// waiting: the terminals were opened with no host chosen; the next host clicked in the overview connects.
+	waiting bool
+	docking bool        // a move of the window into the main window is queued
+	grew    *dockGrowth // the main window was widened for the docked terminals (termdock_grow.go)
+
+	// mu guards win and docked against the goroutines of assistant turns and sessions (update, ensureAI's upd), which
+	// read them while the UI thread closes or docks the window. Every write goes through setWin/setDocked; the UI
+	// thread, the only writer, may read the fields directly.
+	mu sync.Mutex
+}
+
+func (tw *TermWindow) setWin(w *mygo.Window) {
+	tw.mu.Lock()
+	tw.win = w
+	tw.mu.Unlock()
+}
+
+func (tw *TermWindow) setDocked(d bool) {
+	tw.mu.Lock()
+	tw.docked = d
+	tw.mu.Unlock()
+}
+
+// snapshot reads win and docked together, for any goroutine.
+func (tw *TermWindow) snapshot() (*mygo.Window, bool) {
+	tw.mu.Lock()
+	defer tw.mu.Unlock()
+	return tw.win, tw.docked
+}
+
+// isMaximized says whether the main window fills the screen (tests replace it).
+func (a *App) isMaximized() bool {
+	if a.maximized != nil {
+		return a.maximized()
+	}
+	return a.Win != nil && a.Win.IsMaximized()
+}
+
+// newWindow creates OS windows; tests replace it so no real window opens.
+var newWindow = mygo.NewWindow
+
+func (a *App) showTerminals() {
+	if a.terms != nil && a.terms.docked && (len(a.terms.tabs) > 0 || a.terms.waiting) {
+		return // already beside the overview
+	}
+	if a.terms != nil && a.terms.win != nil && !a.terms.win.IsDestroyed() {
+		a.terms.win.Show()
+		a.terms.win.Focus()
+		return
+	}
+	if len(a.servers) > 0 && a.detail != "" {
+		a.openTerminal(a.detail)
+		return
+	}
+	// No host chosen: open the terminals empty, and say to click a host.
+	tw := a.terms
+	if tw == nil {
+		tw = &TermWindow{app: a}
+		a.terms = tw
+	}
+	tw.waiting = true
+	if tw.docked || a.isMaximized() {
+		tw.setDocked(true)
+		if a.Win != nil {
+			a.Win.Invalidate()
+		}
+		return
+	}
+	tw.ensureWindow()
+	if tw.win != nil {
+		tw.win.Show()
+		tw.win.Focus()
+	}
+}
+
+// openTerminal opens a new tab for a server, creating the window when needed.
+func (a *App) openTerminal(serverID string) {
+	s, ok := a.Core.Server(serverID)
+	if !ok {
+		return
+	}
+	tw := a.terms
+	if tw == nil {
+		tw = &TermWindow{app: a}
+		a.terms = tw
+	}
+	floating := tw.win != nil && !tw.win.IsDestroyed()
+	switch {
+	case floating:
+	case tw.docked || a.isMaximized():
+		tw.setDocked(true) // maximized: split the screen instead of opening a window
+	default:
+		tw.ensureWindow()
+	}
+	tw.waiting = false
+	tw.nextID++
+	tab := &termTab{id: tw.nextID, serverID: serverID, title: s.Alias, started: time.Now()}
+	tw.tabs = append(tw.tabs, tab)
+	termIndexAdd(a, tab)
+	tw.active = len(tw.tabs) - 1
+	if tw.docked {
+		if a.Win != nil {
+			a.Win.Invalidate()
+		}
+	} else if tw.win != nil {
+		tw.win.Show()
+		tw.win.Focus()
+	}
+	go tw.connect(tab)
+}
+
+// ensureWindow creates the terminal window when there is none.
+func (tw *TermWindow) ensureWindow() {
+	if tw.win != nil && !tw.win.IsDestroyed() {
+		return
+	}
+	tw.setWin(newWindow(mygo.WindowOptions{
+		Title: tr("终端 · ServerMaster"), Width: int(layout.TerminalWidth) + 160, Height: 520, MinWidth: 420, MinHeight: 280,
+		TitleBarStyle: mygo.TitleBarHidden, HideWindowButtons: true, StateKey: "terminal",
+		Content: ui.View(tw.view),
+	}))
+	if win := tw.win; win != nil {
+		SetWindowIcon(win)
+		win.OnClosed(func() { tw.windowClosed(win) })
+	}
+}
+
+// windowClosed is what happens when the terminal window win is closed by the user.
+func (tw *TermWindow) windowClosed(win *mygo.Window) {
+	if tw.win != win {
+		return // it was moved into the main window (dockWindow), or replaced: the sessions go on
+	}
+	for _, t := range tw.tabs {
+		if t.term != nil {
+			t.term.Close()
+		}
+		t.ai.shutdown()
+		termIndexDel(tw.app, t)
+	}
+	tw.tabs, tw.waiting = nil, false
+	tw.setWin(nil)
+	if tw.app.Win != nil {
+		tw.app.Win.Invalidate()
+	}
+}
+
+// dockWindow moves the terminal window into the main window, as when the app is maximized while the terminals
+// are in a window of their own: the sessions stay connected, only where they are shown changes.
+func (tw *TermWindow) dockWindow() {
+	tw.docking = false
+	w := tw.win
+	tw.mu.Lock()
+	tw.docked, tw.win = true, nil
+	tw.mu.Unlock()
+	if w != nil && !w.IsDestroyed() {
+		w.Close()
+	}
+	if tw.app.Win != nil {
+		tw.app.Win.Invalidate()
+	}
+}
+
+// dockFromWindow is the button of the terminal window that brings its terminals back into the main window. The window
+// that asked closes inside its own frame, so the move runs on the main window's loop, where the maximize path runs it
+// too; the main window is shown and raised, since that is where the terminals are now.
+func (tw *TermWindow) dockFromWindow() {
+	tw.docking = true
+	app := tw.app
+	var float float32 // the width the terminals have in their window: what they get beside the overview, room allowing
+	if w := tw.win; w != nil && !w.IsDestroyed() {
+		cw, _ := w.ContentSize()
+		float = float32(cw) / app.zoom()
+	}
+	if app.Win == nil {
+		app.growForDock(app.sizes().winW, float)
+		tw.dockWindow()
+		return
+	}
+	app.Win.Update(func() {
+		app.growForDock(app.sizes().winW, float) // before they dock: the overview keeps its width
+		tw.dockWindow()
+		app.Win.Show()
+		app.Win.Focus()
+	})
+}
+
+// popOut moves the docked terminals into a window of their own; the sessions stay connected.
+func (tw *TermWindow) popOut() {
+	tw.leaveDock()
+	tw.ensureWindow()
+	if tw.win != nil {
+		tw.win.Show()
+		tw.win.Focus()
+	}
+	if tw.app.Win != nil {
+		tw.app.Win.Invalidate()
+	}
+}
+
+func (tw *TermWindow) update(fn func()) {
+	win, docked := tw.snapshot()
+	if docked {
+		tw.app.update(fn)
+		return
+	}
+	if win != nil {
+		win.Update(fn)
+	}
+	if tw.app.Win != nil {
+		tw.app.Win.Invalidate()
+	}
+}
+
+func (tw *TermWindow) connect(tab *termTab) {
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	sh, err := tw.app.Core.OpenShell(ctx, tab.serverID, 100, 30)
+	if err != nil {
+		tw.update(func() { tab.err = err.Error() })
+		return
+	}
+	tk := tw.app.tokens()
+	// the executor of the assistant's commands sees what the terminal receives and what is written to it
+	mgr := termexec.NewManager(tabPane{tab}, termexec.Options{OnChange: func() { tw.update(func() {}) }})
+	term, err := terminal.New(terminal.Options{
+		Conn:  &teeConn{rwc: sh, m: mgr},
+		Font:  termFont(),
+		Theme: termTheme(tk),
+		OnTitle: func(t string) {
+			tw.update(func() {
+				if t != "" {
+					tab.title = t
+				}
+			})
+		},
+		OnExit: func(int) { tw.update(func() { tab.exited = true }) },
+		OpenLink: func(u string) bool {
+			tw.app.open(u)
+			return true
+		},
+	})
+	if err != nil {
+		mgr.Close()
+		sh.Close()
+		tw.update(func() { tab.err = tr("终端组件: ") + err.Error() })
+		return
+	}
+	tab.setExec(mgr)
+	tw.update(func() { tab.setTerm(term) })
+}
+
+func termTheme(tk *Tokens) *terminal.Theme {
+	t := terminal.DarkTheme()
+	t.Background, t.Foreground = tk.TermBg, tk.TermFg
+	t.Cursor = tk.TermBlue
+	t.Palette[2], t.Palette[10] = tk.TermGreen, tk.TermGreen
+	t.Palette[4], t.Palette[12] = tk.TermBlue, tk.TermBlue
+	t.Palette[3], t.Palette[11] = tk.TermYellow, tk.TermYellow
+	return t
+}
+
+func (tw *TermWindow) closeTab(i int) {
+	if i < 0 || i >= len(tw.tabs) {
+		return
+	}
+	if t := tw.tabs[i].term; t != nil {
+		t.Close()
+	}
+	tw.tabs[i].ai.shutdown()
+	termIndexDel(tw.app, tw.tabs[i])
+	tw.tabs = append(tw.tabs[:i], tw.tabs[i+1:]...)
+	if tw.active >= len(tw.tabs) {
+		tw.active = len(tw.tabs) - 1
+	}
+	if len(tw.tabs) == 0 {
+		tw.waiting = false
+		if tw.docked {
+			tw.leaveDock()
+		} else if tw.win != nil {
+			tw.win.Close()
+		}
+	}
+}
+
+func (tw *TermWindow) view(c *ui.Context) {
+	tk := &dark // the terminal window is always dark, like the design
+	tw.app.setUITheme(c, tk)
+	syncMinSize(c, tw.win, 420, 280, &tw.minZoom)
+	c.SetMenuPresentation(ui.PopoverMenus)
+	w, _ := c.Size()
+	ui.Column(c).Fill().Background(tk.TermBg).Font(fontUI).FontSize(12.5).TextColor(tk.TermFg).Children(func() {
+		tw.content(c, tk, w, false)
+	})
+}
+
+// Docked pane widths: at least dockMinW, and the overview keeps dockMainW (its minimum, and the divider).
+const (
+	dockMinW  = 320
+	dockMainW = MinWindowWidth + dockSplitW
+)
+
+// dockWidth is the width of the docked pane in a window total wide: what the user dragged it to (by default 45%),
+// kept between dockMinW and what leaves dockMainW for the overview. The clamp only decides what is shown: dockW, the
+// width the user chose, is never overwritten by it. A minimized window lays out at a width of 0 or nearly (Windows
+// does), and writing the clamped width back made the terminals come back from the taskbar narrower than they were;
+// a window made smaller for a while gets them back as wide as they were too.
+func (tw *TermWindow) dockWidth(total float32) float32 {
+	want := tw.dockW
+	if want == 0 {
+		want = total * 0.45
+		if total >= dockMinW+dockMainW { // not a minimized (or not yet sized) window: the default sticks
+			tw.dockW = want
+		}
+	}
+	return max(dockMinW, min(want, total-dockMainW))
+}
+
+// dockView is the terminals beside the overview in the main window: a divider to drag, then the terminals.
+func (tw *TermWindow) dockView(c *ui.Context, total float32) {
+	tk := &dark
+	edge := ui.Box(c.Key("term-split")).Width(dockSplitW).Shrink(0).Cursor(ui.CursorResizeEW).Background(tk.TermLine).Label(tr("拖动调整终端宽度"))
+	w := tw.dockWidth(total)
+	if dx, _, ok := edge.Dragged(); ok && dx != 0 {
+		// A drag starts from what is shown and becomes the width the user chose.
+		w = max(dockMinW, min(w-dx, total-dockMainW))
+		tw.dockW = w
+	}
+	ui.Column(c.Key("term-dock")).Width(w).Shrink(0).Background(tk.TermBg).Font(fontUI).FontSize(12.5).TextColor(tk.TermFg).Children(func() {
+		tw.content(c, tk, w, true)
+	})
+}
+
+// content is the tab strip and the terminal (with the assistant beside it): the whole of the terminal window, or
+// the docked pane (embedded), which has no window buttons but can pop out into a window.
+func (tw *TermWindow) content(c *ui.Context, tk *Tokens, w float32, embedded bool) {
+	if c.Shortcut(ui.Cmd|ui.Shift, ui.KeyW) {
+		tw.closeTab(tw.active)
+		if tw.active < 0 || len(tw.tabs) == 0 {
+			return
+		}
+	}
+	if c.Shortcut(ui.Ctrl, ui.KeyTab) && len(tw.tabs) > 1 {
+		tw.active = (tw.active + 1) % len(tw.tabs)
+	}
+	bar := ui.Row(c).Height(38).Shrink(0).Padding(0, 6, 0, 8).Gap(2).BorderWidth(0, 0, 1, 0).BorderColor(tk.TermLine)
+	if !embedded {
+		bar.DragWindow()
+	}
+	if !embedded {
+		tw.bar.win = tw.win
+		tw.app.bar = &tw.bar
+	}
+	bar.Children(func() {
+		ui.ScrollHorizontal(c).Grow(1).Basis(0).Gap(2).Children(func() {
+			for i, t := range tw.tabs {
+				b := tw.tabButton(c.Key(t.id), tk, i, t)
+				// The strip is narrower than its tabs: bring the chosen one into view when the choice changes
+				// (a new tab, a click, Ctrl+Tab, the list), but not every frame, so the user can scroll on.
+				if i == tw.active && t.id != tw.shown {
+					tw.shown = t.id
+					b.ScrollIntoView()
+				}
+			}
+		})
+		if len(tw.tabs) > 1 {
+			tw.tabList(c, tk)
+		}
+		if _, ok := tw.currentServer(); ok {
+			btn := tw.app.iconButton(c, tk, iChat, tr("助手"), tr("助手（只操作当前标签的服务器）"), tw.aiOpen, 0)
+			if (!embedded && tw.bar.clicked(btn)) || (embedded && btn.Clicked()) {
+				tw.toggleAI()
+			}
+		}
+		if s, ok := tw.currentServer(); ok {
+			add := ui.ButtonBase(c).Size(26, 26).Radius(6).Center().Cursor(ui.CursorPointer).Tooltip(tr("再开一个 ") + s)
+			if add.Hovered() {
+				add.Background(tk.TermLine)
+			}
+			add.Children(func() { ui.Icon(c, iPlus).FontSize(14).TextColor(tk.TermDim) })
+			if add.Clicked() {
+				tw.app.openTerminal(tw.tabs[tw.active].serverID)
+			}
+		}
+		if embedded {
+			pop := ui.ButtonBase(c).Size(26, 26).Radius(6).Center().Cursor(ui.CursorPointer).Tooltip(tr("弹出为独立窗口")).Label(tr("弹出为独立窗口"))
+			if pop.Hovered() {
+				pop.Background(tk.TermLine)
+			}
+			pop.Children(func() { ui.Icon(c, iExternal).FontSize(14).TextColor(tk.TermDim) })
+			if pop.Clicked() {
+				tw.popOut()
+			}
+			cl := ui.ButtonBase(c).Size(26, 26).Radius(6).Center().Cursor(ui.CursorPointer).Tooltip(tr("关闭全部终端")).Label(tr("关闭全部终端"))
+			if cl.Hovered() {
+				cl.Background(tk.TermLine)
+			}
+			cl.Children(func() { ui.Icon(c, iX).FontSize(14).TextColor(tk.TermDim) })
+			if cl.Clicked() {
+				if len(tw.tabs) == 0 {
+					tw.waiting = false
+					tw.leaveDock()
+				}
+				for len(tw.tabs) > 0 {
+					tw.closeTab(len(tw.tabs) - 1)
+				}
+			}
+		} else {
+			// The way back into the app window: the sessions stay connected, they are only shown beside the overview.
+			dock := ui.ButtonBase(c).Size(26, 26).Radius(6).Center().Cursor(ui.CursorPointer).Tooltip(tr("嵌入应用窗口")).Label(tr("嵌入应用窗口"))
+			if dock.Hovered() {
+				dock.Background(tk.TermLine)
+			}
+			dock.Children(func() { ui.Icon(c, iDockIn).FontSize(14).TextColor(tk.TermDim) })
+			if tw.bar.clicked(dock) {
+				tw.dockFromWindow()
+			}
+			windowControls(c, tk, tw.win, tk.TermDim, tk.TermLine)
+		}
+	})
+	if !embedded {
+		tw.app.bar = nil
+	}
+	tw.app.sizes().termW = w
+	panelW := tw.app.termPanelWidth(w)
+	if w < 560 {
+		panelW = w // too narrow to share: the assistant covers the terminal
+	}
+	showAI := tw.aiOpen && tw.active >= 0 && tw.active < len(tw.tabs)
+	ui.Row(c).Grow(1).Basis(0).AlignItems(ui.Stretch).Children(func() {
+		if !showAI || panelW < w {
+			tw.body(c, tk)
+		}
+		if showAI {
+			tw.aiPanelView(c, tk, panelW, panelW < w)
+		}
+	})
+}
+
+func (tw *TermWindow) body(c *ui.Context, tk *Tokens) {
+	body := ui.Column(c).Grow(1).Basis(0).MinWidth(0)
+	body.Children(func() {
+		if tw.active < 0 || tw.active >= len(tw.tabs) {
+			ui.Column(c).Fill().Center().Children(func() {
+				if tw.waiting {
+					ui.Text(c, tr("点击任何一台主机，即可连接该主机")).FontSize(14).FontWeight(600)
+					ui.Text(c, tr("在主机卡片或列表里点一下就行")).TextColor(tk.TermDim)
+					return
+				}
+				ui.Text(c, tr("没有打开的终端")).TextColor(tk.TermDim)
+			})
+			return
+		}
+		t := tw.tabs[tw.active]
+		switch {
+		case t.err != "":
+			ui.Column(c).Fill().Center().Gap(10).Padding(24).Children(func() {
+				ui.Text(c, tr("无法打开终端")).FontSize(15).FontWeight(600).TextColor(tk.Bad)
+				ui.Text(c, t.err).TextColor(tk.TermDim).Selectable().MaxWidth(520).TextAlign(ui.Center)
+				if ui.Button(c, tr("重试")).Clicked() {
+					t.err = ""
+					t.started = time.Now()
+					go tw.connect(t)
+				}
+			})
+		case t.term == nil:
+			ui.Column(c).Fill().Center().Gap(10).Children(func() {
+				ui.Spinner(c)
+				ui.Textf(c, tr("正在连接 %s…"), t.title).TextColor(tk.TermDim)
+			})
+		default:
+			terminal.View(c.Key(t.id), t.term).Grow(1).AutoFocus()
+			tw.assistantStrip(c, tk, t)
+			if t.exited {
+				ui.Row(c).Padding(6, 12).Gap(8).Background(tk.TermLine).Children(func() {
+					ui.Text(c, tr("会话已结束")).TextColor(tk.TermDim)
+					ui.Spacer(c)
+					if ui.Button(c, tr("重新连接")).Height(24).Clicked() {
+						t.setTerm(nil)
+						t.exited = false
+						go tw.connect(t)
+					}
+				})
+			}
+		}
+	})
+}
+
+// termHost lets the engine type into and read from one tab's terminal.
+type termHost struct{ tab *termTab }
+
+func (h termHost) Type(text string) error {
+	term := h.tab.getTerm()
+	if term == nil {
+		return errors.New(tr("终端还没有连上"))
+	}
+	term.Send([]byte(text))
+	return nil
+}
+
+func (h termHost) Read(n int) (string, error) {
+	term := h.tab.getTerm()
+	if term == nil {
+		return "", errors.New(tr("终端还没有连上"))
+	}
+	lines := strings.Split(strings.TrimRight(term.Text(), "\n "), "\n")
+	if n > 0 && len(lines) > n {
+		lines = lines[len(lines)-n:]
+	}
+	return strings.Join(lines, "\n"), nil
+}
+
+// toggleAI shows or hides the assistant panel; the assistant belongs to the active tab's server.
+func (tw *TermWindow) toggleAI() {
+	tw.aiOpen = !tw.aiOpen
+	if tw.aiOpen {
+		tw.ensureAI()
+	}
+}
+
+func (tw *TermWindow) ensureAI() {
+	if tw.active < 0 || tw.active >= len(tw.tabs) {
+		return
+	}
+	t := tw.tabs[tw.active]
+	if t.ai != nil {
+		return
+	}
+	upd := func(fn func()) {
+		if win, _ := tw.snapshot(); win != nil {
+			tw.update(fn)
+		} else {
+			tw.app.update(fn)
+		}
+	}
+	host := termHost{t}
+	t.ai = tw.app.newAIPanel(assistant.Scope{Kind: assistant.ScopeServer, IDs: []string{t.serverID}}, upd, host,
+		func(text string) error { return host.Type(text) })
+}
+
+// aiPanelView is the assistant beside the terminal; it follows the active tab.
+func (tw *TermWindow) aiPanelView(c *ui.Context, tk *Tokens, width float32, full bool) {
+	tw.ensureAI()
+	t := tw.tabs[tw.active]
+	col := ui.Column(c.Key("tai")).Width(width).Shrink(0).Background(tk.TermBg)
+	if !full {
+		col.BorderWidth(0, 0, 0, 1).BorderColor(tk.TermLine)
+	}
+	col.Children(func() {
+		if !full {
+			tw.app.termGrip(c, tk, tw.app.sizes().termW)
+		}
+		ui.Row(c).Height(40).Shrink(0).Padding(0, 6, 0, 14).Gap(6).AlignItems(ui.Center).BorderWidth(0, 0, 1, 0).BorderColor(tk.TermLine).Children(func() {
+			ui.Text(c, tr("助手")).FontWeight(650).FontSize(13.5)
+			scopeChip(c, tk, t.ai)
+			ui.Spacer(c)
+			tw.app.aiHeadActions(c, tk, t.ai)
+			if tw.app.iconButton(c, tk, iX, "", tr("关闭助手"), false, 0).Clicked() {
+				tw.aiOpen = false
+			}
+		})
+		tw.app.aiBody(c.Key(t.id), tk, t.ai)
+	})
+}
+
+func (tw *TermWindow) currentServer() (string, bool) {
+	if tw.active < 0 || tw.active >= len(tw.tabs) {
+		return "", false
+	}
+	s, ok := tw.app.Core.Server(tw.tabs[tw.active].serverID)
+	return s.Alias, ok
+}
+
+// tabList is the list of every tab, for when they do not all fit in the strip: it shows them all, with the
+// state of each, and a choice switches to that tab.
+func (tw *TermWindow) tabList(c *ui.Context, tk *Tokens) {
+	b := tw.app.iconButton(c, tk, iDown, "", fmt.Sprintf(tr("全部标签（%d）"), len(tw.tabs)), false, 0)
+	b.PopoverMenuButton(func(m *ui.Menu) {
+		for i, t := range tw.tabs {
+			state := ""
+			switch {
+			case t.err != "" || t.exited:
+				state = tr("已断开")
+			case t.term == nil:
+				state = tr("连接中")
+			}
+			it := m.Item(t.title).Checked(i == tw.active)
+			if state != "" {
+				it = it.Subtitle(state)
+			}
+			if it.Chosen() {
+				tw.active, tw.shown = i, 0 // shown 0: scroll the strip to it
+			}
+		}
+	})
+}
+
+func (tw *TermWindow) tabButton(c *ui.Context, tk *Tokens, i int, t *termTab) ui.Element {
+	on := i == tw.active
+	b := ui.ButtonBase(c).Shrink(0).Height(28).Padding(0, 4, 0, 10).Radius(7).Row().AlignItems(ui.Center).Gap(6).
+		Cursor(ui.CursorPointer).MaxWidth(200)
+	switch {
+	case on:
+		b.Background(tk.TermLine)
+	case b.Hovered():
+		b.Background(tk.TermLine.Alpha(0.5))
+	}
+	b.Children(func() {
+		col := tk.TermGreen
+		switch {
+		case t.err != "" || t.exited:
+			col = tk.Bad
+		case t.term == nil:
+			col = tk.TermYellow
+		}
+		if t.assistantRunning() != nil {
+			ui.Spinner(c).Size(10, 10).Tooltip(tr("助手正在执行"))
+		} else {
+			ui.Box(c).Size(6, 6).Radius(3).Background(col)
+		}
+		fg := tk.TermDim
+		if on {
+			fg = tk.TermFg
+		}
+		ui.Text(c, t.title).TextColor(fg).SingleLine().Shrink(1).MinWidth(0)
+		x := ui.ButtonBase(c).Size(20, 20).Radius(5).Center().Label(tr("关闭标签"))
+		if x.Hovered() {
+			x.Background(tk.TermBg)
+		}
+		x.Children(func() { ui.Icon(c, iX).FontSize(11).TextColor(tk.TermDim) })
+		if x.Clicked() {
+			tw.closeTab(i)
+		}
+	})
+	if b.Clicked() {
+		tw.active = i
+	}
+	return b
+}

@@ -1,0 +1,44 @@
+# Route verdict rules (F6). Both clients implement the same algorithm and are pinned by
+# shared/testdata/tests/route-cases.jsonl.
+#
+# Algorithm (Verdict(hops) -> string):
+#   1. valid = ASNs (as numbers, in path order) of hops that have an ASN. Private hops and timeouts have none.
+#      No valid ASN at all                                   -> text no_asn
+#   2. chain = valid with consecutive duplicates collapsed.
+#   3. Drop ASNs whose role (asn_tags.yaml) is "access", then collapse consecutive duplicates again.
+#   4. While chain has more than one element and its first element has no entry in asn_tags.yaml
+#      (the VPS provider's own network, which may span several ASNs), drop that first element.
+#   5. chain empty                                           -> text no_backbone
+#   6. First pattern whose `chain` equals the chain exactly   -> its text.
+#   7. Otherwise, a chain of exactly one element -> text `single`, any longer chain -> text `mixed` with {path} = the chain joined by " → ", each element written "AS4134(163)"
+#      when it has a tag and "AS64500" when it has none.
+version: 1
+no_asn: 没有拿到可识别的 ASN，无法判断回程线路
+no_backbone: 只经过目标运营商的接入网，没有拿到骨干网 ASN，无法判断回程线路
+single: "回程经 {path}，不在已知线路表里，无法判断线路类型"
+mixed: "回程经 {path}，线路混合或有绕路，请对照路由详情判断"
+patterns:
+  - chain: [4809]
+    text: 回程走 CN2 GIA，全程 AS4809，没有绕路
+  - chain: [4809, 4134]
+    text: 回程走 CN2 GT：国际段走 CN2（AS4809），入境后转 163 骨干（AS4134）
+  - chain: [4134, 4809]
+    text: 回程先走 163（AS4134）再进 CN2（AS4809），不是典型的 CN2 路径
+  - chain: [4134]
+    text: 回程走电信 163 骨干（AS4134），普通线路
+  - chain: [23764]
+    text: 回程走电信 CTGNet（AS23764），国际精品线路，没有绕路
+  - chain: [9929]
+    text: 回程走联通 9929（AS9929），A 网精品线路，没有绕路
+  - chain: [10099]
+    text: 回程走联通国际 10099（AS10099），没有绕路
+  - chain: [10099, 4837]
+    text: 回程国际段走联通 10099（AS10099），入境后转 169 骨干（AS4837）
+  - chain: [9929, 4837]
+    text: 回程国际段走联通 9929（AS9929），入境后转 169 骨干（AS4837）
+  - chain: [4837]
+    text: 回程走联通 169 骨干（AS4837），普通线路
+  - chain: [58807]
+    text: 回程走移动 CMIN2（AS58807），精品线路，没有绕路
+  - chain: [58453]
+    text: 回程走移动国际 CMI（AS58453），没有绕路

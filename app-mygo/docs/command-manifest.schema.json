@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://servermaster.invalid/schema/command-manifest-v2.json",
+  "title": "ServerMaster command manifest (spec 2)",
+  "description": "A command (template) that ServerMaster runs on servers over SSH. The manifest may be written as YAML or JSON. See commands-spec.md.",
+  "type": "object",
+  "required": ["id", "name", "risk", "scripts"],
+  "additionalProperties": false,
+  "properties": {
+    "spec": { "description": "Manifest version. Omit it, or use 2.", "enum": [2] },
+    "id": { "description": "Short stable id: lower-case letters, digits, '.', '_' and '-'. Saving with the id of a built-in command stores your edit of it.", "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$" },
+    "name": { "description": "What the user sees in the list of commands.", "type": "string", "minLength": 1 },
+    "group": { "description": "Heading the command is listed under.", "type": "string" },
+    "description": { "description": "One or two sentences about what the command does.", "type": "string" },
+    "risk": { "description": "Declared risk. It must not be lower than what the risk rules say about any script: low = reads only, medium = changes the server, high = destructive or hard to undo.", "enum": ["low", "medium", "high"] },
+    "root": { "description": "The script needs root. A login user that is not root runs it through sudo.", "type": "boolean" },
+    "timeout": { "description": "Seconds after which the run is stopped. Omit for the default of 30 minutes.", "type": "integer", "minimum": 1, "maximum": 86400 },
+    "needs": {
+      "description": "Programs the script uses. 'a|b' means either. 'systemd' stands for systemctl.",
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._+-]*(\\|[a-z0-9][a-z0-9._+-]*)*$" }
+    },
+    "effects": {
+      "description": "What the command changes on the server, declared so it can be shown before it runs. Required in spirit for anything above low risk.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ports": { "description": "Ports opened or listened on: '443', '443/tcp', '8000-8010' or '{{param}}'.", "type": "array", "items": { "type": "string" } },
+        "files": { "description": "Absolute paths written or removed.", "type": "array", "items": { "type": "string" } },
+        "services": { "description": "Services started, stopped, enabled or disabled.", "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "result": { "description": "The script ends with a __VPSM_RESULT__ line (see the result protocol).", "type": "boolean" },
+    "params": {
+      "description": "Parameters the user fills in; scripts refer to them as {{name}}.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/param" }
+    },
+    "scripts": {
+      "description": "One script per OS family. The app picks the key of the server's package family (apt, dnf, apk, windows), else 'linux'. Linux scripts run with sh, windows scripts with PowerShell.",
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "apt": { "type": "string", "minLength": 1 },
+        "dnf": { "type": "string", "minLength": 1 },
+        "apk": { "type": "string", "minLength": 1 },
+        "linux": { "type": "string", "minLength": 1 },
+        "windows": { "type": "string", "minLength": 1 }
+      }
+    }
+  },
+  "$defs": {
+    "param": {
+      "type": "object",
+      "required": ["name", "type"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "description": "Shown in the form and used in scripts as {{name}}. No braces; not starting with # or /.", "type": "string", "pattern": "^[^\\s{}#/][^{}]*$" },
+        "type": { "description": "string: text. int: whole number. bool: switch. choice: one of options. secret: text shown as a password field, never kept in the history.", "enum": ["string", "int", "bool", "choice", "secret"] },
+        "default": { "description": "Used when the user leaves the field empty, and for a parameter that is hidden by 'when'. A secret should not have one." },
+        "required": { "type": "boolean" },
+        "help": { "description": "One line under the field.", "type": "string" },
+        "options": { "description": "For choice: the allowed values. For string: suggestions shown as buttons.", "type": "array", "items": { "type": "string" } },
+        "pattern": { "description": "Regular expression (Go syntax) the whole value of a string or secret must match. Not applied to an empty value.", "type": "string" },
+        "min": { "description": "int: smallest value. string, secret: shortest length.", "type": "number" },
+        "max": { "description": "int: largest value. string, secret: longest length.", "type": "number" },
+        "when": { "description": "Show the parameter only when this expression is true: 'name == value', 'name != value', 'name in [a, b]', a bare 'name' (true, non-empty), '!', '&&', '||', parentheses. Hidden parameters take their default and are not checked.", "type": "string" }
+      },
+      "allOf": [
+        { "if": { "properties": { "type": { "const": "choice" } } }, "then": { "required": ["options"], "properties": { "options": { "minItems": 1 } } } },
+        { "if": { "properties": { "type": { "const": "secret" } } }, "then": { "not": { "required": ["options"] } } }
+      ]
+    }
+  }
+}

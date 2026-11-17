@@ -1,0 +1,40 @@
+{
+ "title": "系统升级",
+ "time": "2026-11-12 10:32（UTC+8）",
+ "items": [
+  {
+   "alias": "tokyo-web-01",
+   "os": "Debian 12",
+   "status": "ok",
+   "exit_code": 0,
+   "seconds": 12.4,
+   "output": "4 upgraded, 0 newly installed, 0 to remove.\n"
+  },
+  {
+   "alias": "sh-web-02",
+   "os": "Ubuntu 22.04",
+   "status": "failed",
+   "exit_code": 100,
+   "seconds": 8.2,
+   "output": "Reading package lists...\nE: Could not get lock /var/lib/dpkg/lock-frontend.\nmirror 198.51.100.77 token=abc123\n"
+  },
+  {
+   "alias": "win-hk-01",
+   "os": "Windows Server 2022",
+   "status": "ok",
+   "reboot": true,
+   "exit_code": 0,
+   "seconds": 47.3,
+   "output": "Installed 2 updates. Restart required.\n"
+  },
+  {
+   "alias": "ams-lab",
+   "os": "Alpine 3.20",
+   "status": "skipped",
+   "exit_code": null,
+   "seconds": 0,
+   "reason": "不支持",
+   "output": ""
+  }
+ ]
+}

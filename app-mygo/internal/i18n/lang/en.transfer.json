@@ -1,0 +1,13 @@
+{
+  "code": "en",
+  "name": "English",
+  "strings": {
+    "查看导出文件「%s」的内容概况": "Look inside the export file \"%s\"",
+    "加密导出全部配置（含密码、私钥和 API Key）到 %s": "Export all data encrypted, with passwords, private keys and API keys, to %s",
+    "导出配置（不含密码和密钥）到 %s": "Export the configuration, without passwords and keys, to %s",
+    "从 %s 导入配置：按别名合并服务器，可能覆盖现有设置，加密文件里的密码和私钥会写入系统钥匙串": "Import the configuration from %s: servers are merged by alias, existing settings may be overwritten, and passwords and keys of an encrypted file are written to the system keychain",
+    "文件已加密，需要导出密码才能查看内容": "The file is encrypted: the export password is needed to see what is inside",
+    "%d 台服务器，%d 个分组，%d 个自定义指令": "%d servers, %d groups, %d custom commands",
+    "已导出 %d 台服务器到 %s（不含密码和密钥）": "Exported %d servers to %s (without passwords and keys)"
+  }
+}

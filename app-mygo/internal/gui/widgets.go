@@ -1,0 +1,229 @@
+package gui
+
+import (
+	"strconv"
+	"strings"
+
+	"github.com/egoist/mygo/ui"
+)
+
+// iconsExtra are glyphs the design does not define but the settings and assistant need.
+var (
+	iUp   = icon(`<path d="m4 10 4-4 4 4"/>`, ``)
+	iStop = icon(`<rect x="4" y="4" width="8" height="8" rx="1.5"/>`, ``)
+)
+
+// sheetFrame is the shared chrome of right-hand sheets: header with back (narrow) or close (docked), then the body.
+func (a *App) sheetFrame(c *ui.Context, tk *Tokens, key string, width float32, docked bool, onClose func(), title func(), actions func(), body func()) {
+	sheet := a.surface(ui.Column(c.Key(key)).Width(width).Shrink(0), tk)
+	if docked {
+		sheet.BorderWidth(0, 0, 0, 1).BorderColor(tk.Line).Transition(dockIn(true))
+	} else {
+		sheet.Grow(1).Transition(dockIn(false))
+	}
+	sheet.Children(func() {
+		ui.Row(c).Height(48).Padding(0, 8, 0, 6).Gap(6).Shrink(0).BorderWidth(0, 0, 1, 0).BorderColor(tk.Line).Children(func() {
+			if !docked {
+				if a.iconButton(c, tk, iLeft, "", tr("返回"), false, 0).Clicked() {
+					onClose()
+				}
+			} else {
+				ui.Box(c).Width(8)
+			}
+			title()
+			ui.Spacer(c)
+			if actions != nil {
+				actions()
+			}
+			if docked {
+				if a.iconButton(c, tk, iX, "", tr("关闭"), false, 0).Clicked() {
+					onClose()
+				}
+			}
+		})
+		body()
+	})
+}
+
+// block is the design's bordered group of rows with a heading.
+func (a *App) block(c *ui.Context, tk *Tokens, title string, action func(), body func()) {
+	a.surface(ui.Column(c.Key("blk-"+title)).Radius(12).Border(1, tk.Line), tk).Clip().Children(func() {
+		ui.Row(c).Padding(10, 14).Gap(8).AlignItems(ui.Center).Background(tk.Sunken.Alpha(0.4)).Children(func() {
+			ui.Text(c, title).FontWeight(650).FontSize(12.5).Grow(1).SingleLine()
+			if action != nil {
+				action()
+			}
+		})
+		body()
+	})
+}
+
+// rowi is one setting row: title and hint on the left, control on the right.
+func rowi(c *ui.Context, tk *Tokens, key, title, hint string, end func()) {
+	rowCustom(c, tk, key, func() {
+		if title != "" {
+			ui.Text(c, title).FontSize(13)
+		}
+		if hint != "" {
+			ui.Text(c, hint).FontSize(11.5).TextColor(tk.Muted)
+		}
+	}, end)
+}
+
+// rowCustom is rowi with a free-form left side.
+func rowCustom(c *ui.Context, tk *Tokens, key string, left, end func()) {
+	ui.Row(c.Key(key)).Padding(9, 12).Gap(10).BorderWidth(1, 0, 0, 0).BorderColor(tk.Line).AlignItems(ui.Center).Children(func() {
+		ui.Column(c).Grow(1).Basis(0).MinWidth(0).Gap(1).Children(left)
+		if end != nil {
+			ui.Row(c).Gap(6).Shrink(0).AlignItems(ui.Center).Children(end)
+		}
+	})
+}
+
+// pageTitle is a settings page heading with its description.
+func pageTitle(c *ui.Context, tk *Tokens, title, desc string) {
+	ui.Column(c.Key("pt-" + title)).Gap(3).Children(func() {
+		ui.Text(c, title).FontSize(16).FontWeight(650)
+		if desc != "" {
+			ui.Text(c, desc).FontSize(12.5).TextColor(tk.Muted)
+		}
+	})
+}
+
+// smallButton is a quiet bordered button (design .btn.sm).
+func smallButton(c *ui.Context, tk *Tokens, label string, svg *ui.SVG) ui.Element {
+	b := ui.ButtonBase(c.Key("sb-"+label)).Height(26).Padding(0, 9).Radius(7).Row().AlignItems(ui.Center).Gap(5).Border(1, tk.Line).
+		Cursor(ui.CursorPointer).Shrink(0)
+	if b.Hovered() {
+		b.Background(tk.Sunken)
+	}
+	b.Children(func() {
+		if svg != nil {
+			ui.Icon(c, svg).FontSize(13).TextColor(tk.Muted)
+		}
+		ui.Text(c, label).FontSize(12.5)
+	})
+	return b
+}
+
+// dangerButton is smallButton in the bad color.
+func dangerButton(c *ui.Context, tk *Tokens, label string, armed bool) ui.Element {
+	b := ui.ButtonBase(c.Key("db-"+label)).Height(26).Padding(0, 9).Radius(7).Row().AlignItems(ui.Center).Cursor(ui.CursorPointer).Shrink(0)
+	if armed || b.Hovered() {
+		b.Background(tk.BadWeak)
+	}
+	b.Children(func() { ui.Text(c, label).FontSize(12.5).TextColor(tk.Bad) })
+	return b
+}
+
+// primaryChip is a small accent button.
+func accentButton(c *ui.Context, tk *Tokens, label string, svg *ui.SVG) ui.Element {
+	b := ui.ButtonBase(c.Key("ab-"+label)).Height(26).Padding(0, 10).Radius(7).Row().AlignItems(ui.Center).Gap(5).
+		Background(tk.Accent).TextColor(tk.AccentFg).Cursor(ui.CursorPointer).Shrink(0)
+	b.Children(func() {
+		if svg != nil {
+			ui.Icon(c, svg).FontSize(13)
+		}
+		ui.Text(c, label).FontSize(12.5).FontWeight(600)
+	})
+	return b
+}
+
+// chip is a toggle chip (design .tchip).
+func chip(c *ui.Context, tk *Tokens, key, label string, on bool) ui.Element {
+	b := ui.ButtonBase(c.Key("chip-"+key)).Height(26).Padding(0, 10).Radius(999).Row().AlignItems(ui.Center).Cursor(ui.CursorPointer).Shrink(0)
+	bg, fg := ui.Transparent, tk.Muted
+	if on {
+		bg, fg = tk.AccentWeak, tk.Accent
+		b.Border(1, tk.Accent.Alpha(0.4))
+	} else {
+		b.Border(1, tk.Line)
+		if b.Hovered() {
+			bg = tk.Sunken
+		}
+	}
+	b.Background(bg)
+	b.Children(func() {
+		ui.Text(c, label).FontSize(12).TextColor(fg).FontWeight(map[bool]int{true: 600, false: 400}[on])
+	})
+	return b
+}
+
+// pillTabs is a horizontally scrolling row of pill tabs; returns the clicked index or -1.
+func pillTabs(c *ui.Context, tk *Tokens, labels []string, cur int) int {
+	clicked := -1
+	ui.ScrollHorizontal(c).Shrink(0).Padding(8, 14, 8, 14).Gap(4).BorderWidth(0, 0, 1, 0).BorderColor(tk.Line).Children(func() {
+		for i, l := range labels {
+			on := i == cur
+			b := ui.ButtonBase(c.Key("pt"+l)).Shrink(0).Height(28).Padding(0, 11).Radius(999).Row().AlignItems(ui.Center).Cursor(ui.CursorPointer)
+			bg, fg := ui.Transparent, tk.Muted
+			if on {
+				bg, fg = tk.AccentWeak, tk.Accent
+			} else if b.Hovered() {
+				bg = tk.Sunken
+			}
+			b.Background(bg)
+			b.Children(func() {
+				t := ui.Text(c, l).TextColor(fg).FontSize(12.5)
+				if on {
+					t.FontWeight(600)
+				}
+			})
+			if b.Clicked() {
+				clicked = i
+			}
+		}
+	})
+	return clicked
+}
+
+// errorBox shows a red message, if any.
+func errorBox(c *ui.Context, tk *Tokens, msg string) {
+	if msg == "" {
+		return
+	}
+	ui.Column(c).Padding(8, 10).Radius(8).Background(tk.BadWeak).Children(func() {
+		ui.Text(c, msg).FontSize(12.5).TextColor(tk.Bad).Selectable()
+	})
+}
+
+// fieldRow is a labelled input.
+func fieldRow(c *ui.Context, tk *Tokens, label, hint string, build func()) {
+	ui.Column(c.Key("f-" + label)).Gap(5).Children(func() {
+		ui.Text(c, label).FontSize(12).FontWeight(600).TextColor(tk.Muted)
+		build()
+		if hint != "" {
+			ui.Text(c, hint).FontSize(11.5).TextColor(tk.Faint)
+		}
+	})
+}
+
+// plainNumber is a number typed into a plain input, without the step buttons NumberInput has: what is typed applies
+// as soon as it reads as a number, and the field shows the stored value whenever it is not being edited. width is in
+// DIPs; maxLen limits the characters typed (0 for no limit).
+func plainNumber(c *ui.Context, value *float64, width float32, maxLen int) ui.Element {
+	box := ui.Row(c).Shrink(0)
+	text := ui.Local(box, "text", func() string { return "" })
+	var in ui.Element
+	box.Children(func() {
+		in = ui.TextInput(c, text).Width(width).FontFeatures("tnum")
+		if maxLen > 0 {
+			in.MaxLength(maxLen)
+		}
+		if in.Changed() {
+			s := strings.TrimSpace(*text)
+			if s == "" {
+				*value = 0
+			} else if v, err := strconv.ParseFloat(s, 64); err == nil {
+				*value = v
+			}
+		}
+		if !in.Focused() {
+			*text = strconv.FormatFloat(*value, 'f', -1, 64)
+			if *value == 0 {
+				*text = ""
+			}
+		}
+	})
+	return box
+}

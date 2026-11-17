@@ -1,0 +1,28 @@
+{
+  "code": "en",
+  "name": "English",
+  "strings": {
+    "列出默认模型服务商提供的模型": "List the models of the default model provider",
+    "列出模型服务商「%s」提供的模型": "List the models of the model provider \"%s\"",
+    "%d 个模型": "%d models",
+    "这个服务商不支持列出模型": "This provider cannot list its models",
+    "（刷新失败，显示的是上次的列表）": " (refresh failed; showing the previous list)",
+    "查看发给助手的历史消息": "View the messages sent to the assistant earlier",
+    "%d 条历史消息": "%d earlier messages",
+    "查看一条历史消息和当时的回答": "View an earlier message and the answer it got",
+    "历史消息和回答": "Earlier message and answer",
+    "延迟测试": "Latency test",
+    "路由追踪": "Route trace",
+    "这个对话用的是可信的本机模型，内容没有脱敏，不能切换到不可信的模型；请新开一个对话": "This conversation used a trusted local model and was not redacted, so it cannot switch to a model that is not trusted; start a new conversation",
+    "没有指定对话": "No conversation given",
+    "没有这个对话：%s": "No such conversation: %s",
+    "没有指定主机": "No host given",
+    "对话里第 %d 条不是用户发出的消息": "Message %d of the conversation was not sent by the user",
+    "本会话自动批准": "Auto-approved (this conversation)",
+    "从历史消息里隐藏一条消息（对话记录不变）": "Hide a message from the history of sent messages (the conversation keeps it)",
+    "已从历史消息里隐藏": "Hidden from the history of sent messages",
+    "助手会话最高可选": "Highest auto-approval a conversation may choose",
+    "新对话默认自动执行": "Auto-approval of new conversations",
+    "‹密码已省略›": "‹password omitted›"
+  }
+}

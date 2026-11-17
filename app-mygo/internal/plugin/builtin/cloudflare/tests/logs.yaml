@@ -1,0 +1,32 @@
+cases:
+  - name: workers_logs sends a dry-run telemetry query with numeric timeframe
+    action: workers_logs
+    now: "2023-11-14T22:13:20Z"
+    params: { hours: 1, limit: 5 }
+    secrets: { api_token: tok_cf_test_0123456789 }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones, headers: { Authorization: "Bearer tok_cf_test_0123456789" } }
+        respond: { status: 200, body: { result: [ { id: z1, account: { id: acc1 } } ] } }
+      - request:
+          method: POST
+          url: https://api.cloudflare.com/client/v4/accounts/acc1/workers/observability/telemetry/query
+          headers: { Authorization: "Bearer tok_cf_test_0123456789" }
+          body: { view: events, dry: true, limit: 5, timeframe: { from: 1699996400000, to: 1700000000000 }, parameters: { datasets: [cloudflare-workers] } }
+        respond:
+          status: 200
+          body: { success: true, result: { events: { count: 1, events: [ { message: hello, level: info } ], series: [] } } }
+    expect:
+      risk: medium
+      result: { count: 1, items: [ { message: hello } ] }
+
+  - name: workers_logs reports a token without Observability permission
+    action: workers_logs
+    params: { hours: 1 }
+    secrets: { api_token: tok_cf_test_0123456789 }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones }
+        respond: { status: 200, body: { result: [ { id: z1, account: { id: acc1 } } ] } }
+      - request: { method: POST, url: https://api.cloudflare.com/client/v4/accounts/acc1/workers/observability/telemetry/query }
+        respond: { status: 403, body: { success: false, errors: [ { message: "Authentication error" } ] } }
+    expect:
+      error: "HTTP 403: Authentication error"

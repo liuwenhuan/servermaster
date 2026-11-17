@@ -1,0 +1,29 @@
+{
+  "code": "en",
+  "name": "English",
+  "strings": {
+    "参数「%s」不能大于 %v": "Parameter “%s” cannot be greater than %v",
+    "参数「%s」不能小于 %v": "Parameter “%s” cannot be less than %v",
+    "参数「%s」的格式不对": "Parameter “%s” has the wrong format",
+    "参数「%s」含有非法字符": "Parameter “%s” contains an illegal character",
+    "参数「%s」太长（最多 %d 个字符）": "Parameter “%s” is too long (at most %d characters)",
+    "插件进程报告失败": "The plugin process reported a failure",
+    "插件没有适用于 %s 的命令": "The plugin has no command for %s",
+    "插件请求太频繁，请稍后再试": "The plugin is sending requests too often; try again later",
+    "插件「%s」还没配置完整，缺少：%s": "The plugin “%s” is not fully configured; missing: %s",
+    "插件「%s」没有名为「%s」的配置档": "The plugin “%s” has no profile named “%s”",
+    "（第三方代码）": " (third-party code)",
+    "返回内容里没有 %s": "The response has no %s",
+    "共 %d 条": "%d in total",
+    "…另有 %d 项": "…and %d more",
+    "（配置档：%s）": " (profile: %s)",
+    "批准之后，要改动的对象发生了变化，已中止，请重新来过": "The object to be changed changed after the approval; stopped. Please start again",
+    "响应超过 2 MB，已放弃": "The response is larger than 2 MB; given up",
+    "一次调用的请求太多，已中止": "Too many requests in one call; stopped",
+    "这个插件没有提供连接测试": "This plugin has no connection test",
+    "这个动作会运行第三方代码": "This action runs third-party code",
+    "这个应用没有启用插件进程运行时": "The plugin process runtime is not available in this app",
+    "，只返回前 %d 条": ", only the first %d are returned",
+    "%s 是 %s，应为 %s": "%s is %s, expected %s"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "code": "en",
+  "name": "English",
+  "strings": {
+    "内置指令不能被覆盖，只能保留原来的或改名导入。": "A built-in command cannot be overwritten: keep the existing one or import under a new name.",
+    "插件内容与你确认时看到的不一致，已拒绝；请重新导入并确认": "The plugin no longer matches what you confirmed, so it was refused; import it again and confirm."
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "code": "en",
+  "name": "English",
+  "strings": {
+    "嵌入应用窗口": "Embed in the app window",
+    "没有填写续费页面，可在编辑连接信息里添加": "No renewal page is set; add one under Edit connection",
+    "使用 ssh-agent 中已加载的密钥": "Uses the keys loaded in ssh-agent",
+    "从 ~/.ssh 选择私钥": "Pick a key from ~/.ssh",
+    "再向模型发送一次，不会重复你的消息": "Ask the model once more; your message is not sent twice",
+    "查询中": "Querying",
+    "关闭设置": "Close settings"
+  }
+}

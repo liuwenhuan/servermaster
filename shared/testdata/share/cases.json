@@ -1,0 +1,73 @@
+[
+ {
+  "name": "test-default",
+  "kind": "test",
+  "input": "test-report.json",
+  "options": {
+   "format": "md",
+   "latency": true,
+   "route": true,
+   "speed": true,
+   "bench": false,
+   "hide_ip": true,
+   "hide_lan": true
+  }
+ },
+ {
+  "name": "test-alias-everything",
+  "kind": "test",
+  "input": "test-report.json",
+  "options": {
+   "format": "txt",
+   "latency": true,
+   "route": true,
+   "speed": true,
+   "bench": true,
+   "hide_ip": false,
+   "hide_lan": false,
+   "alias": true
+  }
+ },
+ {
+  "name": "test-route-only",
+  "kind": "test",
+  "input": "test-report.json",
+  "options": {
+   "format": "txt",
+   "route": true,
+   "hide_ip": true,
+   "hide_lan": true
+  }
+ },
+ {
+  "name": "batch-default",
+  "kind": "batch",
+  "input": "batch-report.json",
+  "options": {
+   "format": "md",
+   "output": "fail",
+   "mask": true
+  }
+ },
+ {
+  "name": "batch-all-alias",
+  "kind": "batch",
+  "input": "batch-report.json",
+  "options": {
+   "format": "txt",
+   "output": "all",
+   "mask": true,
+   "alias": true
+  }
+ },
+ {
+  "name": "batch-none-unmasked",
+  "kind": "batch",
+  "input": "batch-report.json",
+  "options": {
+   "format": "md",
+   "output": "all",
+   "mask": false
+  }
+ }
+]

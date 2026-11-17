@@ -1,0 +1,1 @@
+__VPSM__{"v":1,"kind":"sysinfo","os":{"family":"linux","id":"debian","id_like":"","version":"12","name":"Debian GNU/Linux 12 (bookworm)"},"kernel":"6.6.155-amd64-desktop-hwe","arch":"x86_64","hostname":"fleet-debian","cpu":{"model":"12th Gen Intel(R) Core(TM) i5-12400F","count":12},"mem_total":33487896576,"virt":"docker","pkg":"apt-get","init":"other","tools":[]}

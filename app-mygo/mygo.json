@@ -1,0 +1,10 @@
+{
+  "name": "ServerMaster",
+  "identifier": "dev.servermaster.mygo",
+  "version": "0.0.1",
+  "out": "build",
+  "linux": {
+    "webview": false,
+    "depends": ["libayatana-appindicator3-1", "libsecret-1-0"]
+  }
+}

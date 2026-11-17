@@ -1,0 +1,532 @@
+{
+  "$defs": {
+    "ActionSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "describe": {
+          "description": "Chinese one-liner (template over params) the user is asked to approve.",
+          "type": "string"
+        },
+        "name": {
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "type": "string"
+        },
+        "params": {
+          "items": {
+            "$ref": "#/$defs/ParamSpec"
+          },
+          "type": "array"
+        },
+        "preview": {
+          "$ref": "#/$defs/PreviewSpec"
+        },
+        "process": {
+          "$ref": "#/$defs/ProcessSpec"
+        },
+        "result": {
+          "$ref": "#/$defs/ResultSpec"
+        },
+        "risk": {
+          "description": "Cannot be lower than the floor of the methods used.",
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "type": "string"
+        },
+        "run": {
+          "enum": [
+            "http",
+            "process"
+          ],
+          "type": "string"
+        },
+        "steps": {
+          "items": {
+            "$ref": "#/$defs/Step"
+          },
+          "type": "array"
+        },
+        "summary": {
+          "description": "English, one sentence: what the model reads.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "summary",
+        "describe"
+      ],
+      "type": "object"
+    },
+    "AuthRule": {
+      "additionalProperties": false,
+      "properties": {
+        "header": {
+          "type": "string"
+        },
+        "host": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "host",
+        "header",
+        "value"
+      ],
+      "type": "object"
+    },
+    "Expect": {
+      "additionalProperties": false,
+      "properties": {
+        "equals": {},
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "type": "object"
+    },
+    "HealthSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "expect": {
+          "$ref": "#/$defs/Expect"
+        },
+        "request": {
+          "$ref": "#/$defs/Request"
+        }
+      },
+      "required": [
+        "request"
+      ],
+      "type": "object"
+    },
+    "Paginate": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "description": "Path of the list in the response; default result.",
+          "type": "string"
+        },
+        "max_pages": {
+          "type": "integer"
+        },
+        "page_param": {
+          "type": "string"
+        },
+        "per_page": {
+          "type": "integer"
+        },
+        "per_page_param": {
+          "type": "string"
+        },
+        "total_pages": {
+          "description": "Path of the page count in the response, if there is one.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "page_param"
+      ],
+      "type": "object"
+    },
+    "ParamSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "choices": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "default": {
+          "description": "Used when the parameter is not given."
+        },
+        "desc": {
+          "description": "English, one sentence.",
+          "type": "string"
+        },
+        "max": {
+          "type": "number"
+        },
+        "max_len": {
+          "type": "integer"
+        },
+        "min": {
+          "type": "number"
+        },
+        "name": {
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "type": "string"
+        },
+        "pattern": {
+          "description": "Regular expression a string value must match.",
+          "type": "string"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "type": {
+          "enum": [
+            "string",
+            "int",
+            "number",
+            "bool",
+            "choice",
+            "strings",
+            "object"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "desc"
+      ],
+      "type": "object"
+    },
+    "Permissions": {
+      "additionalProperties": false,
+      "properties": {
+        "network": {
+          "description": "Hosts the plugin may reach (https only), as host or host:port. No wildcards, no IP addresses.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "process": {
+          "description": "The plugin runs a program on this computer (required by run: process actions).",
+          "type": "boolean"
+        },
+        "secrets": {
+          "description": "Keys of the settings of type secret the plugin uses.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "PreviewSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "show": {
+          "$ref": "#/$defs/ResultSpec"
+        },
+        "steps": {
+          "items": {
+            "$ref": "#/$defs/Step"
+          },
+          "type": "array"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "steps",
+        "show"
+      ],
+      "type": "object"
+    },
+    "ProcessSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "command": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "description": "argv by platform: linux, darwin, windows or default. argv[0] is a path inside the plugin or a bare interpreter name.",
+          "type": "object"
+        },
+        "secrets": {
+          "description": "Secrets handed to the process in the request JSON.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "timeout_s": {
+          "description": "Seconds, 1-600; default 60.",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "command"
+      ],
+      "type": "object"
+    },
+    "Request": {
+      "additionalProperties": false,
+      "properties": {
+        "body": {
+          "description": "JSON structure or text; strings in it are templates."
+        },
+        "graphql_read": {
+          "description": "A POST that only sends a GraphQL query (body.query is a literal query; only query, variables, operationName; no mutation, subscription, @defer): counts as read-only. Checked again on the rendered request.",
+          "type": "boolean"
+        },
+        "headers": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Extra headers; credentials go to auth, not here.",
+          "type": "object"
+        },
+        "method": {
+          "enum": [
+            "GET",
+            "HEAD",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "type": "string"
+        },
+        "query": {
+          "type": "object"
+        },
+        "url": {
+          "description": "https URL; the host must be literal and declared in permissions.network.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "type": "object"
+    },
+    "ResultSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "fields": {
+          "description": "Fields to keep (path, or name=path). Without it everything under from is returned.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "from": {
+          "description": "steps.<id>[.path] to take the result from.",
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer"
+        },
+        "summary": {
+          "description": "One-line template for the user.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "from"
+      ],
+      "type": "object"
+    },
+    "Setting": {
+      "additionalProperties": false,
+      "properties": {
+        "choices": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "default": {},
+        "help": {
+          "description": "Markdown shown on the settings page (where to get the key, which permissions to give it).",
+          "type": "string"
+        },
+        "key": {
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "type": {
+          "enum": [
+            "string",
+            "secret",
+            "bool",
+            "int",
+            "choice"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "label",
+        "type"
+      ],
+      "type": "object"
+    },
+    "Step": {
+      "additionalProperties": false,
+      "properties": {
+        "error_path": {
+          "description": "Path of the error message in an error response.",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "type": "string"
+        },
+        "paginate": {
+          "$ref": "#/$defs/Paginate"
+        },
+        "pick": {
+          "description": "Path in the response (result.0.id); the step's value becomes that.",
+          "type": "string"
+        },
+        "request": {
+          "$ref": "#/$defs/Request"
+        },
+        "when_not_found": {
+          "$ref": "#/$defs/WhenNotFound"
+        }
+      },
+      "required": [
+        "id",
+        "request"
+      ],
+      "type": "object"
+    },
+    "WhenNotFound": {
+      "additionalProperties": false,
+      "properties": {
+        "error": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "actions": {
+      "items": {
+        "$ref": "#/$defs/ActionSpec"
+      },
+      "type": "array"
+    },
+    "api": {
+      "description": "Plugin interface version; must be 1.",
+      "type": "integer"
+    },
+    "auth": {
+      "items": {
+        "$ref": "#/$defs/AuthRule"
+      },
+      "type": "array"
+    },
+    "author": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "healthcheck": {
+      "$ref": "#/$defs/HealthSpec"
+    },
+    "homepage": {
+      "type": "string"
+    },
+    "id": {
+      "description": "Lowercase letters, digits and hyphens; the domain of the actions (id.name).",
+      "pattern": "^[a-z][a-z0-9-]{1,31}$",
+      "type": "string"
+    },
+    "license": {
+      "type": "string"
+    },
+    "min_app": {
+      "description": "Oldest app version that can run the plugin.",
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "permissions": {
+      "$ref": "#/$defs/Permissions"
+    },
+    "profiles": {
+      "description": "Whether the user can keep several accounts (profiles) of this plugin. Default multiple.",
+      "enum": [
+        "single",
+        "multiple"
+      ],
+      "type": "string"
+    },
+    "runtime": {
+      "description": "http: declarative requests (recommended). process: actions may run a program of the plugin (third-party code).",
+      "enum": [
+        "http",
+        "process"
+      ],
+      "type": "string"
+    },
+    "sandbox": {
+      "description": "Reserved: strict isolates a process plugin where bwrap exists.",
+      "enum": [
+        "none",
+        "strict"
+      ],
+      "type": "string"
+    },
+    "settings": {
+      "items": {
+        "$ref": "#/$defs/Setting"
+      },
+      "type": "array"
+    },
+    "third_party_code": {
+      "description": "The plugin downloads or runs code that is not in the package at run time.",
+      "type": "boolean"
+    },
+    "third_party_sources": {
+      "description": "https addresses that code comes from; required with third_party_code.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "version": {
+      "description": "Semantic version.",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+([-+][0-9A-Za-z.-]+)?$",
+      "type": "string"
+    }
+  },
+  "required": [
+    "api",
+    "id",
+    "name",
+    "version",
+    "description",
+    "actions"
+  ],
+  "title": "ServerMaster plugin manifest (plugin.yaml), api 1",
+  "type": "object"
+}

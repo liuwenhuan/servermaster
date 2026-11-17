@@ -1,0 +1,31 @@
+{
+  "code": "en",
+  "name": "English",
+  "strings": {
+    "系统钥匙串没有响应（可能处于锁定状态，正在等待解锁）": "The system keychain did not respond (it may be locked and waiting to be unlocked)",
+    "系统钥匙串不可用": "The system keychain is not available",
+    "写入钥匙串": "Writing to keychain",
+    "写入主机": "Writing hosts",
+    "还原插件": "Restoring plug-ins",
+    "%s未能存入钥匙串：%s": "%s could not be stored in the keychain: %s",
+    "「%s」的%s": "%[2]s of \"%[1]s\"",
+    "「%s」的私钥": "Private key of \"%s\"",
+    "没有可写入的目录": "No directory to write to",
+    "%s未恢复（钥匙串不可用，也没有可写入的目录）": "%s was not restored (no keychain and no directory to write to)",
+    "%s未能写入 %s": "%s could not be written to %s",
+    "系统钥匙串不可用，%s已保存为文件 %s（权限 600）": "The keychain is not available; %s was saved as the file %s (mode 600)",
+    "模型「%s」的 API Key": "API key of model \"%s\"",
+    "代理「%s」的密码": "Password of proxy \"%s\"",
+    "%s：%d 项密码/密钥没有写入，可以稍后重试": "%s: %d passwords/keys were not written; you can retry later",
+    "系统钥匙串没有响应，插件「%s」的密钥没有恢复": "The keychain did not respond; the secrets of plug-in \"%s\" were not restored",
+    "等待超过 60 秒（可能卡在钥匙串解锁），请稍后在插件页检查": "Waited more than 60 s (probably stuck on a keychain unlock); check the plug-in page later",
+    "%d 项密码/密钥没有写入钥匙串，这些服务器连接时会因缺少凭据失败。": "%d passwords/keys were not written to the keychain; connecting to those servers will fail for lack of credentials.",
+    "%d 项密码/私钥没有写入": "%d passwords/keys were not written",
+    "这些服务器已导入，但连接时会因缺少密码或私钥而失败。系统钥匙串可能被锁定（请先解锁登录钥匙环），解锁后点「重试写入」。数据只保留在内存里，关闭本提示或退出程序后就没有了；之后可在服务器设置里手动填写。": "These servers were imported, but connecting will fail for lack of a password or key. The system keychain may be locked (unlock the login keyring first), then press \"Retry\". The data is kept in memory only and is gone when you close this note or quit; you can also enter them by hand in the server settings.",
+    "…还有 %d 项": "… %d more",
+    "放弃并关闭": "Discard and close",
+    "重试写入": "Retry",
+    "正在写入…": "Writing…",
+    "已写入 %d 项，还有 %d 项没有写入。": "Wrote %d, %d still not written."
+  }
+}

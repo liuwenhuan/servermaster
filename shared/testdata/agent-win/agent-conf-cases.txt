@@ -1,0 +1,13 @@
+# Lines the agent must IGNORE (each line is a separate case; the key is expected to keep its default)
+internet_targets=1.1.1.1;calc
+internet_targets=$(calc)
+internet_targets=`whoami`
+net_interval_s=61
+net_interval_s=0x3c
+sys_interval_s=30
+th_cpu=0
+th_cpu=101
+th_load=abc
+th_minutes=0
+unknown_key=1
+INTERNET_TARGETS=9.9.9.9

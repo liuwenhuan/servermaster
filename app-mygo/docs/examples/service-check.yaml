@@ -1,0 +1,41 @@
+spec: 2
+id: service-check
+name: 服务自检
+group: 系统维护
+description: 检查一个 systemd 服务是否在运行、端口是否在监听、健康检查地址是否有响应，并给出报告。
+risk: medium
+needs: [systemd, "curl|wget"]
+result: true
+timeout: 120
+params:
+  - { name: 服务, type: string, required: true, pattern: "[A-Za-z0-9@._-]+", help: systemd 服务名，例如 nginx }
+  - { name: 端口, type: int, default: 0, min: 0, max: 65535, help: 要检查的监听端口；0 表示不检查 }
+  - { name: 健康检查地址, type: string, default: "", pattern: "https?://[^\\s'\"]+|", help: 例如 http://127.0.0.1:8080/health ；留空不检查 }
+  - { name: 令牌, type: secret, default: "", when: "健康检查地址", help: 健康检查地址需要的 Bearer 令牌；留空表示不带 }
+scripts:
+  linux: |
+    SVC={{服务}}
+    PORT={{端口}}
+    URL={{健康检查地址}}
+    TOKEN={{令牌}}
+    OK=1; ROWS=
+    jesc() { printf '%s' "$1" | tr -d '"\\' | tr '\n\r\t' '   '; }
+    add() { ROWS="$ROWS${ROWS:+,}[\"$(jesc "$1")\",\"$(jesc "$2")\",\"$(jesc "$3")\"]"; }
+    echo "==> 检查服务 $SVC"
+    if systemctl is-active --quiet "$SVC"; then add 服务 "$SVC" 运行中; else add 服务 "$SVC" 没有运行; OK=0; fi
+    if [ "$PORT" -gt 0 ]; then
+      echo "==> 检查端口 $PORT"
+      if ss -ltn 2>/dev/null | grep -q ":$PORT "; then add 端口 "$PORT" 在监听; else add 端口 "$PORT" 没有监听; OK=0; fi
+    fi
+    if [ -n "$URL" ]; then
+      echo "==> 请求 $URL"
+      CODE=$({ [ -n "$TOKEN" ] && printf 'Authorization: Bearer %s\n' "$TOKEN"; } | curl -sS -m 10 -o /dev/null -w '%{http_code}' -H @- "$URL" 2>/dev/null)
+      case "$CODE" in 2??|3??) add 健康检查 "$URL" "HTTP $CODE" ;; *) add 健康检查 "$URL" "HTTP ${CODE:-无响应}"; OK=0 ;; esac
+    fi
+    if [ "$OK" = 1 ]; then
+      printf '__VPSM_RESULT__{"ok":true,"summary":"自检通过","blocks":[{"kind":"table","title":"检查结果","columns":["检查项","对象","结果"],"rows":[%s]}]}\n' "$ROWS"
+    else
+      LOG=$(journalctl -u "$SVC" --no-pager -n 20 2>&1 | tr -d '"\\' | awk '{printf "%s\\n", $0}')
+      printf '__VPSM_RESULT__{"ok":false,"error":"有检查项没有通过","blocks":[{"kind":"table","title":"检查结果","columns":["检查项","对象","结果"],"rows":[%s]},{"kind":"log","title":"最近的服务日志","text":"%s"}]}\n' "$ROWS" "$LOG"
+      exit 1
+    fi

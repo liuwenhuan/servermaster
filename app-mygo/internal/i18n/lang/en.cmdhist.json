@@ -1,0 +1,22 @@
+{
+  "code": "en",
+  "name": "English",
+  "strings": {
+    "读取 %s 的指令执行历史": "Read the command history of %s",
+    "查看执行记录 %s": "View run %s",
+    "%s · %d 台": "%s · %d servers",
+    " · %d 台": " · %d servers",
+    "在这里执行的指令和助手执行的命令都会记下来。": "Commands run here and by the assistant are recorded.",
+    "已暂停": "Paused",
+    "已结束": "Finished",
+    "执行历史": "Run history",
+    "更多": "More",
+    "最近执行": "Recent runs",
+    "这些主机以前的执行记录": "Earlier runs on these servers",
+    "重新执行": "Run again",
+    "等你确认": "Waiting for you",
+    "知道了": "Dismiss",
+    "未完成": "Unfinished",
+    "全部": "All"
+  }
+}

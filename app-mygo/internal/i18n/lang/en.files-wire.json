@@ -1,0 +1,14 @@
+{
+  "code": "en",
+  "name": "English",
+  "strings": {
+    "%d 个文件，%d 个文件夹，共 %s；已排除 %d 项，跳过 %d 个符号链接": "%d files, %d folders, %s in total; %d excluded, %d symbolic links skipped",
+    "%d 行，解释器 %s，风险 %s": "%d lines, interpreter %s, risk %s",
+    "助手没有读取这个文件的权限。想让它看内容，请在附件上开启读取等级。": "The assistant is not allowed to read this file. To let it see the content, turn on a reading level on the attachment.",
+    "命令：": "Command: ",
+    "文件在你批准之后被改动了，已中止，什么都没有传。请确认内容后重新发起。": "The file changed after you approved it, so the operation was stopped and nothing was sent. Check the content and start again.",
+    "用户取消了保存": "Saving was cancelled",
+    "，含 CRLF 换行": ", with CRLF line endings",
+    "，解释器不在白名单": ", interpreter is not on the allowed list"
+  }
+}

@@ -1,0 +1,4 @@
+ 1?: [LOCALHOST]                      pmtu 1500
+ 1:  172.19.0.1                                            0.038ms reached
+ 1:  172.19.0.1                                            0.007ms reached
+     Resume: pmtu 1500 hops 1 back 1 

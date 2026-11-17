@@ -1,0 +1,12 @@
+spec: 2
+id: disk-usage
+name: 磁盘使用情况
+group: 系统信息
+description: 列出各个挂载点的容量，可以只看使用率超过阈值的。
+risk: low
+result: true
+params:
+  - { name: 阈值, type: int, default: 0, min: 0, max: 100, help: 只列出使用率不低于这个百分比的挂载点；0 表示全部 }
+scripts:
+  linux: |
+    df -P -h | tail -n +2 | grep -v -e '^tmpfs ' -e '^devtmpfs ' -e '^overlay ' -e '^udev ' | awk -v min={{阈值}} 'BEGIN{printf "__VPSM_RESULT__{\"ok\":true,\"title\":\"磁盘使用情况\",\"blocks\":[{\"kind\":\"table\",\"columns\":[\"挂载点\",\"容量\",\"已用\",\"使用率\"],\"rows\":["} $5+0>=min{printf "%s[\"%s\",\"%s\",\"%s\",\"%s\"]", (n++?",":""), $6, $2, $3, $5} END{print "]}]}"}'

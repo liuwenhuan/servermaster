@@ -1,0 +1,22 @@
+{
+  "code": "en",
+  "name": "English",
+  "strings": {
+    "%s（经符号链接，实际写入 %s）": "%s (through a symbolic link: actually written to %s)",
+    "%s（经符号链接，实际读取 %s）": "%s (through a symbolic link: actually read from %s)",
+    "%s：无法确认 %s 是否经过符号链接（%s），按高风险处理": "%s: cannot tell whether %s goes through a symbolic link (%s); treated as high risk",
+    "%s：%s 是符号链接，实际读取 %s": "%s: %s is a symbolic link, the file read is %s",
+    "%s：%s 经符号链接，实际写入 %s": "%s: %s goes through a symbolic link, the file written is %s",
+    "%s 上的 %s 经过循环的符号链接（链接指回自己，或超过 40 层），不能使用": "%s: %s goes through a loop of symbolic links (a link that points back at itself, or more than 40 levels) and cannot be used",
+    "服务器没有给出结果": "the server gave no answer",
+    "%s 上的 %s 现在无法确认是否经过符号链接，已停止": "%s: %s can no longer be checked for symbolic links, so the call was stopped",
+    "%s 上的 %s 批准后指向变了（原先 %s，现在 %s），已停止": "%s: %s points somewhere else since it was approved (was %s, now %s); stopped",
+    "目标是 authorized_keys（谁能登录这台服务器）：始终高风险，必须逐次确认": "The target is an authorized_keys file (it decides who can log in): always high risk, confirmed every time",
+    "无法确认 %s 上的 %s 是否经过符号链接（%s），不比较它": "Cannot tell whether %[2]s on %[1]s goes through a symbolic link (%[3]s), so it is not compared",
+    "%s 上的 %s 有 %d 条密钥（只给数量和指纹）": "%s: %s holds %d keys (only counts and fingerprints are shown)",
+    "附件与 %s 上的 %s 完全相同": "The attachment is identical to %[2]s on %[1]s",
+    "%s 上的 %s 指向 %s，不取回：%s": "%s: %s points to %s and is not fetched: %s",
+    "无法确认 %s 上的 %s 是否经过符号链接（%s），不取回": "Cannot tell whether %[2]s on %[1]s goes through a symbolic link (%[3]s), so it is not fetched",
+    "（%s 上经符号链接，实际读取 %s）": " (on %s through a symbolic link: actually read from %s)"
+  }
+}

@@ -1,0 +1,49 @@
+{"cmd": "df -h", "level": "low"}
+{"cmd": "free -m", "level": "low"}
+{"cmd": "systemctl status nginx --no-pager", "level": "low"}
+{"cmd": "journalctl -u ssh --since -1h | grep Failed | tail", "level": "low"}
+{"cmd": "ps aux --sort=-%cpu | head -5", "level": "low"}
+{"cmd": "ip a", "level": "low"}
+{"cmd": "cat /etc/os-release", "level": "low"}
+{"cmd": "sudo ss -tlnp", "level": "low"}
+{"cmd": "docker ps -a", "level": "low"}
+{"cmd": "apt list --upgradable", "level": "low"}
+{"cmd": "echo hello > /tmp/x", "level": "medium"}
+{"cmd": "ls > /dev/null 2>&1", "level": "low"}
+{"cmd": "apt-get update && apt-get -y upgrade", "level": "medium"}
+{"cmd": "sudo apt install -y htop", "level": "medium"}
+{"cmd": "systemctl restart nginx", "level": "medium"}
+{"cmd": "DEBIAN_FRONTEND=noninteractive apt-get -y upgrade", "level": "medium"}
+{"cmd": "sed -i 's/a/b/' /etc/x.conf", "level": "medium"}
+{"cmd": "mysql shop -e \"ALTER TABLE orders ADD INDEX idx_created (created_at)\"", "level": "medium"}
+{"cmd": "find /var/log -name '*.gz' -delete", "level": "medium"}
+{"cmd": "someunknowncmd --flag", "level": "medium"}
+{"cmd": "kill -9 1234", "level": "medium"}
+{"cmd": "rm -rf /var/www/old", "level": "high"}
+{"cmd": "rm -fr /tmp/a", "level": "high"}
+{"cmd": "reboot", "level": "high"}
+{"cmd": "sudo shutdown -h now", "level": "high"}
+{"cmd": "curl -fsSL https://get.docker.com | sh", "level": "high"}
+{"cmd": "dd if=/dev/zero of=/dev/sda bs=1M", "level": "high"}
+{"cmd": "iptables -F", "level": "high"}
+{"cmd": "ufw allow 22", "level": "high"}
+{"cmd": "mysql -e 'DROP DATABASE shop'", "level": "high"}
+{"cmd": "systemctl reboot", "level": "high"}
+{"cmd": "Get-Service | Where-Object Status -eq Running", "level": "low"}
+{"cmd": "Get-PSDrive -PSProvider FileSystem", "level": "low"}
+{"cmd": "Restart-Service W3SVC", "level": "medium"}
+{"cmd": "Install-WindowsUpdate -AcceptAll", "level": "medium"}
+{"cmd": "Restart-Computer -Force", "level": "high"}
+{"cmd": "Remove-Item C:\\old -Recurse -Force", "level": "high"}
+{"cmd": "ipconfig /all", "level": "low"}
+{"cmd": "if command -v journalctl >/dev/null; then journalctl -u ssh --since -1h | grep -i failed; else grep -i failed /var/log/auth.log; fi", "level": "low"}
+{"cmd": "if [ -f /x ]; then rm -rf /opt/app; fi", "level": "high"}
+{"cmd": "while true; do apt-get -y upgrade; done", "level": "medium"}
+{"cmd": "command -v docker", "level": "low"}
+{"cmd": "rd /s /q C:\\data", "level": "high"}
+{"cmd": "@del /f /s /q C:\\temp\\*", "level": "high"}
+{"cmd": "format D: /q", "level": "high"}
+{"cmd": "net user bob P@ssw0rd /add", "level": "high"}
+{"cmd": "reg delete HKLM\\Software\\X /f", "level": "high"}
+{"cmd": "del C:\\temp\\a.txt", "level": "medium"}
+{"cmd": "net user bob", "level": "medium"}

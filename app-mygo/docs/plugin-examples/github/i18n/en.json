@@ -1,0 +1,10 @@
+{
+  "查看 GitHub 仓库和 Issue，新建或关闭 Issue。": "Look at GitHub repositories and issues, open or close an issue.",
+  "访问令牌": "Access token",
+  "## 创建 GitHub 访问令牌\n\n1. GitHub → Settings → Developer settings → **Personal access tokens → Fine-grained tokens → Generate new token**。\n2. **Repository access** 只选需要的仓库；**Permissions → Issues** 选 *Read* 即可只读，选 *Read and write* 才能新建或关闭 Issue。\n3. 设置有效期，生成后**只显示一次**，复制到这里。令牌只保存在系统钥匙串。\n": "## Create a GitHub access token\n\n1. GitHub -> Settings -> Developer settings -> **Personal access tokens -> Fine-grained tokens -> Generate new token**.\n2. For **Repository access** choose only the repositories you need. Under **Permissions -> Issues** choose *Read* for read-only, *Read and write* to open or close issues.\n3. Set an expiry. The token is **shown only once**: copy it here. It is stored only in the system keychain.\n",
+  "查看仓库 {{params.owner}}/{{params.repo}}": "Show repository {{params.owner}}/{{params.repo}}",
+  "查看 {{params.owner}}/{{params.repo}} 的 Issue（{{params.state}}）": "List issues of {{params.owner}}/{{params.repo}} ({{params.state}})",
+  "在 {{params.owner}}/{{params.repo}} 新建 Issue：{{params.title}}": "Open an issue in {{params.owner}}/{{params.repo}}: {{params.title}}",
+  "关闭 {{params.owner}}/{{params.repo}} 的 Issue #{{params.number}}": "Close issue #{{params.number}} of {{params.owner}}/{{params.repo}}",
+  "将被关闭的 Issue": "The issue that will be closed"
+}

@@ -1,0 +1,5 @@
+
+Tracing route to 1.1.1.1 over a maximum of 20 hops
+
+  1     *        *        *     Request timed out.
+  2     *        *        *     Request timed out.

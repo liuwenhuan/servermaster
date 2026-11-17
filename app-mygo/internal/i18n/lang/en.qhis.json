@@ -1,0 +1,7 @@
+{
+  "code": "en",
+  "name": "English",
+  "strings": {
+    "最近 %d 个对话（更早的请用搜索）": "Latest %d conversations (use search for older ones)"
+  }
+}

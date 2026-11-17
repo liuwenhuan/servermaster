@@ -1,0 +1,24 @@
+# Default download-speed test files (F6). The test never runs automatically; the UI shows the URL, the maximum
+# traffic (max_mb) and asks for confirmation. 2026-11-14 从一台香港 VPS 逐个核实过（CacheFly 的 100mb.test 现在只返回 25 字节的说明页，已移除；Leaseweb 新加坡 404，已移除）；公共镜像会变，users can edit this list
+# (setting key "test.speed_targets", same JSON shape). Each entry's max_mb caps the download (speed.sh MAX_MB).
+version: 1
+defaults:
+  seconds: 10
+  max_mb: 100
+targets:
+  - id: ovh-fr
+    name: OVH (法国)
+    url: https://proof.ovh.net/files/100Mb.dat
+    max_mb: 100
+  - id: vultr-sg
+    name: Vultr (新加坡)
+    url: https://sgp-ping.vultr.com/vultr.com.100MB.bin
+    max_mb: 100
+  - id: vultr-jp
+    name: Vultr (东京)
+    url: https://hnd-jp-ping.vultr.com/vultr.com.100MB.bin
+    max_mb: 100
+  - id: tele2
+    name: Tele2 (欧洲；亚洲方向可能超时)
+    url: http://speedtest.tele2.net/100MB.zip
+    max_mb: 100

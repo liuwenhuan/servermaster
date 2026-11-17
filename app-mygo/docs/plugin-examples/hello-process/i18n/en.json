@@ -1,0 +1,6 @@
+{
+  "进程插件示例：由本地 Python 脚本生成问候，演示 stdin/stdout JSON 协议。": "Process plugin example: a local Python script produces the greeting, to show the stdin/stdout JSON protocol.",
+  "问候语": "Greeting",
+  "脚本用它作为问候的开头。": "The script starts the greeting with it.",
+  "运行本地脚本向 {{params.who}} 问好": "Run the local script to greet {{params.who}}"
+}

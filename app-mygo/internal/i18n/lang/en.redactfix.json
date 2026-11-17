@@ -1,0 +1,11 @@
+{
+  "code": "en",
+  "name": "English",
+  "strings": {
+    "输入到终端（不会按回车）": "Typed into the terminal (Enter is not pressed)",
+    "这个地址包含你服务器的真实信息（%s），打开会发给 %s。": "This address contains real information about your servers (%s); opening it sends that to %s.",
+    "不加载": "Don't load",
+    "仍然加载": "Load anyway",
+    "这些敏感字符串是在本机完成替换的，不会发给远端的大模型，模型只会看到右边的替换符号。替换对照表里，密码、密钥类只在内存里，不写入磁盘；其余的（地址、主机名等）加密后存在本机数据库，密钥在系统钥匙串里。助手要在服务器上执行命令时，也是在本机把替换符号换回真实内容。": "These sensitive strings are replaced on this computer and never sent to the remote language model, which only sees the placeholders on the right. In the table of replacements, passwords and keys stay in memory and are never written to disk; the rest (addresses, host names …) is stored encrypted in this computer's database, with the key in the system keychain. When the assistant runs a command on a server, the placeholders are turned back into the real content here, on this computer."
+  }
+}

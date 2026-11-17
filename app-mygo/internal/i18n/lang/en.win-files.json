@@ -1,0 +1,15 @@
+{
+  "code": "en",
+  "name": "English",
+  "strings": {
+    "需要管理员账户登录：Windows 没有 sudo，权限由登录账户决定": "An administrator account is required: Windows has no sudo, permissions come from the account that logs in over SSH",
+    "远端路径有 %d 个字符：Windows 路径须少于 260 个字符（服务器通常没有开启长路径支持），请换一个短一些的目录": "The remote path has %d characters: Windows paths must be shorter than 260 (long path support is usually off on the server); choose a shorter folder",
+    "Windows 没有 sudo：脚本以登录账户的权限运行，临时目录 %TEMP%\\servermaster-upload 用完即删": "Windows has no sudo: the script runs with the rights of the login account; the temporary folder %TEMP%\\servermaster-upload is removed afterwards",
+    "校验不通过时不替换原文件": "If the check fails the original file is not replaced",
+    "Windows 上不重启服务：sshd 的新配置在下次重启服务后生效，IIS 会自动读取": "The service is not restarted on Windows: a new sshd configuration takes effect when the service is next restarted; IIS picks changes up by itself",
+    "无法识别配置类型：只上传，不做校验（Windows 支持的类型：%s）": "Unknown configuration type: the file is only uploaded, not checked (types supported on Windows: %s)",
+    "Windows 没有 sudo：以登录账户的权限写入，系统配置需要管理员账户": "Windows has no sudo: the file is written with the rights of the login account; system configuration needs an administrator account",
+    "把 %s（%s）部署为 %s 上的 %s 配置 %s：备份、校验、替换，校验不通过不改动原文件，不重启服务": "Deploy %s (%s) as the %[4]s configuration %[5]s on %[3]s: back up, check, replace; a failed check leaves the original file alone; the service is not restarted",
+    "解析 XML，根元素须为 <configuration>": "Parse the XML; the root element must be <configuration>"
+  }
+}

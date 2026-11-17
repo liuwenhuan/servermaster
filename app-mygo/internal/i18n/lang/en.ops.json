@@ -1,0 +1,20 @@
+{
+  "code": "en",
+  "name": "English",
+  "strings": {
+    "%d 台服务器，%d 台在线": "%d servers, %d online",
+    "%d 条记录": "%d results",
+    "%d 项变化": "%d changes",
+    "回程路由测试": "return route test",
+    "在 %s 上做%s": "Run on %s: %s",
+    "在 %s 上执行命令：%s": "Run on %s the command: %s",
+    "在 %s 上运行指令：%s": "Run on %s the template: %s",
+    "延迟测试": "latency test",
+    "所有服务器": "all servers",
+    "测试报告": "Test report",
+    "记录不足两条，无法对比": "Fewer than two results: nothing to compare",
+    "读取 %s 的测试记录": "Read the test results of %s",
+    "读取服务器状态：%s": "Read the status of: %s",
+    "（原因：": " (reason: "
+  }
+}

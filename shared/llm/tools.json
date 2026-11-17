@@ -1,0 +1,102 @@
+{
+  "$comment": "ServerMaster assistant tools v1. Provider-neutral JSON Schema; each client maps it to OpenAI `tools` or Anthropic `tools`. When the session has a single-server scope, `servers` parameters are ignored and fixed to that server, and list_servers returns only it.",
+  "version": 1,
+  "tools": [
+    {
+      "name": "list_servers",
+      "description": "List the servers the user manages: alias, group, tags, OS, online status. Never includes addresses or credentials.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "filter": { "type": "string", "description": "Optional text matched against alias, group and tags." }
+        }
+      }
+    },
+    {
+      "name": "get_status",
+      "description": "Current metrics and system facts for servers: CPU, memory, disks, load, network rate, uptime, OS, top processes.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "servers": { "type": "array", "items": { "type": "string" }, "description": "Server aliases." }
+        },
+        "required": ["servers"]
+      }
+    },
+    {
+      "name": "get_traffic",
+      "description": "Traffic used in the current billing period, the quota and the projected total at the end of the period.",
+      "input_schema": {
+        "type": "object",
+        "properties": { "servers": { "type": "array", "items": { "type": "string" } } },
+        "required": ["servers"]
+      }
+    },
+    {
+      "name": "get_billing",
+      "description": "Price, billing cycle, next due date and auto-renew state. Without servers, returns all.",
+      "input_schema": {
+        "type": "object",
+        "properties": { "servers": { "type": "array", "items": { "type": "string" } } }
+      }
+    },
+    {
+      "name": "run_command",
+      "description": "Run a shell command (bash on Linux, PowerShell on Windows) on servers. Read-only commands run immediately; anything that changes the server waits for the user's confirmation. Output is truncated and redacted.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "servers": { "type": "array", "items": { "type": "string" } },
+          "command": { "type": "string" },
+          "reason": { "type": "string", "description": "One sentence shown to the user in the confirmation." }
+        },
+        "required": ["servers", "command", "reason"]
+      }
+    },
+    {
+      "name": "run_template",
+      "description": "Run a saved command template (for example `upgrade`, `install`) on servers. The template picks the right command for each OS.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "template": { "type": "string", "description": "Template id." },
+          "servers": { "type": "array", "items": { "type": "string" } },
+          "params": { "type": "object", "additionalProperties": true },
+          "reason": { "type": "string" }
+        },
+        "required": ["template", "servers", "reason"]
+      }
+    },
+    {
+      "name": "run_test",
+      "description": "Run a network or performance test: latency, route (return path to China Telecom, Unicom, Mobile), speed, bench.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "kind": { "type": "string", "enum": ["latency", "route", "speed", "bench"] },
+          "servers": { "type": "array", "items": { "type": "string" } }
+        },
+        "required": ["kind", "servers"]
+      }
+    }
+  ],
+  "terminal_tools": [
+    {
+      "name": "terminal_type",
+      "description": "Type a command into the user's open terminal without pressing Enter, so the user can review and run it. Only available in the terminal window's assistant.",
+      "input_schema": {
+        "type": "object",
+        "properties": { "text": { "type": "string" } },
+        "required": ["text"]
+      }
+    },
+    {
+      "name": "terminal_read",
+      "description": "Read the last lines of the user's open terminal (redacted).",
+      "input_schema": {
+        "type": "object",
+        "properties": { "lines": { "type": "integer", "minimum": 1, "maximum": 400, "default": 120 } }
+      }
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "code": "en",
+  "name": "English",
+  "strings": {
+    "小": "Small",
+    "中": "Medium",
+    "大": "Large",
+    "特大": "Extra large",
+    "字体": "Fonts",
+    "字体大小": "Font size",
+    "整个界面按比例放大或缩小，最大 130%": "Scales the whole interface up or down, at most 130%",
+    "界面字体": "Interface font",
+    "中文等文字缺字时自动换用默认字体": "Characters the font lacks (such as Chinese) fall back to the default fonts",
+    "等宽字体": "Monospaced font",
+    "终端、命令和代码处使用，只列等宽字体": "Used for the terminal, commands and code; only monospaced fonts are listed",
+    "系统默认": "System default",
+    "默认等宽字体": "Default monospaced font",
+    "服务器运行正常": "Server runs normally"
+  }
+}

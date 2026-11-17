@@ -1,0 +1,10 @@
+NextTrace v1.3.7 (synthetic sample, format of nexttrace -C -q 3)
+traceroute to 202.96.209.133, 30 hops max, 52 byte packets
+1  10.10.0.1  0.38 ms / 0.41 ms / 0.36 ms  * 局域网 局域网
+2  203.0.113.1  0.71 ms / 0.69 ms / 0.80 ms  AS136038  [DMIT-AS-AP]  中国 香港 dmit.io
+3  *
+4  59.43.180.106  1.92 ms / 1.88 ms / 2.01 ms  AS4809  [CHINATELECOM-CN2]  中国 香港 chinatelecom.com.cn
+5  59.43.248.214  28.40 ms / 28.31 ms / 28.52 ms  AS4809  [CHINATELECOM-CN2]  中国 上海 chinatelecom.com.cn
+6  101.95.88.1  29.10 ms / 29.35 ms / 29.02 ms  AS4812  [CHINANET-SH]  中国 上海 chinatelecom.com.cn
+7  202.101.21.13  31.60 ms / 31.44 ms / 31.71 ms  AS4812  [CHINANET-SH]  中国 上海 chinatelecom.com.cn
+8  202.96.209.133  32.00 ms / 31.90 ms / 32.20 ms  AS4812  [CHINANET-SH]  中国 上海 chinatelecom.com.cn

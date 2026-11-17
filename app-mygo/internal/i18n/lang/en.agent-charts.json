@@ -1,0 +1,19 @@
+{
+  "code": "en",
+  "name": "English",
+  "strings": {
+    " · 告警线 %d%%": " · alert line %d%%",
+    "%s：历史曲线数据": "%s: history charts",
+    "中断 %d 次，共 %s": "%d outages, %s in all",
+    "平均 %s · 峰值 %s（%s）": "mean %s · peak %s (%s)",
+    "无中断": "no outage",
+    "查看 %s 的历史曲线数据": "View the history charts of %s",
+    "正在读取曲线…": "Reading the charts…",
+    "每桶平均速率 · 峰值 ↓ %.4g / ↑ %.4g %s": "mean rate per bucket · peak ↓ %.4g / ↑ %.4g %s",
+    "硬盘": "Disk",
+    "网络联通率": "Connectivity",
+    "记录了 %s · %s": "recorded %s · %s",
+    "该时间段没有记录": "No records in this period",
+    "进出流量": "Traffic"
+  }
+}

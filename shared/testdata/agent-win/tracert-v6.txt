@@ -1,0 +1,9 @@
+
+Tracing route to ipv6.google.com [2607:f8b0:4005:80a::200e]
+over a maximum of 20 hops:
+
+  1    <1 ms    <1 ms    <1 ms  fe80::1%12
+  2     5 ms     5 ms     6 ms  2001:db8:0:0:0:0:0:1
+  3    20 ms    19 ms    20 ms  2607:f8b0:4005:80a::200e
+
+Trace complete.

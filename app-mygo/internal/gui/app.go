@@ -1,0 +1,734 @@
+// Package gui is the mygo native interface (design: spec/design/vpsmaster-design-v5.html).
+package gui
+
+import (
+	"context"
+	"log"
+	"slices"
+	"sort"
+	"sync"
+	"time"
+
+	"github.com/vpsmaster/app-mygo/internal/nettest"
+
+	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
+
+	"github.com/vpsmaster/app-mygo/internal/assistant"
+	"github.com/vpsmaster/app-mygo/internal/core"
+	"github.com/vpsmaster/app-mygo/internal/geoip"
+	"github.com/vpsmaster/app-mygo/internal/groupby"
+	"github.com/vpsmaster/app-mygo/internal/jobs"
+	"github.com/vpsmaster/app-mygo/internal/monitor"
+	"github.com/vpsmaster/app-mygo/internal/store"
+)
+
+// ThemeMode is the user's appearance choice.
+type ThemeMode int
+
+const (
+	ThemeSystem ThemeMode = iota
+	ThemeLight
+	ThemeDark
+)
+
+// App is the state of the main window. All fields are touched on the main thread only,
+// except pending, which monitor goroutines fill and flush() drains.
+type App struct {
+	Core    *core.Core
+	Win     *mygo.Window
+	bar     *barState // the bar being drawn (nil outside title bars)
+	mainBar barState
+
+	result   *resultDialog // the result window of a command that reports a result (Xray, …)
+	nextChat string        // a stored assistant conversation the next panel opens
+	outWrap  bool          // shell output wraps long lines (off: it scrolls sideways)
+	outBig   *bigOutput
+	dseries  *detailSeries   // memory and network history of the open detail
+	rdpHelp  *rdpHelpDialog  // "install a remote desktop client" help of the RDP button
+	delHost  *delHostDialog  // the "delete host" confirmation of the host menu
+	agt      agentUI         // the host monitoring service: cached states, the history sidebar, its windows
+	agent    agentAPI        // the service backend; nil uses the Core (tests put a stand-in)
+	px       proxyBackend    // the proxy service; nil = none yet (proxy_gui_api.go; tests put a stand-in)
+	pxg      pxgState        // the proxy page: tests, the edit window
+	newGrp   *newGroupDialog // the "new group" window of the group picker
+	files    fileBackend     // the assistant's file service; nil uses fgCore (files_core.go)
+	fgOnce   sync.Once
+	fgd      *fgDropBar    // the strip that asks what to do with files dropped on the window
+	ig       *igFlow       // the import window of a dropped file (import_gui_flow.go)
+	igs      igService     // the import service; nil uses the actions (tests put a stand-in)
+	plug     pluginBackend // the plug-in manager; nil uses the real one when there is one (plugin_gui_api.go; tests put a stand-in)
+	pg       pguiApp       // the plug-in windows: import, risk question, backup choice
+	fm       fmApp         // the file windows (one per host), their transfer queues and the drop-on-card dialog (fm.go)
+
+	geoLookup func(ctx context.Context, host string) (geoip.Info, error) // IP database; nil = geoip.Lookup
+
+	servers []store.Server
+	snaps   map[string]monitor.Snapshot
+	groups  []string
+
+	groupIdx int        // 0 = all, i = groups[i-1] (grouping by group)
+	groupBy  groupby.By // how the home page groups hosts: group, country or provider (groupby.go)
+	catSel   string     // the country / provider the picker shows, when catOn (grouping by country or provider)
+	catOn    bool
+	byOrder  map[string][]string // remembered orders of sections and hosts per way of grouping, by setting key (groupby.go)
+	listView bool
+	listSort map[string]listSort // per group: the column its list is sorted by
+	attnOnly bool
+	attnOpen bool   // the 需要处理 list is expanded
+	attn     attnUI // 已处理 / 忽略 decisions of that list (attention_state.go)
+	sel      map[string]bool
+	menuFor  string
+
+	detail  string        // server id of the open detail sheet
+	form    *serverForm   // add/edit sheet; shown instead of the detail when set
+	batch   *batchSheet   // the command panel shown (or minimized); stays alive while it runs
+	batches []*batchSheet // every command panel of this session, oldest first, kept per target set (cmdhist.go)
+	// batchExec replaces the SSH execution of the command panel (tests); with it set targets are not resolved.
+	batchExec jobs.Exec
+	settings  *settingsSheet
+	ai        *aiPanel
+	aiParked  map[string]*aiPanel // assistants set aside while they wait for the user (or still work), by scope key
+	Secrets   core.Secrets        // the keychain: model API keys
+	// newSession builds assistant sessions; nil uses the default provider (tests inject scripted models).
+	newSession   func(ctx context.Context, sc assistant.Scope, term assistant.Terminal) (aiSession, aiInfo, error)
+	themeMode    ThemeMode
+	textScale    float32            // 字体大小倍率（fontprefs.go）
+	textScaleSet bool               // 用户存过这个设置
+	minZoom      float32            // the zoom the window's minimum size was last set for (fontlay_b.go)
+	glass        int                // liquid glass look: glassOff, glassRegular or glassClear
+	glassLast    int                // the level the quick toggle returns to
+	th           monitor.Thresholds // alert thresholds (percent)
+	pollSec      int                // user-chosen background poll interval; 0 = as started
+	groupOrder   []string           // saved tab order
+	groupExtra   []string           // groups created by the user that have no server yet
+	systemDark   bool
+	themeAnimAt  time.Time
+
+	// M3/M4: network tests, billing and traffic.
+	svc      guiServices
+	test     *testPanel
+	repsrc   []nettest.RepSourceInfo // reputation sources as the core last listed them
+	repsrcAt time.Time
+	ipsum    map[string]ipSummary // newest IP reputation / media result per server (host detail line)
+	bill     *billPanel
+	billSum  billSummary // totals for the title bar; refreshed by refreshBilling
+	fxBusy   bool        // exchange rates are being fetched (立即更新, or in the background because they were due)
+	fxMsg    string      // the result of the last 立即更新 (settings page)
+	billErr  string
+	billByID map[string]billRow
+
+	trafficCache map[string]trafficInfo // usage for the cards; refreshed when snapshots arrive
+	cal          *calState
+	shr          *shareState // the share dialog, above everything
+	ext          *extState   // external access: action registry, audit trail, control channel, questions (see extS)
+	extOnce      sync.Once
+	fnow         time.Time // frame time of the last build, for updates that run between frames
+	toastMsg     string    // shown (once) by the next build
+
+	terms            *TermWindow
+	dnd              *dndState // a card or group being dragged
+	dndUntil         time.Time // clicks are not taken until then (the drop that just ended)
+	landed           map[string]bool
+	rects, rectsPrev map[string]ui.Rect // card bounds, this frame and last
+	heads, headPrev  map[string]ui.Rect // group header bounds (list mode)
+	wasMax           bool               // the window was maximized at the last frame
+	maximized        func() bool        // tests say whether the window is maximized
+	geom             winGeom            // the main window's bounds and screen; tests replace it (termdock_grow.go)
+	winZoom          float32            // the interface zoom of the last frame
+	minW             int                // the minimum width (layout units) last set: wider while terminals are docked
+
+	mu      sync.Mutex
+	pending map[string]monitor.Snapshot
+	dirty   bool
+
+	// isDark lets tests pin the system appearance; nil uses mygo.Theme.IsDark.
+	isDark func() bool
+	// openURL lets tests capture URLs; nil uses mygo.Shell.OpenExternal.
+	openURL func(string) error
+	// testUpdate receives main-thread work from goroutines when there is no window (tests).
+	testUpdate func(func())
+	// openDialog/saveDialog let tests answer the native file dialogs; nil uses mygo.Dialog.
+	openDialog func() string
+	saveDialog func(name string) string
+	// psz is what the user dragged the docked panels and the assistant's input to (panelsize.go).
+	psz panelSizes
+	// notify shows a system notification; nil uses mygo notifications.
+	notify func(id, title, body string)
+	// img is the pictures of the assistant's conversations: the open viewer, downloaded pictures (aiimg.go).
+	img imgState
+	// mdReveal is the session whose answer markdownView is drawing (nil elsewhere): see netImageCard.
+	mdReveal mdRevealer
+}
+
+// New builds the app state. Call Load before showing the window.
+func New(c *core.Core) *App {
+	return &App{Core: c, svc: newCoreServices(c), th: monitor.Thresholds{CPU: thresholds.CPUWarn, Mem: thresholds.MemWarn, Disk: defaultDiskWarn}, snaps: map[string]monitor.Snapshot{}, sel: map[string]bool{}, pending: map[string]monitor.Snapshot{}}
+}
+
+// Push queues a monitor snapshot; safe from any goroutine.
+func (a *App) Push(s monitor.Snapshot) {
+	a.mu.Lock()
+	a.pending[s.ID] = s
+	a.dirty = true
+	a.mu.Unlock()
+}
+
+// Pump flushes queued snapshots into the view at most every d. Runs until ctx ends.
+func (a *App) Pump(ctx context.Context, d time.Duration) {
+	t := time.NewTicker(d)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			a.mu.Lock()
+			if !a.dirty {
+				a.mu.Unlock()
+				continue
+			}
+			batch := a.pending
+			a.pending, a.dirty = map[string]monitor.Snapshot{}, false
+			a.mu.Unlock()
+			if a.Win != nil {
+				a.Win.Update(func() { a.apply(batch) })
+			}
+		}
+	}
+}
+
+func (a *App) apply(batch map[string]monitor.Snapshot) {
+	ids := make([]string, 0, len(batch))
+	for id := range batch {
+		ids = append(ids, id)
+	}
+	a.refreshTraffic(ids...)
+	for id, s := range batch {
+		prev, seen := a.snaps[id]
+		a.snaps[id] = s
+		if !seen || prev.Status == s.Status {
+			continue
+		}
+		name := id
+		if sv, ok := a.Core.Server(id); ok {
+			name = sv.Alias
+		}
+		switch {
+		case s.Status == monitor.Offline:
+			a.sendNotification(id, name+tr(" 离线"), shortErr(s.Err))
+		case prev.Status == monitor.Offline && (s.Status == monitor.OK || s.Status == monitor.Warn):
+			a.sendNotification(id, name+tr(" 已恢复"), tr("SSH 重新连上了"))
+		}
+	}
+}
+
+func (a *App) sendNotification(id, title, body string) {
+	if a.notify != nil {
+		a.notify(id, title, body)
+		return
+	}
+	n := mygo.NewNotification(mygo.NotificationOptions{ID: "status-" + id, Title: title, Body: body})
+	n.OnClick(func() {
+		if a.Win != nil {
+			a.Win.Update(func() { a.openDetail(id) })
+			a.Win.Show()
+			a.Win.Focus()
+		}
+	})
+	go func() {
+		if err := n.Show(); err != nil {
+			log.Printf("notification: %v", err)
+		}
+	}()
+}
+
+// Load reads servers and groups from the store and starts monitoring.
+func (a *App) Load(ctx context.Context) error {
+	if a.svc == (guiServices{}) {
+		a.svc = newCoreServices(a.Core) // main builds the App before the Core
+	}
+	if cb, ok := a.svc.billing.(*coreBilling); ok && cb.act == nil {
+		cb.act = a.formActionCtx
+	}
+	a.loadPrefs()
+	list, err := a.Core.Reload(ctx)
+	if err != nil {
+		return err
+	}
+	a.setServers(list)
+	a.refreshBilling()
+	a.refreshTraffic()
+	a.syncControl() // opens the control channel for MCP and the command line when the user turned it on
+	return nil
+}
+
+func (a *App) setServers(list []store.Server) {
+	a.servers = list
+	seen := map[string]bool{}
+	var names []string
+	for _, s := range list {
+		g := groupOf(s)
+		if !seen[g] {
+			seen[g] = true
+			names = append(names, g)
+		}
+	}
+	for _, g := range a.groupExtra {
+		if !seen[g] {
+			seen[g] = true
+			names = append(names, g)
+		}
+	}
+	cur := a.currentGroup()
+	a.groups = orderGroups(names, a.groupOrder)
+	if cur != "" {
+		a.groupIdx = slices.Index(a.groups, cur) + 1 // 0 (all) when the group is gone
+	}
+	for id := range a.sel {
+		if _, ok := a.Core.Server(id); !ok {
+			delete(a.sel, id)
+		}
+	}
+}
+
+func groupOf(s store.Server) string {
+	if s.Group == "" {
+		return ungrouped
+	}
+	return s.Group
+}
+
+func (a *App) snap(id string) monitor.Snapshot {
+	if s, ok := a.snaps[id]; ok {
+		return s
+	}
+	return monitor.Snapshot{ID: id, Status: monitor.Unknown}
+}
+
+// visible lists servers of the current group filter, grouped in display order.
+func (a *App) visible() map[string][]store.Server {
+	out := map[string][]store.Server{}
+	cur, picked := a.catCurrent()
+	for _, s := range a.orderedServers() {
+		g := a.catOf(s)
+		if picked && g != cur {
+			continue
+		}
+		if a.attnOnly && !a.needsAttention(s.ID) {
+			continue
+		}
+		out[g] = append(out[g], s)
+	}
+	return out
+}
+
+func (a *App) dark() bool {
+	switch a.themeMode {
+	case ThemeLight:
+		return false
+	case ThemeDark:
+		return true
+	}
+	return a.systemDark
+}
+
+func (a *App) tokens() *Tokens {
+	if a.dark() {
+		return &dark
+	}
+	return &light
+}
+
+func (a *App) toggleTheme() {
+	if a.dark() {
+		a.setTheme(ThemeLight)
+	} else {
+		a.setTheme(ThemeDark)
+	}
+}
+
+func (a *App) open(url string) {
+	f := a.openURL
+	if f == nil {
+		f = mygo.Shell.OpenExternal
+	}
+	go func() {
+		if err := f(url); err != nil {
+			log.Printf("open %s: %v", url, err)
+		}
+	}()
+}
+
+// View is the main window's view.
+func (a *App) View(c *ui.Context) {
+	if a.isDark != nil {
+		a.systemDark = a.isDark()
+	} else {
+		a.systemDark = mygo.Theme.IsDark()
+	}
+	tk := a.tokens()
+	a.setUITheme(c, tk)
+	a.winZoom = c.Zoom()
+	if mw := a.mainMinWidth(); mw != a.minW || a.winZoom != a.minZoom {
+		a.applyMinSizeFor(mw) // grows with the zoom (fontlay_b.go), and while terminals are docked (termdock_grow.go)
+	}
+	c.SetMenuPresentation(ui.PopoverMenus)
+	w, h := c.Size()
+	a.noteDockGrowth(w)
+	a.fnow = c.Now()
+	if a.toastMsg != "" {
+		c.Toast(a.toastMsg)
+		a.toastMsg = ""
+	}
+	if a.landed == nil {
+		a.landed, a.rects, a.rectsPrev, a.heads, a.headPrev = map[string]bool{}, map[string]ui.Rect{}, map[string]ui.Rect{}, map[string]ui.Rect{}, map[string]ui.Rect{}
+	}
+
+	if c.Shortcut(0, ui.KeyEscape) {
+		switch {
+		case a.cancelDrag():
+		case a.settings != nil:
+			a.settings = nil
+		case a.panelOpen() && w >= layout.DockBreakpoint:
+			a.closePanel()
+		case len(a.sel) > 0:
+			clear(a.sel)
+		}
+	}
+	if c.Shortcut(ui.Cmd, ui.KeyN) {
+		a.openForm("")
+	}
+
+	max := a.isMaximized()
+	wasMax := a.wasMax
+	a.wasMax = max
+	if t := a.terms; t != nil && max && !wasMax && !t.docked && !t.docking && t.win != nil {
+		t.docking = true // the app was maximized with the terminals in a window of their own: bring them in
+		a.Win.Update(t.dockWindow)
+	}
+
+	dock := w >= layout.DockBreakpoint
+	a.sizes().winW = w
+	root := ui.Column(c).Fill().Background(tk.Win).Font(fontUI).FontSize(13).TextColor(tk.Fg)
+	fgVeil := a.fgMainDrop(root, c, tk)
+	root.Children(func() {
+		a.glassBackdrop(c, tk)
+		a.titleBar(c, tk, w)
+		if a.settings != nil {
+			a.settingsPage(c, tk, w)
+		} else {
+			ui.Row(c).Grow(1).Basis(0).AlignItems(ui.Stretch).Children(func() {
+				main := ui.Column(c).Grow(1).Basis(0).MinWidth(0)
+				main.Children(func() { a.overview(c, tk, w) })
+				if a.panelOpen() && dock {
+					ui.Row(c.Key("sheetwrap")).Shrink(0).AlignItems(ui.Stretch).Children(func() {
+						a.panel(c, tk, a.sheetWidth(), true)
+						a.sheetGrip(c, tk)
+					})
+				}
+				if a.terms != nil && a.terms.docked && (len(a.terms.tabs) > 0 || a.terms.waiting) {
+					// The terminals share the row with the docked panel: their clamp is what the panel leaves.
+					total := w
+					if a.panelOpen() && dock {
+						total -= a.sheetWidth()
+					}
+					a.terms.dockView(c, total)
+				}
+			})
+		}
+		a.statusBar(c, tk)
+		if fgVeil {
+			a.fgVeil(c, tk, tr("松开后选择：导入，或在助手里打开"), tr("SSH 配置、备份、自定义命令、账单可以直接导入"))
+		}
+	})
+	a.fgDropBarView(c, tk, w)
+	if a.panelOpen() && !dock {
+		ui.Overlay(c, func() {
+			// While the batch bar floats at the bottom, the panel ends above it instead of running under it (the bar
+			// would hide the assistant's input).
+			bottom := float32(statusBarHeight)
+			if len(a.sel) > 0 {
+				bottom += selbarReserve(w)
+			}
+			back := ui.Column(c).Absolute().Left(0).Top(titleBarHeight).Right(0).Bottom(bottom).Background(tk.Win).Modal()
+			back.Children(func() { a.panel(c, tk, w, false) })
+			if back.OverlayShortcut(0, ui.KeyEscape) {
+				a.closePanel()
+			}
+		})
+	}
+	if a.panelOpen() && !dock && len(a.sel) > 0 {
+		// A panel that covers the window hides the list, but the selection is still there: its batch bar floats above the
+		// panel, and an action closes the panel (the openers take its place) before it runs.
+		ui.Overlay(c, func() {
+			ui.Column(c.Key("selbar-over")).Absolute().Left(0).Right(0).Bottom(statusBarHeight).Background(tk.Win).Children(func() {
+				a.selectionBar(c, tk)
+			})
+		})
+	}
+	if a.shr != nil {
+		a.shareModal(c, tk, w, h)
+	}
+	if a.newGrp != nil {
+		a.groupDialog(c, tk, w)
+	}
+	if a.outBig != nil {
+		a.outputWindow(c, tk, w, h)
+	}
+	if a.rdpHelp != nil {
+		a.rdpHelpWindow(c, tk, w)
+	}
+	if a.delHost != nil {
+		a.delHostWindow(c, tk, w)
+	}
+	if a.fm.drop != nil {
+		a.fmDropWindow(c, tk, w, h)
+	}
+	if a.agt.dlg != nil {
+		a.agentDialogWindow(c, tk, w, h)
+	}
+	if a.pxg.edit != nil {
+		a.pxgEditWindow(c, tk, w, h)
+	}
+	if a.result != nil {
+		a.resultWindow(c, tk, w, h)
+	}
+	if a.ig != nil {
+		a.igWindow(c, tk, w, h)
+	}
+	a.pguiWindows(c, tk, w, h)
+	a.extDialog(c, tk, w) // approval and secret questions of external callers, above everything
+	a.dragGhost(c, tk)
+	a.themeCrossfade(c, tk)
+}
+
+func (a *App) panelOpen() bool {
+	return a.ai != nil || a.form != nil || a.test != nil || a.bill != nil || a.agt.log != nil || a.detail != "" || a.batch != nil && !a.batch.minimized
+}
+
+func (a *App) panel(c *ui.Context, tk *Tokens, width float32, docked bool) {
+	switch {
+	case a.test != nil:
+		a.testSheet(c, tk, width, docked)
+	case a.bill != nil:
+		a.billSheet(c, tk, width, docked)
+	case a.agt.log != nil:
+		a.agentLogSheet(c, tk, width, docked)
+	case a.ai != nil:
+		a.aiSheet(c, tk, width, docked)
+	case a.form != nil:
+		a.formSheet(c, tk, width, docked)
+	case a.batch != nil && !a.batch.minimized:
+		a.batchPanel(c, tk, width, docked)
+	default:
+		a.detailSheet(c, tk, width, docked)
+	}
+}
+
+func (a *App) closePanel() {
+	switch {
+	case a.settings != nil:
+		a.settings = nil
+	case a.test != nil:
+		a.closeTest()
+	case a.bill != nil:
+		a.bill = nil
+	case a.agt.log != nil:
+		a.agt.log = nil
+	case a.ai != nil:
+		a.closeAI()
+	case a.form != nil:
+		a.form = nil
+	case a.batch != nil && !a.batch.minimized:
+		a.closeBatch()
+	default:
+		a.closeDetail()
+	}
+}
+
+// themeCrossfade is the accepted fallback for the circular theme reveal: the new palette
+// shows at once and a veil of the old background fades out over it.
+func (a *App) themeCrossfade(c *ui.Context, tk *Tokens) {
+	if a.themeAnimAt.IsZero() {
+		return
+	}
+	dur := motion.ms("themeReveal")
+	el := time.Since(a.themeAnimAt)
+	if el >= dur || c.Preferences().ReduceMotion {
+		a.themeAnimAt = time.Time{}
+		return
+	}
+	old := light
+	if !tk.Dark {
+		old = dark
+	}
+	ui.Overlay(c, func() {
+		v := ui.Box(c).Absolute().Left(0).Top(0).Right(0).Bottom(0).PassThrough()
+		v.Draw(func(p *ui.Painter, r ui.Rect) {
+			f := float32(time.Since(a.themeAnimAt)) / float32(dur)
+			if f >= 1 {
+				return
+			}
+			e := 1 - f
+			p.Fill(r, old.Win.Alpha(e*e*motion.ThemeRevealAlpha), 0)
+			p.AnimationFrame()
+		})
+	})
+	c.After(dur - el + time.Millisecond)
+}
+
+// titleBarHeight is the height of the app's own title bar; a panel that covers the window narrow starts below it
+// so the window buttons stay in sight.
+const titleBarHeight = 44
+
+func (a *App) titleBar(c *ui.Context, tk *Tokens, w float32) {
+	a.mainBar.win = a.Win
+	a.bar = &a.mainBar
+	defer func() { a.bar = nil }()
+	row := a.surface(ui.Row(c).Height(titleBarHeight).Shrink(0).Padding(0, 8, 0, 14).Gap(4), tk).
+		BorderWidth(0, 0, 1, 0).BorderColor(tk.Line).DragWindow()
+	row.Children(func() {
+		ui.Icon(c, iBolt).FontSize(16).TextColor(tk.Accent)
+		ui.Text(c, "ServerMaster").FontWeight(650).FontSize(14).Margin(0, 0, 0, 6)
+		ui.Spacer(c)
+		if a.bar.clicked(a.iconButton(c, tk, iGlass, "", tr("液态玻璃"), a.glassOn(), 0)) {
+			a.toggleGlass()
+		}
+		if a.bar.clicked(a.iconButton(c, tk, iTheme, "", tr("切换浅色/深色"), false, 0)) {
+			a.toggleTheme()
+		}
+		if a.bar.clicked(a.iconButton(c, tk, iGear, "", tr("设置"), a.settings != nil, 0)) {
+			if a.settings != nil {
+				a.settings = nil
+			} else {
+				a.openSettings("")
+			}
+		}
+		windowControls(c, tk, a.Win, tk.Muted, tk.Sunken)
+	})
+}
+
+// iconButton is the design's .ibtn: a quiet square button with an optional label and count badge.
+func (a *App) iconButton(c *ui.Context, tk *Tokens, svg *ui.SVG, label, tip string, pressed bool, badge int) ui.Element {
+	return a.iconButtonTone(c, tk, svg, label, tip, pressed, badge, false)
+}
+
+// iconButtonTint is an icon-only button that turns the warning color when warn is set.
+func (a *App) iconButtonTint(c *ui.Context, tk *Tokens, svg *ui.SVG, tip string, pressed, warn bool) ui.Element {
+	return a.iconButtonTone(c, tk, svg, "", tip, pressed, 0, warn)
+}
+
+func (a *App) iconButtonTone(c *ui.Context, tk *Tokens, svg *ui.SVG, label, tip string, pressed bool, badge int, warn bool) ui.Element {
+	return a.iconButtonCore(c, tk, svg, label, tip, pressed, badge, warn, false)
+}
+
+// iconButtonCore is iconButtonTone whose tip, with below, shows under the button (tipBelow).
+func (a *App) iconButtonCore(c *ui.Context, tk *Tokens, svg *ui.SVG, label, tip string, pressed bool, badge int, warn, below bool) ui.Element {
+	b := ui.ButtonBase(c).Height(30).Padding(0, 8).Radius(7).Gap(6).Cursor(ui.CursorPointer)
+	if below {
+		a.tipBelow(c, tk, b, tip)
+	} else {
+		a.tooltip(c, tk, b, tip)
+	}
+	if label == "" {
+		b.Width(30).Padding(0)
+	}
+	bg := ui.Transparent
+	switch {
+	case pressed:
+		bg = tk.AccentWeak
+	case warn:
+		bg = tk.WarnWeak
+	case b.Hovered():
+		bg = tk.Sunken
+	}
+	b.Background(bg).Shrink(0).Row().AlignItems(ui.Center).Justify(ui.Center)
+	b.Children(func() {
+		col := tk.Muted
+		if warn {
+			col = tk.Warn
+		}
+		if pressed {
+			col = tk.Accent
+		}
+		ui.Icon(c, svg).FontSize(16).TextColor(col)
+		if label != "" {
+			ui.Text(c, label).FontSize(12.5).TextColor(col)
+		}
+		if badge > 0 {
+			ui.Textf(c, "%d", badge).FontSize(10.5).FontWeight(650).Padding(0, 5).Radius(999).
+				Background(tk.Accent).TextColor(tk.AccentFg)
+		}
+	})
+	if label == "" {
+		b.Label(tip)
+	}
+	a.bar.drag(b)
+	return b
+}
+
+// tipBelow is Tooltip shown under el, its right edge on el's: for the buttons just under the title bar at the
+// right, whose tips the default placement (above, centered) put over the window's minimize / maximize / close.
+func (a *App) tipBelow(c *ui.Context, tk *Tokens, el ui.Element, s string) {
+	if s == "" {
+		return
+	}
+	el.Description(s)
+	ui.TooltipBase(c, el, func(tip ui.Element) {
+		tip.AttachTo(el, ui.AnchorBottomEnd, ui.AnchorTopEnd).Margin(6, 0, 0, 0)
+		if a.glassOn() {
+			a.glassTip(tip, tk)
+		} else {
+			tip.MaxWidth(320).Padding(5, 8).Radius(5).Background(tk.Fg).TextColor(tk.Win).FontSize(12).
+				Shadow(0, 2, 8, 0, ui.RGBA(0, 0, 0, 0.2))
+		}
+		tip.Children(func() { ui.Text(c, s) })
+	})
+}
+
+// sortedGroups returns group names in display order, restricted to the ones present in m.
+func (a *App) sortedGroups(m map[string][]store.Server) []string {
+	out := make([]string, 0, len(m))
+	for _, g := range a.catList() {
+		if len(m[g]) > 0 {
+			out = append(out, g)
+		}
+	}
+	extra := []string{}
+	for g := range m {
+		found := false
+		for _, o := range out {
+			if o == g {
+				found = true
+			}
+		}
+		if !found {
+			extra = append(extra, g)
+		}
+	}
+	sort.Strings(extra)
+	return append(out, extra...)
+}
+
+// openAssistant shows the assistant for a scope, replacing whatever panel is open.
+func (a *App) openAssistant(sc assistant.Scope) {
+	key := scopeKey(sc)
+	var back *aiPanel
+	if a.nextChat == "" { // a stored conversation asked for by id is opened fresh
+		back = a.aiParked[key]
+	}
+	if back != nil {
+		delete(a.aiParked, key)
+	}
+	a.takeSlot()
+	if back != nil {
+		a.ai = back
+		return
+	}
+	a.ai = a.newAIPanel(sc, a.update, nil, nil)
+}
+
+func (a *App) askServer(id string) {
+	a.openAssistant(assistant.Scope{Kind: assistant.ScopeServer, IDs: []string{id}})
+}

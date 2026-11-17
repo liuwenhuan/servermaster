@@ -1,0 +1,15 @@
+{
+  "code": "en",
+  "name": "English",
+  "strings": {
+    "「%s」的私钥保存在原机器的钥匙串里，没有随文件带出，请在服务器设置里重新选择私钥": "The private key of \"%s\" was kept in the keychain of the original machine and is not in the file; choose the key again in the server settings",
+    "「%s」的私钥未能存入钥匙串": "The private key of \"%s\" could not be stored in the keychain",
+    "改用私钥文件路径": "Use a key file path instead",
+    "替换服务器「%s」的私钥：把私钥文件「%s」（%s）存入系统钥匙串，原来保存的私钥不再使用": "Replace the private key of server \"%s\": store the key file \"%s\" (%s) in the system keychain; the key kept so far is no longer used",
+    "替换私钥…": "Replace key…",
+    "替换私钥失败：": "Could not replace the key: ",
+    "替换私钥（存入钥匙串）": "replace private key (stored in the keychain)",
+    "私钥已保存在系统钥匙串": "Private key is stored in the system keychain",
+    "选择私钥文件": "Choose the private key file"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "code": "en",
+  "name": "English",
+  "strings": {
+    "这是 ServerMaster 的配置备份，不是主机列表。请用「导入配置」（动作 data.import；加密备份需要导出时设的密码）": "This is a ServerMaster configuration backup, not a host list. Use \"Import configuration\" (action data.import; an encrypted backup needs the password set at export).",
+    "已装入 %d 个插件（未启用）。": "Installed %d plug-ins (not enabled).",
+    "文件里的内容这台电脑上都已有，没有需要导入的新内容。": "Everything in the file already exists on this computer; nothing new to import.",
+    "没有导入任何内容，原因见下。": "Nothing was imported; see the reasons below."
+  }
+}

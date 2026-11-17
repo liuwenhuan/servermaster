@@ -1,0 +1,821 @@
+# ServerMaster built-in command templates v1.
+# `scripts` keys are matched against the target's sysinfo, most specific first:
+#   apt (Debian/Ubuntu), dnf (RHEL/Rocky/Alma/Fedora, falls back to yum), apk (Alpine), linux (any Linux), windows.
+# A target with no matching key is skipped with reason "not supported on <os>".
+# Parameters are substituted as {{name}}; values are shell-quoted for Linux and PowerShell-quoted for Windows.
+# `{{#if name}}…{{/if}}` and `{{#if name}}…{{else}}…{{/if}}` are the only control structures.
+version: 1
+templates:
+  - id: upgrade
+    name: 系统升级
+    group: 系统维护
+    risk: medium
+    root: true
+    params:
+      - { name: 自动重启, type: bool, default: false, help: 升级后如有需要自动重启 }
+    scripts:
+      apt: |
+        export DEBIAN_FRONTEND=noninteractive
+        apt-get update
+        apt-get -y -o Dpkg::Options::="--force-confold" upgrade
+        {{#if 自动重启}}[ -f /var/run/reboot-required ] && systemctl reboot{{/if}}
+      dnf: |
+        if command -v dnf >/dev/null; then dnf -y upgrade; else yum -y update; fi
+        {{#if 自动重启}}needs-restarting -r >/dev/null || systemctl reboot{{/if}}
+      apk: |
+        apk update && apk upgrade
+      windows: |
+        if (-not (Get-Module -ListAvailable PSWindowsUpdate)) { Install-Module PSWindowsUpdate -Force -Scope CurrentUser }
+        Install-WindowsUpdate -AcceptAll {{#if 自动重启}}-AutoReboot{{else}}-IgnoreReboot{{/if}}
+
+  - id: install
+    name: 安装软件
+    group: 软件安装
+    risk: medium
+    root: true
+    params:
+      - { name: 包名, type: string, required: true, help: 多个包用空格分隔 }
+    scripts:
+      apt: DEBIAN_FRONTEND=noninteractive apt-get install -y {{包名}}
+      dnf: dnf install -y {{包名}}
+      apk: apk add {{包名}}
+      windows: winget install --accept-package-agreements --accept-source-agreements {{包名}}
+
+  - id: docker
+    name: 安装 Docker
+    group: 软件安装
+    risk: high
+    root: true
+    scripts:
+      linux: curl -fsSL https://get.docker.com | sh
+
+  - id: xray
+    spec: 2
+    name: 安装或升级Xray代理服务器
+    group: 软件安装
+    risk: high
+    root: true
+    result: true
+    timeout: 1200
+    needs: [systemd, "curl|wget", bash]
+    effects:
+      ports: ["{{端口}}"]
+      files:
+        - /usr/local/bin/xray
+        - /usr/local/etc/xray/config.json
+        - /usr/local/etc/xray/config.json.bak-*
+        - /usr/local/share/xray
+        - /var/log/xray
+        - /etc/systemd/system/xray.service
+        - /etc/systemd/system/xray@.service
+        - /etc/systemd/system/xray.service.d
+        - /etc/systemd/system/xray@.service.d
+      services: [xray]
+    params:
+      - { name: 协议, type: choice, default: VLESS+Reality, options: [VLESS+Reality, Shadowsocks, VMess+WebSocket], help: 代理协议 }
+      - { name: 端口, type: int, default: 443, min: 1, max: 65535, help: 客户端连接用的端口 }
+      - { name: 伪装域名, type: string, default: www.microsoft.com, when: "协议 == VLESS+Reality", help: 仅 VLESS+Reality：借用的真实 HTTPS 站点（SNI）, options: [www.microsoft.com, www.apple.com, www.cloudflare.com, addons.mozilla.org, www.nvidia.com] }
+      - { name: 节点名称, type: string, default: "", help: 分享链接里显示的名字，留空用主机名 }
+      - { name: UUID或密码, type: string, default: "", help: VLESS、VMess 填 UUID，Shadowsocks 填密码；留空自动生成 }
+      - { name: WS路径, type: string, default: "", when: "协议 == VMess+WebSocket", help: 仅 VMess+WebSocket，例如 /ws；留空自动生成 }
+      - { name: 保留现有配置, type: bool, default: false, help: 已经装过时只升级程序，沿用现在的配置和分享链接 }
+    scripts:
+      linux: |
+        set -- {{协议}}; PROTO_IN="$*"
+        PORT={{端口}}
+        set -- {{伪装域名}}; SNI="$*"
+        set -- {{节点名称}}; NAME="$*"
+        set -- {{UUID或密码}}; SECRET_IN="$*"
+        set -- {{WS路径}}; WSPATH_IN="$*"
+        {{#if 保留现有配置}}KEEP=1{{else}}KEEP=0{{/if}}
+        CONF=/usr/local/etc/xray/config.json
+        XRAY=/usr/local/bin/xray
+        TMP=$(mktemp -d); trap 'rm -rf "$TMP"; [ -n "$CPID" ] && kill "$CPID" 2>/dev/null' EXIT
+        trap 'exit 1' HUP INT TERM  # a cancelled run is stopped with TERM: still clean up
+        jesc() { printf '%s' "$1" | tr -d '"\\' | tr '\n\r\t' '   '; }
+        urlenc() ( LC_ALL=C; for h in $(printf '%s' "$1" | od -An -v -tx1); do c=$(printf "\\$(printf %03o 0x$h)"); case $c in [A-Za-z0-9._~-]) printf '%s' "$c" ;; *) printf '%%%s' "$(printf %02X 0x$h)" ;; esac; done )
+        b64() { if command -v base64 >/dev/null 2>&1; then base64 | tr -d '\n'; else openssl base64 -A; fi; }
+        journal() { command -v journalctl >/dev/null 2>&1 && journalctl -u xray --no-pager -n 40 2>&1; }
+        fail() {
+          echo "✗ $1"
+          journal
+          printf '__VPSM_RESULT__{"ok":false,"error":"%s"}\n' "$(jesc "$1")"
+          exit 1
+        }
+        step() { echo "==> $1"; }
+        rnd() { head -c "$1" /dev/urandom | od -An -tx1 | tr -d ' \n'; }
+
+        step "检查环境"
+        [ "$(id -u)" = 0 ] || fail "需要 root 权限：当前登录用户不是 root，也不能免密 sudo。请用 root 登录，或给这个用户配置免密 sudo"
+        command -v systemctl >/dev/null 2>&1 || fail "这台主机没有 systemd，安装脚本不支持"
+        case "$PROTO_IN" in
+          VLESS+Reality) PROTO=reality ;;
+          Shadowsocks) PROTO=ss ;;
+          VMess+WebSocket) PROTO=vmess ;;
+          *) fail "不认识的协议：$PROTO_IN" ;;
+        esac
+        case "$PORT" in ''|*[!0-9]*) fail "端口必须是数字" ;; esac
+        [ "$PORT" -ge 1 ] && [ "$PORT" -le 65535 ] || fail "端口要在 1 到 65535 之间"
+        case "$SNI" in ''|*[!A-Za-z0-9.-]*) fail "伪装域名只能包含字母、数字、点和横线" ;; esac
+        case "$PROTO:$SECRET_IN" in
+          ss:*[!A-Za-z0-9+/=_.-]*) fail "密码只能包含字母、数字和 + / = _ . -" ;;
+          reality:|vmess:) ;;
+          reality:*|vmess:*) case "$SECRET_IN" in *[!0-9a-fA-F-]*) fail "UUID 格式不对" ;; ????????-????-????-????-????????????) ;; *) fail "UUID 格式不对" ;; esac ;;
+        esac
+        case "$WSPATH_IN" in ''|/*) ;; *) WSPATH_IN="/$WSPATH_IN" ;; esac
+        case "$WSPATH_IN" in *[!A-Za-z0-9/._-]*) fail "WS 路径只能包含字母、数字和 / . _ -" ;; esac
+
+        step "下载并安装 / 升级 Xray（官方安装脚本，最新版）"
+        INST=$TMP/install-release.sh
+        URL=https://github.com/XTLS/Xray-install/raw/main/install-release.sh
+        if command -v curl >/dev/null 2>&1; then curl -fsSL --connect-timeout 10 --max-time 90 -o "$INST" "$URL"
+        elif command -v wget >/dev/null 2>&1; then wget -q -T 20 -O "$INST" "$URL"
+        else fail "这台主机没有 curl 或 wget，请先安装其中一个"; fi
+        [ -s "$INST" ] || fail "下载 Xray 官方安装脚本失败（无法访问 github.com）"
+        command -v bash >/dev/null 2>&1 || fail "这台主机没有 bash，安装脚本需要它"
+        bash "$INST" install 2>&1 || fail "Xray 安装脚本执行失败"
+        [ -x "$XRAY" ] || XRAY=$(command -v xray) || fail "安装后找不到 xray 程序"
+        VER=$("$XRAY" version 2>/dev/null | head -1 | awk '{print $2}')
+        echo "Xray $VER"
+
+        step "写入配置"
+        UUID=; PRIV=; PBK=; SID=; METHOD=; PASS=; WSPATH=
+        if [ "$KEEP" = 1 ] && [ -f "$CONF" ]; then
+          echo "沿用现有配置 $CONF"
+          case "$(sed -n 's/.*"protocol": *"\(vless\|vmess\|shadowsocks\)".*/\1/p' "$CONF" | head -1)" in
+            vless) PROTO=reality ;;
+            vmess) PROTO=vmess ;;
+            shadowsocks) PROTO=ss ;;
+            *) fail "现有配置里没有 VLESS、VMess 或 Shadowsocks 入站，读不出参数；取消「保留现有配置」重新生成即可" ;;
+          esac
+          PORT=$(sed -n 's/^ *"port": *\([0-9][0-9]*\).*/\1/p' "$CONF" | head -1)
+          UUID=$(sed -n 's/.*"id": *"\([^"]*\)".*/\1/p' "$CONF" | head -1)
+          PRIV=$(sed -n 's/.*"privateKey": *"\([^"]*\)".*/\1/p' "$CONF" | head -1)
+          SNI=$(awk '/"serverNames"/{f=1;next} f{gsub(/[ ",]/,""); print; exit}' "$CONF")
+          SID=$(awk '/"shortIds"/{f=1;next} f{gsub(/[ ",]/,""); print; exit}' "$CONF")
+          METHOD=$(sed -n 's/.*"method": *"\([^"]*\)".*/\1/p' "$CONF" | head -1)
+          PASS=$(sed -n 's/.*"password": *"\([^"]*\)".*/\1/p' "$CONF" | head -1)
+          WSPATH=$(sed -n 's/.*"path": *"\([^"]*\)".*/\1/p' "$CONF" | head -1)
+          case "$PROTO" in
+            reality) [ -n "$UUID" ] && [ -n "$PORT" ] && [ -n "$PRIV" ] && [ -n "$SNI" ] || fail "现有 VLESS 配置不是 Reality 配置（或不是本应用生成的），读不出参数；取消「保留现有配置」重新生成即可" ;;
+            vmess) [ -n "$UUID" ] && [ -n "$PORT" ] && [ -n "$WSPATH" ] || fail "现有 VMess 配置不是 WebSocket 配置（或不是本应用生成的），读不出参数；取消「保留现有配置」重新生成即可" ;;
+            ss) [ -n "$METHOD" ] && [ -n "$PASS" ] && [ -n "$PORT" ] || fail "现有 Shadowsocks 配置读不出参数；取消「保留现有配置」重新生成即可" ;;
+          esac
+        else
+          [ -f "$CONF" ] && cp -p "$CONF" "$CONF.bak-$(date +%Y%m%d%H%M%S)" && echo "旧配置已备份"
+          mkdir -p "$(dirname "$CONF")"
+          case "$PROTO" in
+          reality)
+            UUID=${SECRET_IN:-$("$XRAY" uuid)}
+            KEYS=$("$XRAY" x25519 2>&1)
+            PRIV=$(printf '%s\n' "$KEYS" | awk -F': *' '/[Pp]rivate/{print $2; exit}')
+            [ -n "$PRIV" ] || fail "生成密钥失败：$KEYS"
+            SID=$(openssl rand -hex 8 2>/dev/null || rnd 8)
+            cat >"$CONF" <<EOF_CONF
+        {
+          "log": { "loglevel": "warning" },
+          "inbounds": [
+            {
+              "listen": "0.0.0.0",
+              "port": $PORT,
+              "protocol": "vless",
+              "settings": {
+                "clients": [
+                  {
+                    "id": "$UUID",
+                    "flow": "xtls-rprx-vision"
+                  }
+                ],
+                "decryption": "none"
+              },
+              "streamSettings": {
+                "network": "tcp",
+                "security": "reality",
+                "realitySettings": {
+                  "show": false,
+                  "dest": "$SNI:443",
+                  "xver": 0,
+                  "serverNames": [
+                    "$SNI"
+                  ],
+                  "privateKey": "$PRIV",
+                  "shortIds": [
+                    "$SID"
+                  ]
+                }
+              },
+              "sniffing": { "enabled": true, "destOverride": ["http", "tls", "quic"] }
+            }
+          ],
+          "outbounds": [ { "protocol": "freedom", "tag": "direct" } ]
+        }
+        EOF_CONF
+            ;;
+          ss)
+            METHOD=aes-256-gcm
+            PASS=${SECRET_IN:-$(rnd 16)}
+            cat >"$CONF" <<EOF_CONF
+        {
+          "log": { "loglevel": "warning" },
+          "inbounds": [
+            {
+              "listen": "0.0.0.0",
+              "port": $PORT,
+              "protocol": "shadowsocks",
+              "settings": {
+                "method": "$METHOD",
+                "password": "$PASS",
+                "network": "tcp,udp"
+              }
+            }
+          ],
+          "outbounds": [ { "protocol": "freedom", "tag": "direct" } ]
+        }
+        EOF_CONF
+            ;;
+          vmess)
+            UUID=${SECRET_IN:-$("$XRAY" uuid)}
+            WSPATH=${WSPATH_IN:-/$(rnd 5)}
+            cat >"$CONF" <<EOF_CONF
+        {
+          "log": { "loglevel": "warning" },
+          "inbounds": [
+            {
+              "listen": "0.0.0.0",
+              "port": $PORT,
+              "protocol": "vmess",
+              "settings": {
+                "clients": [
+                  {
+                    "id": "$UUID"
+                  }
+                ]
+              },
+              "streamSettings": {
+                "network": "ws",
+                "wsSettings": {
+                  "path": "$WSPATH"
+                }
+              }
+            }
+          ],
+          "outbounds": [ { "protocol": "freedom", "tag": "direct" } ]
+        }
+        EOF_CONF
+            ;;
+          esac
+        fi
+        # the file holds the Reality private key or the password: readable by the service's group only, when it has one
+        if getent group xray >/dev/null 2>&1; then chgrp xray "$CONF" && chmod 640 "$CONF"; else chmod 644 "$CONF"; fi
+        if [ "$PROTO" = reality ]; then
+          PBK=$("$XRAY" x25519 -i "$PRIV" 2>&1 | awk -F': *' '/[Pp]ublic|Password/{print $2; exit}')
+          [ -n "$PBK" ] || fail "无法由私钥算出公钥"
+        fi
+        "$XRAY" run -test -config "$CONF" >"$TMP/test.out" 2>&1 || { cat "$TMP/test.out"; fail "Xray 配置检查没有通过"; }
+
+        step "放行防火墙端口 $PORT"
+        if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -qi '^Status: active'; then ufw allow "$PORT" && echo "ufw 已放行"; fi
+        if command -v firewall-cmd >/dev/null 2>&1 && firewall-cmd --state >/dev/null 2>&1; then
+          firewall-cmd --permanent --add-port="$PORT"/tcp >/dev/null && firewall-cmd --permanent --add-port="$PORT"/udp >/dev/null && firewall-cmd --reload >/dev/null && echo "firewalld 已放行"
+        fi
+
+        step "启动服务"
+        systemctl enable xray >/dev/null 2>&1
+        systemctl restart xray || fail "xray 服务启动失败"
+        sleep 2
+
+        step "自测"
+        CHECKS=""
+        systemctl is-active --quiet xray || fail "xray 服务没有在运行"
+        CHECKS="服务运行"
+        if command -v ss >/dev/null 2>&1; then
+          ss -ltn 2>/dev/null | grep -q ":$PORT " || fail "端口 $PORT 没有在监听"
+          CHECKS="$CHECKS、端口监听"
+        fi
+        if command -v curl >/dev/null 2>&1; then
+          CP=$((20000 + $(od -An -N2 -tu2 /dev/urandom | tr -d ' ') % 20000))
+          case "$PROTO" in
+          reality) OUTB='{ "protocol": "vless",
+            "settings": { "vnext": [ { "address": "127.0.0.1", "port": '$PORT', "users": [ { "id": "'$UUID'", "encryption": "none", "flow": "xtls-rprx-vision" } ] } ] },
+            "streamSettings": { "network": "tcp", "security": "reality",
+              "realitySettings": { "serverName": "'$SNI'", "fingerprint": "chrome", "publicKey": "'$PBK'", "shortId": "'$SID'" } } }' ;;
+          ss) OUTB='{ "protocol": "shadowsocks",
+            "settings": { "servers": [ { "address": "127.0.0.1", "port": '$PORT', "method": "'$METHOD'", "password": "'$PASS'" } ] } }' ;;
+          vmess) OUTB='{ "protocol": "vmess",
+            "settings": { "vnext": [ { "address": "127.0.0.1", "port": '$PORT', "users": [ { "id": "'$UUID'" } ] } ] },
+            "streamSettings": { "network": "ws", "wsSettings": { "path": "'$WSPATH'" } } }' ;;
+          esac
+          cat >"$TMP/client.json" <<EOF_CLIENT
+        {
+          "log": { "loglevel": "warning" },
+          "inbounds": [ { "listen": "127.0.0.1", "port": $CP, "protocol": "socks", "settings": { "udp": false } } ],
+          "outbounds": [ $OUTB ]
+        }
+        EOF_CLIENT
+          "$XRAY" run -config "$TMP/client.json" >"$TMP/client.out" 2>&1 &
+          CPID=$!
+          sleep 2
+          CODE=$(curl -sS -m 20 -o /dev/null -w '%{http_code}' -x "socks5h://127.0.0.1:$CP" https://www.gstatic.com/generate_204 2>"$TMP/curl.err")
+          kill "$CPID" 2>/dev/null; CPID=
+          case "$CODE" in
+            2??|3??) echo "经本机客户端走一遍代理：HTTP $CODE" ;;
+            *) cat "$TMP/client.out" "$TMP/curl.err" 2>/dev/null
+               fail "通过刚配好的代理访问外网失败（HTTP $CODE）：代理握手不通，或这台主机访问不了外网" ;;
+          esac
+          CHECKS="$CHECKS、本机客户端经代理访问外网"
+        fi
+        echo "✓ 自测通过：$CHECKS"
+        [ -n "$NAME" ] || NAME=$(hostname 2>/dev/null)
+        case "$PROTO" in
+          reality)
+            PLABEL="VLESS+Reality"; SNIPAIR=',["伪装域名","'$SNI'"]'
+            LINK="vless://$UUID@{{host}}:$PORT?encryption=none&flow=xtls-rprx-vision&security=reality&sni=$SNI&fp=chrome&pbk=$PBK&sid=$SID&type=tcp#$(urlenc "$NAME")" ;;
+          ss)
+            PLABEL="Shadowsocks"; SNIPAIR=
+            LINK="ss://$(printf '%s' "$METHOD:$PASS" | b64 | tr '+/' '-_' | tr -d '=')@{{host}}:$PORT#$(urlenc "$NAME")" ;;
+          vmess)
+            PLABEL="VMess+WebSocket"; SNIPAIR=
+            VM='{"v":"2","ps":"'$(jesc "$NAME")'","add":"{{host}}","port":"'$PORT'","id":"'$UUID'","aid":"0","scy":"auto","net":"ws","type":"none","host":"","path":"'$WSPATH'","tls":""}'
+            LINK="vmess://$(printf '%s' "$VM" | b64)" ;;
+        esac
+        printf '__VPSM_RESULT__{"ok":true,"title":"Xray","summary":"安装成功，自测通过","blocks":[{"kind":"kv","pairs":[["版本","%s"],["协议","%s"],["端口","%s"]%s,["自测","%s"]]},{"kind":"link","title":"分享链接","url":"%s","qr":true}]}\n' \
+          "$(jesc "$VER")" "$PLABEL" "$PORT" "$SNIPAIR" "$(jesc "$CHECKS")" "$LINK"
+
+  - id: restart-service
+    name: 重启服务
+    group: 系统维护
+    risk: medium
+    root: true
+    params:
+      - { name: 服务, type: string, required: true }
+    scripts:
+      linux: |
+        if command -v systemctl >/dev/null; then systemctl restart {{服务}} && systemctl --no-pager status {{服务}} | head -5
+        else rc-service {{服务}} restart; fi
+      windows: Restart-Service {{服务}}; Get-Service {{服务}}
+
+  - id: clean-logs
+    name: 清理日志
+    group: 系统维护
+    risk: medium
+    root: true
+    params:
+      - { name: 保留天数, type: int, default: 7 }
+    scripts:
+      linux: |
+        if command -v journalctl >/dev/null; then journalctl --vacuum-time={{保留天数}}d; fi
+        find /var/log -type f -name '*.gz' -mtime +{{保留天数}} -delete
+
+  - id: reboot
+    name: 重启服务器
+    group: 系统维护
+    risk: high
+    root: true
+    scripts:
+      linux: systemctl reboot || reboot
+      windows: Restart-Computer -Force
+
+  - id: disk
+    name: 查看磁盘
+    group: 诊断
+    risk: low
+    scripts:
+      apk: df -h | grep -v -e '^tmpfs ' -e '^devtmpfs ' -e '^shm '   # BusyBox df has no -x
+      linux: df -h -x tmpfs -x devtmpfs
+      windows: Get-PSDrive -PSProvider FileSystem | Format-Table -AutoSize
+
+  - id: top
+    name: 占用最高的进程
+    group: 诊断
+    risk: low
+    scripts:
+      linux: ps aux --sort=-%cpu 2>/dev/null | head -10 || ps aux | head -10
+      windows: Get-Process | Sort-Object CPU -Descending | Select-Object -First 10 | Format-Table -AutoSize
+
+  - id: ports
+    name: 监听端口
+    group: 诊断
+    risk: low
+    root: true
+    scripts:
+      linux: ss -tlnp 2>/dev/null || netstat -tlnp
+      windows: Get-NetTCPConnection -State Listen | Sort-Object LocalPort | Format-Table -AutoSize
+
+  - id: ssh-failures
+    name: 最近的登录失败
+    group: 诊断
+    risk: low
+    root: true
+    scripts:
+      linux: |
+        if command -v journalctl >/dev/null; then journalctl -u ssh -u sshd --since -1h --no-pager | grep -i failed | tail -20
+        else grep -i failed /var/log/auth.log /var/log/secure /var/log/messages 2>/dev/null | tail -20; fi
+
+  # ---- host monitoring service (spec/design/host-agent.md, host-agent-contract.md section 6) ----
+  # The scripts the host will run are separate files under shared/scripts/{linux,windows} (so they can be tested as
+  # files); {{@embed …}} / {{@gzb64 …}} paste them in when the built-in templates are loaded.
+  - id: agent-install
+    spec: 2
+    name: 安装或升级主机监控服务
+    group: 主机监控
+    description: 在主机上装一个不常驻的小型采集服务：长期记录流量、CPU/内存/磁盘、联网中断和路由变化，应用没运行时也不漏。已安装则升级，数据保留。
+    risk: high
+    root: true
+    result: true
+    timeout: 300
+    needs: [systemd]
+    effects:
+      files:
+        - /usr/local/lib/vpsmaster/agent.sh
+        - /usr/local/lib/vpsmaster/agent-route.sh
+        - /etc/vpsmaster/agent.conf
+        - /var/lib/vpsmaster
+        - /etc/systemd/system/vpsmaster-agent.service
+        - /etc/systemd/system/vpsmaster-agent.timer
+        - /etc/systemd/system/vpsmaster-agent-route.service
+        - /etc/systemd/system/vpsmaster-agent-route.timer
+        - /etc/cron.d/vpsmaster-agent
+      services: [vpsmaster-agent.timer, vpsmaster-agent-route.timer]
+    params:
+      - { name: 配置, type: string, default: "", max: 2000, help: "agent.conf 的内容（键=值，空格分隔多个目标）；留空：新安装用默认值，升级保留原配置" }
+    scripts:
+      linux: |
+        LIB=/usr/local/lib/vpsmaster
+        ETC=/etc/vpsmaster
+        DATA=/var/lib/vpsmaster
+        RUN=/run/vpsmaster
+        LOG=$(mktemp /tmp/vpsmaster-agent.XXXXXX 2>/dev/null || echo /tmp/vpsmaster-agent.$$)
+        VERSION=2
+        FMT=2
+        jesc() { printf '%s' "$1" | tr -d '"\\' | tr '\n\r\t' '   '; }
+        fail() {
+          echo "✗ $1"
+          LOGTXT=$(tail -n 40 "$LOG" 2>/dev/null | tr -d '"\\' | tr '\r\t' '  ' | awk '{printf "%s\\n", $0}')
+          printf '__VPSM_RESULT__{"ok":false,"error":"%s","blocks":[{"kind":"log","title":"日志","text":"%s"}]}\n' "$(jesc "$1")" "$LOGTXT"
+          rm -f "$LOG"
+          exit 1
+        }
+        step() { echo "==> $1"; }
+        [ "$(id -u)" = 0 ] || fail "需要 root 权限（用 root 登录，或让登录用户能免密码 sudo）"
+        [ "$(uname -s)" = Linux ] || fail "只支持 Linux"
+        command -v awk >/dev/null 2>&1 || fail "缺少 awk"
+
+        step "判断调度方式"
+        SCHED=; CRONFILE=
+        if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
+          SCHED=systemd
+        elif command -v crond >/dev/null 2>&1 || command -v cron >/dev/null 2>&1; then
+          if [ -d /etc/cron.d ]; then SCHED=cron; CRONFILE=/etc/cron.d/vpsmaster-agent
+          elif [ -d /etc/crontabs ]; then SCHED=cron; CRONFILE=/etc/crontabs/root; fi
+        fi
+        [ -n "$SCHED" ] || fail "不支持：这台主机既没有运行中的 systemd，也没有 cron（crond），不会改装成常驻进程"
+        echo "调度方式：$SCHED"
+
+        step "整理配置"
+        conf_lines() {
+          printf '%s\n' "$@" | awk '
+          BEGIN { split("internet_targets custom_targets route_targets net_interval_s sys_interval_s route_interval_min th_cpu th_mem th_disk th_load th_minutes", ks, " "); for (i in ks) known[ks[i]] = 1; com = 0; cur = "" }
+          { w = $0
+            if (w ~ /^[a-z_]+=/) { j = index(w, "="); cur = substr(w, 1, j - 1); com = 0
+              if (cur in known) { if (!(cur in v)) order[++n] = cur; v[cur] = substr(w, j + 1) } else cur = ""
+              next }
+            if (w ~ /^#/) { com = 1; next }
+            if (com || cur == "") next
+            v[cur] = v[cur] " " w }
+          END { for (i = 1; i <= n; i++) { k = order[i]; val = v[k]; gsub(/^ +| +$/, "", val); if (val ~ /^[A-Za-z0-9.:_ -]*$/) print k "=" val } }'
+        }
+        set -- {{配置}}
+        NEWCONF=$(conf_lines "$@")
+        mkdir -p "$LIB" "$ETC" "$DATA" >>"$LOG" 2>&1 || fail "不能创建目录"
+        chmod 755 "$LIB" "$ETC" "$DATA"
+        if [ -z "$NEWCONF" ] && [ ! -f "$ETC/agent.conf" ]; then
+          NEWCONF='internet_targets=1.1.1.1 8.8.8.8 223.5.5.5
+        custom_targets=
+        route_targets=1.1.1.1 223.5.5.5
+        net_interval_s=60
+        sys_interval_s=300
+        route_interval_min=720
+        th_cpu=85
+        th_mem=90
+        th_disk=90
+        th_load=2
+        th_minutes=5'
+        fi
+        if [ -n "$NEWCONF" ]; then
+          {
+            echo "# ServerMaster 主机监控服务 · 配置 agent.conf · 格式版本 $FMT"
+            echo "# ServerMaster host agent · configuration · format v$FMT"
+            echo "# 由 ServerMaster 应用写入（也可手动修改）。脚本逐行解析、不执行；只认已知的键，值只允许 [A-Za-z0-9.:_ -]。"
+            echo "# Written by the ServerMaster app (you may edit it by hand). Parsed line by line, never executed;"
+            echo "# only known keys, values limited to [A-Za-z0-9.:_ -]."
+            echo "$NEWCONF" | sed 's/^[ \t]*//'
+          } >"$ETC/agent.conf.new" && mv -f "$ETC/agent.conf.new" "$ETC/agent.conf" || fail "写入配置失败"
+          chmod 644 "$ETC/agent.conf"
+        fi
+
+        step "写入脚本"
+        if [ "$SCHED" = systemd ]; then
+          RZ1="systemd 定时器 vpsmaster-agent.timer（每分钟）→ vpsmaster-agent.service"
+          RE1="systemd timer vpsmaster-agent.timer (every minute) -> vpsmaster-agent.service"
+          RZ2="systemd 定时器 vpsmaster-agent-route.timer（每 10 分钟醒一次，按配置的间隔检查）→ vpsmaster-agent-route.service"
+          RE2="systemd timer vpsmaster-agent-route.timer (wakes every 10 minutes, checks at the configured interval) -> vpsmaster-agent-route.service"
+        else
+          RZ1="cron：$CRONFILE（每分钟）"
+          RE1="cron: $CRONFILE (every minute)"
+          RZ2="cron：$CRONFILE（每 10 分钟醒一次，按配置的间隔检查）"
+          RE2="cron: $CRONFILE (wakes every 10 minutes, checks at the configured interval)"
+        fi
+        patch_head() {
+          awk -v z="$2" -v e="$3" '{ if (index($0, "@RUNBY_ZH@")) print "#   " z; else if (index($0, "@RUNBY_EN@")) print "#   " e; else print }' "$1" >"$1.p" && mv -f "$1.p" "$1"
+        }
+        cat >"$LIB/agent.sh.new" <<'VPSM_EOF'
+        {{@embed scripts/linux/agent.sh}}
+        VPSM_EOF
+        patch_head "$LIB/agent.sh.new" "$RZ1" "$RE1"
+        cat >"$LIB/agent-route.sh.new" <<'VPSM_EOF'
+        {{@embed scripts/linux/agent-route.sh}}
+        VPSM_EOF
+        patch_head "$LIB/agent-route.sh.new" "$RZ2" "$RE2"
+        for f in agent.sh agent-route.sh; do
+          sh -n "$LIB/$f.new" >>"$LOG" 2>&1 || fail "脚本 $f 没有通过语法检查"
+          chmod 755 "$LIB/$f.new"
+          mv -f "$LIB/$f.new" "$LIB/$f"
+        done
+
+        step "写入元数据"
+        OLD_ID=; OLD_AT=; OLD_VER=
+        if [ -f "$DATA/meta" ]; then
+          while IFS='=' read -r mk mv; do
+            case $mk in install_id) OLD_ID=$mv ;; installed_at) OLD_AT=$mv ;; version) OLD_VER=$mv ;; esac
+          done <"$DATA/meta"
+        fi
+        case $OLD_ID in *[!0-9a-f]* | '') OLD_ID= ;; esac
+        if [ -z "$OLD_ID" ]; then
+          U=
+          read -r U </proc/sys/kernel/random/uuid 2>/dev/null
+          NEWID=$(printf '%s' "$U" | tr -d '-' | cut -c1-16)
+          if [ ${#NEWID} -ne 16 ]; then NEWID=$(od -An -N8 -tx1 /dev/urandom 2>/dev/null | tr -d ' \n'); fi
+          [ ${#NEWID} -eq 16 ] || NEWID=$(printf '%08x%08x' "$(date +%s)" "$$")
+          OLD_ID=$NEWID
+          OLD_AT=$(date +%s)
+        fi
+        case $OLD_AT in '' | *[!0-9]*) OLD_AT=$(date +%s) ;; esac
+        UPGRADE=0; [ -n "$OLD_VER" ] && UPGRADE=1
+        {
+          echo "# ServerMaster 主机监控服务 · meta · 格式版本 $FMT"
+          echo "# 这台主机上的服务信息：格式版本、脚本版本、安装编号、安装时间、调度方式。卸载后重装会换新的安装编号。"
+          echo "# Service info for this host: format, script version, install id, install time, scheduler."
+          echo "fmt=$FMT"
+          echo "version=$VERSION"
+          echo "install_id=$OLD_ID"
+          echo "installed_at=$OLD_AT"
+          echo "scheduler=$SCHED"
+        } >"$DATA/meta.new" && mv -f "$DATA/meta.new" "$DATA/meta" || fail "写入 meta 失败"
+        chmod 644 "$DATA/meta"
+
+        if [ "$UPGRADE" = 0 ]; then
+          # a fresh install: throttle state left by an earlier install (a /run/vpsmaster that outlived a deleted data
+          # directory, say) must not make the self-check collector skip its first sample
+          rm -f "$RUN/state" "$DATA/.state"
+        fi
+        if [ "$UPGRADE" = 1 ]; then
+          # an upgrade starts a new "agent_start" event: make the collector see a different script version
+          for sf in "$RUN/state" "$DATA/.state"; do
+            if [ -f "$sf" ]; then sed 's/^k ver .*/k ver 0/' "$sf" >"$sf.new" && mv -f "$sf.new" "$sf"; fi
+          done
+        fi
+        step "自检：立刻采集一次"
+        NOW0=$(date +%s)
+        "$LIB/agent.sh" >>"$LOG" 2>&1 || fail "采集脚本运行失败"
+        LASTTS=0
+        if [ -f "$RUN/state" ]; then
+          while read -r sa sb sc; do
+            [ "$sa" = k ] && [ "$sb" = last_ts ] && LASTTS=$sc
+          done <"$RUN/state"
+        fi
+        case $LASTTS in '' | *[!0-9]*) LASTTS=0 ;; esac
+        [ "$LASTTS" -ge "$NOW0" ] 2>/dev/null || fail "自检失败：采集脚本没有更新状态"
+        FIRST=$(grep -v '^#' "$DATA/sys.tsv" 2>/dev/null | tail -n 1 | cut -f1)
+        case $FIRST in '' | *[!0-9]*) fail "自检失败：没有写入第一条系统记录" ;; esac
+        grep -q '^[0-9]' "$DATA/sys.tsv" || fail "自检失败：读不回刚写入的记录"
+        echo "自检通过，最新一条记录时间 $FIRST"
+
+        step "启用调度（$SCHED）"
+        if [ "$SCHED" = systemd ]; then
+          rm -f /etc/cron.d/vpsmaster-agent
+          for u in agent agent-route; do
+            if [ "$u" = agent ]; then TS=30; DESC="collector"; EXE=agent.sh; else TS=300; DESC="route check"; EXE=agent-route.sh; fi
+            cat >"/etc/systemd/system/vpsmaster-$u.service" <<EOF
+        # ServerMaster 主机监控服务 · vpsmaster-$u.service
+        # 由 ServerMaster 应用安装。作用：运行一次 $LIB/$EXE（跑完就退出，不常驻），记录流量、系统指标、联网和路由变化。
+        # Installed by the ServerMaster app. Runs $LIB/$EXE once and exits (no resident process).
+        # 停用 / Remove: systemctl disable --now vpsmaster-agent.timer vpsmaster-agent-route.timer
+        [Unit]
+        Description=ServerMaster host agent ($DESC)
+
+        [Service]
+        Type=oneshot
+        ExecStart=$LIB/$EXE
+        NoNewPrivileges=yes
+        ProtectSystem=strict
+        ReadWritePaths=$DATA $RUN
+        StateDirectory=vpsmaster
+        RuntimeDirectory=vpsmaster
+        RuntimeDirectoryPreserve=yes
+        ProtectHome=yes
+        PrivateTmp=yes
+        Nice=19
+        IOSchedulingClass=idle
+        TimeoutStartSec=$TS
+        EOF
+          done
+          cat >/etc/systemd/system/vpsmaster-agent.timer <<'EOF'
+        # ServerMaster 主机监控服务 · vpsmaster-agent.timer
+        # 由 ServerMaster 应用安装。每分钟叫醒一次 vpsmaster-agent.service；各项检查按 /etc/vpsmaster/agent.conf 的间隔自己节流。
+        # Installed by the ServerMaster app. Wakes vpsmaster-agent.service every minute; each check throttles itself by agent.conf.
+        # 停用 / Remove: systemctl disable --now vpsmaster-agent.timer
+        [Unit]
+        Description=ServerMaster host agent timer (every minute)
+
+        [Timer]
+        OnBootSec=1min
+        OnUnitActiveSec=1min
+        AccuracySec=1s
+
+        [Install]
+        WantedBy=timers.target
+        EOF
+          cat >/etc/systemd/system/vpsmaster-agent-route.timer <<'EOF'
+        # ServerMaster 主机监控服务 · vpsmaster-agent-route.timer
+        # 由 ServerMaster 应用安装。每 10 分钟叫醒一次路由检查，脚本自己判断配置的检查间隔是否到了。
+        # Installed by the ServerMaster app. Wakes the route check every 10 minutes; the script decides whether the configured interval is due.
+        # 停用 / Remove: systemctl disable --now vpsmaster-agent-route.timer
+        [Unit]
+        Description=ServerMaster host agent timer (route check, every 10 minutes)
+
+        [Timer]
+        OnBootSec=2min
+        OnUnitActiveSec=10min
+        AccuracySec=10s
+
+        [Install]
+        WantedBy=timers.target
+        EOF
+          systemctl daemon-reload >>"$LOG" 2>&1 || fail "systemctl daemon-reload 失败"
+          systemctl enable --now vpsmaster-agent.timer vpsmaster-agent-route.timer >>"$LOG" 2>&1 || fail "启用定时器失败"
+        else
+          if [ "$CRONFILE" = /etc/cron.d/vpsmaster-agent ]; then
+            cat >"$CRONFILE" <<'EOF'
+        # ServerMaster 主机监控服务 · cron 任务
+        # 由 ServerMaster 应用安装。每分钟运行一次采集脚本，每 10 分钟运行一次路由检查（各项检查按 /etc/vpsmaster/agent.conf 的间隔自己节流）。
+        # Installed by the ServerMaster app. Runs the collector every minute and the route check every 10 minutes (each throttles itself by agent.conf).
+        # 停用 / Remove: delete this file
+        SHELL=/bin/sh
+        PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+        * * * * * root /usr/local/lib/vpsmaster/agent.sh >/dev/null 2>&1
+        */10 * * * * root /usr/local/lib/vpsmaster/agent-route.sh >/dev/null 2>&1
+        EOF
+            chmod 644 "$CRONFILE"
+          else
+            # Alpine / busybox crond: two lines in root's crontab, between markers
+            touch "$CRONFILE"
+            awk '/^# BEGIN ServerMaster agent/{skip=1} !skip{print} /^# END ServerMaster agent/{skip=0}' "$CRONFILE" >"$CRONFILE.new"
+            {
+              echo "# BEGIN ServerMaster agent (installed by the ServerMaster app; delete these lines to remove it)"
+              echo "* * * * * /usr/local/lib/vpsmaster/agent.sh >/dev/null 2>&1"
+              echo "*/10 * * * * /usr/local/lib/vpsmaster/agent-route.sh >/dev/null 2>&1"
+              echo "# END ServerMaster agent"
+            } >>"$CRONFILE.new"
+            cat "$CRONFILE.new" >"$CRONFILE" && rm -f "$CRONFILE.new"
+          fi
+          if ! { pidof crond || pidof cron; } >/dev/null 2>&1; then
+            if command -v rc-service >/dev/null 2>&1; then
+              rc-update add crond default >>"$LOG" 2>&1
+              rc-service crond start >>"$LOG" 2>&1
+            fi
+          fi
+        fi
+
+        CRONNOTE=
+        if [ "$SCHED" = cron ] && ! { pidof crond || pidof cron; } >/dev/null 2>&1; then CRONNOTE="（注意：没有看到 cron 在运行，请确认 cron 服务已启动）"; fi
+        FIRSTHUMAN=$(date -u -d "@$FIRST" '+%Y-%m-%d %H:%M:%S UTC' 2>/dev/null || echo "$FIRST")
+        MODE="新安装"; [ "$UPGRADE" = 1 ] && MODE="升级（数据已保留）"
+        rm -f "$LOG"
+        printf '__VPSM_RESULT__{"ok":true,"title":"主机监控服务","summary":"%s，自检通过","blocks":[{"kind":"kv","pairs":[["版本","%s"],["方式","%s"],["调度方式","%s%s"],["数据目录","%s"],["安装编号","%s"],["首次采样时间","%s"],["自检","通过"]]}]}\n' \
+          "$MODE" "$VERSION" "$MODE" "$SCHED" "$CRONNOTE" "$DATA" "$OLD_ID" "$FIRSTHUMAN"
+      windows: |
+        {{@embed scripts/windows/agent-install.ps1}}
+
+  - id: agent-configure
+    spec: 2
+    name: 更新主机监控服务配置
+    group: 主机监控
+    description: 只改主机监控服务的配置（联网目标、路由目标、检查间隔、阈值），不动脚本和数据。下一次定时运行时生效。
+    risk: high
+    root: true
+    result: true
+    timeout: 120
+    effects:
+      files: [/etc/vpsmaster/agent.conf]
+    params:
+      - { name: 配置, type: string, default: "", max: 2000, help: "agent.conf 的内容（键=值，空格分隔多个目标）；留空表示恢复默认值" }
+    scripts:
+      linux: |
+        ETC=/etc/vpsmaster
+        DATA=/var/lib/vpsmaster
+        FMT=2
+        jesc() { printf '%s' "$1" | tr -d '"\\' | tr '\n\r\t' '   '; }
+        fail() { echo "✗ $1"; printf '__VPSM_RESULT__{"ok":false,"error":"%s"}\n' "$(jesc "$1")"; exit 1; }
+        [ "$(id -u)" = 0 ] || fail "需要 root 权限（用 root 登录，或让登录用户能免密码 sudo）"
+        [ -f "$DATA/meta" ] || fail "这台主机还没有安装主机监控服务"
+        echo "==> 写入配置"
+        conf_lines() {
+          printf '%s\n' "$@" | awk '
+          BEGIN { split("internet_targets custom_targets route_targets net_interval_s sys_interval_s route_interval_min th_cpu th_mem th_disk th_load th_minutes", ks, " "); for (i in ks) known[ks[i]] = 1; com = 0; cur = "" }
+          { w = $0
+            if (w ~ /^[a-z_]+=/) { j = index(w, "="); cur = substr(w, 1, j - 1); com = 0
+              if (cur in known) { if (!(cur in v)) order[++n] = cur; v[cur] = substr(w, j + 1) } else cur = ""
+              next }
+            if (w ~ /^#/) { com = 1; next }
+            if (com || cur == "") next
+            v[cur] = v[cur] " " w }
+          END { for (i = 1; i <= n; i++) { k = order[i]; val = v[k]; gsub(/^ +| +$/, "", val); if (val ~ /^[A-Za-z0-9.:_ -]*$/) print k "=" val } }'
+        }
+        set -- {{配置}}
+        NEWCONF=$(conf_lines "$@")
+        mkdir -p "$ETC" || fail "不能创建 $ETC"
+        {
+          echo "# ServerMaster 主机监控服务 · 配置 agent.conf · 格式版本 $FMT"
+          echo "# ServerMaster host agent · configuration · format v$FMT"
+          echo "# 由 ServerMaster 应用写入（也可手动修改）。脚本逐行解析、不执行；只认已知的键，值只允许 [A-Za-z0-9.:_ -]。"
+          echo "# Written by the ServerMaster app (you may edit it by hand). Parsed line by line, never executed;"
+          echo "# only known keys, values limited to [A-Za-z0-9.:_ -]. A missing key means the default."
+          if [ -n "$NEWCONF" ]; then echo "$NEWCONF" | sed 's/^[ \t]*//'; fi
+        } >"$ETC/agent.conf.new" && mv -f "$ETC/agent.conf.new" "$ETC/agent.conf" || fail "写入配置失败"
+        chmod 644 "$ETC/agent.conf"
+        N=$(printf '%s\n' "$NEWCONF" | grep -c '=')
+        printf '__VPSM_RESULT__{"ok":true,"title":"主机监控服务","summary":"配置已更新","blocks":[{"kind":"kv","pairs":[["配置文件","%s"],["生效项数","%s"],["生效时间","下一次定时运行时（不超过 1 分钟）"]]}]}\n' "$ETC/agent.conf" "$N"
+      windows: |
+        {{@embed scripts/windows/agent-configure.ps1}}
+
+  - id: agent-uninstall
+    spec: 2
+    name: 卸载主机监控服务
+    group: 主机监控
+    description: 停用并删除定时器和脚本。可选同时删除主机上记录的历史数据和配置。
+    risk: high
+    root: true
+    result: true
+    timeout: 120
+    needs: [systemd]
+    effects:
+      files:
+        - /usr/local/lib/vpsmaster
+        - /etc/vpsmaster
+        - /var/lib/vpsmaster
+        - /etc/systemd/system/vpsmaster-agent.service
+        - /etc/systemd/system/vpsmaster-agent.timer
+        - /etc/systemd/system/vpsmaster-agent-route.service
+        - /etc/systemd/system/vpsmaster-agent-route.timer
+        - /etc/cron.d/vpsmaster-agent
+      services: [vpsmaster-agent.timer, vpsmaster-agent-route.timer]
+    params:
+      - { name: 删除历史数据, type: bool, default: false, help: 同时删除主机上记录的流量、系统、事件数据和配置；不选则保留，以后重装能接上 }
+    scripts:
+      linux: |
+        LIB=/usr/local/lib/vpsmaster
+        ETC=/etc/vpsmaster
+        DATA=/var/lib/vpsmaster
+        jesc() { printf '%s' "$1" | tr -d '"\\' | tr '\n\r\t' '   '; }
+        fail() { echo "✗ $1"; printf '__VPSM_RESULT__{"ok":false,"error":"%s"}\n' "$(jesc "$1")"; exit 1; }
+        [ "$(id -u)" = 0 ] || fail "需要 root 权限（用 root 登录，或让登录用户能免密码 sudo）"
+        echo "==> 停用定时器"
+        if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
+          systemctl disable --now vpsmaster-agent.timer vpsmaster-agent-route.timer >/dev/null 2>&1
+          systemctl stop vpsmaster-agent.service vpsmaster-agent-route.service >/dev/null 2>&1
+        fi
+        rm -f /etc/systemd/system/vpsmaster-agent.service /etc/systemd/system/vpsmaster-agent.timer /etc/systemd/system/vpsmaster-agent-route.service /etc/systemd/system/vpsmaster-agent-route.timer
+        if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
+          systemctl daemon-reload >/dev/null 2>&1
+          systemctl reset-failed vpsmaster-agent.service vpsmaster-agent-route.service >/dev/null 2>&1
+        fi
+        echo "==> 删除 cron 任务"
+        rm -f /etc/cron.d/vpsmaster-agent
+        if [ -f /etc/crontabs/root ] && grep -q '^# BEGIN ServerMaster agent' /etc/crontabs/root; then
+          awk '/^# BEGIN ServerMaster agent/{skip=1} !skip{print} /^# END ServerMaster agent/{skip=0}' /etc/crontabs/root >/etc/crontabs/root.new && cat /etc/crontabs/root.new >/etc/crontabs/root
+          rm -f /etc/crontabs/root.new
+        fi
+        echo "==> 删除脚本"
+        rm -rf "$LIB"
+        rm -rf /run/vpsmaster
+        rm -f "$DATA/meta" "$DATA/.state" "$DATA/.state.new"
+        KEPT="已保留"
+        {{#if 删除历史数据}}
+        echo "==> 删除历史数据和配置"
+        rm -rf "$DATA" "$ETC"
+        KEPT="已删除"
+        {{/if}}
+        [ ! -e "$LIB" ] || fail "没有删干净：$LIB 还在"
+        printf '__VPSM_RESULT__{"ok":true,"title":"主机监控服务","summary":"已卸载","blocks":[{"kind":"kv","pairs":[["定时器和脚本","已删除"],["历史数据和配置","%s"]]}]}\n' "$KEPT"
+      windows: |
+        {{@embed scripts/windows/agent-uninstall.ps1}}

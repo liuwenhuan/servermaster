@@ -1,0 +1,17 @@
+{
+  "code": "en",
+  "name": "English",
+  "strings": {
+    "压缩包和 git 链接只能设置一个，请清空其中一个": "Set either the archive or the git link, not both. Clear one of them.",
+    "已选择文件，要改用 git 链接请先清除文件": "A file is chosen. To use a git link instead, clear the file first.",
+    "已填写 git 链接，要改用文件请先清空链接": "A git link is filled in. To use a file instead, clear the link first.",
+    "一次只能导入一个文件，已取第一个：%s": "Only one file can be imported at a time; took the first one: %s",
+    "从压缩包或 git 链接导入，二选一。读取后会先给你看它要什么权限、来自哪里，你确认后才安装。": "Import from an archive or a git link, one of the two. After reading it you are shown the permissions it asks for and where it comes from, and it is installed only once you confirm.",
+    "从文件导入": "Import from file",
+    "从 git 链接导入": "Import from a git link",
+    "清除文件": "Clear file",
+    "把 .zip 或 .tar.gz 拖到这个窗口里": "Drop a .zip or .tar.gz into this window",
+    "请先填写 git 链接": "Enter the git link first",
+    "下一步": "Next"
+  }
+}

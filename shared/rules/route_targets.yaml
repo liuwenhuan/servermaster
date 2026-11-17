@@ -1,0 +1,31 @@
+# Return-route targets (F6). Best-effort public nodes of the three Chinese carriers, with city names.
+# NOTE: 未逐个验证 — these addresses (mostly the carriers' public DNS resolvers) may change or stop answering
+# ICMP/UDP probes. The UI lets the user edit this list; the edited list is stored in the setting table
+# (key "test.route_targets", same JSON shape as these entries) and wins over this file.
+# Format: flat list, one target per entry. carrier is ct (电信) | cu (联通) | cm (移动); the UI groups tabs by carrier.
+version: 1
+targets:
+  - id: ct-sh
+    carrier: ct
+    name: 上海电信
+    host: 202.96.209.133
+  - id: ct-gz
+    carrier: ct
+    name: 广州电信
+    host: 202.96.128.86
+  - id: cu-sh
+    carrier: cu
+    name: 上海联通
+    host: 210.22.97.1
+  - id: cu-bj
+    carrier: cu
+    name: 北京联通
+    host: 202.106.0.20
+  - id: cm-sh
+    carrier: cm
+    name: 上海移动
+    host: 211.136.112.50
+  - id: cm-gz
+    carrier: cm
+    name: 广州移动
+    host: 120.196.165.24

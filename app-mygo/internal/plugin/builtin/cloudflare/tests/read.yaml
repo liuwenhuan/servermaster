@@ -1,0 +1,279 @@
+# Read-only actions against a fake Cloudflare. Every route that matters also checks the Authorization header, so a
+# plugin that forgot to inject the token fails here; the harness also fails any case in which the fake token shows
+# up in a result or an error.
+cases:
+  - name: verify_token reports the status
+    action: verify_token
+    secrets: { api_token: &tok tok_cf_test_0123456789 }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/user/tokens/verify, headers: { Authorization: "Bearer tok_cf_test_0123456789" } }
+        respond: { status: 200, body: { success: true, result: { id: tid1, status: active, expires_on: "2027-01-01T00:00:00Z" } } }
+    expect:
+      risk: low
+      requests: 1
+      result: { status: active, expires_on: "2027-01-01T00:00:00Z" }
+
+  - name: accounts lists id, name and type only
+    action: accounts
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/accounts, headers: { Authorization: "Bearer tok_cf_test_0123456789" } }
+        respond:
+          status: 200
+          body:
+            result: [ { id: acc1, name: Acme, type: standard, settings: { enforce_twofactor: true } } ]
+            result_info: { page: 1, total_pages: 1 }
+    expect:
+      risk: low
+      result: { count: 1, truncated: false, items: [ { id: acc1, name: Acme, type: standard } ] }
+
+  - name: zones follows the pages
+    action: zones
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones, query: { page: 1 }, headers: { Authorization: "Bearer tok_cf_test_0123456789" } }
+        respond:
+          status: 200
+          body:
+            result:
+              - { id: z1, name: example.com, status: active, paused: false, type: full, plan: { name: Free }, name_servers: [a.ns.cloudflare.com, b.ns.cloudflare.com], account: { name: Acme } }
+              - { id: z2, name: example.org, status: pending, paused: false, type: full, plan: { name: Pro }, name_servers: [c.ns.cloudflare.com], account: { name: Acme } }
+            result_info: { page: 1, total_pages: 2 }
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones, query: { page: 2 } }
+        respond:
+          status: 200
+          body:
+            result: [ { id: z3, name: example.net, status: active, plan: { name: Free } } ]
+            result_info: { page: 2, total_pages: 2 }
+    expect:
+      requests: 2
+      result:
+        count: 3
+        items:
+          - { id: z1, name: example.com, plan: Free, account: Acme }
+          - { id: z2, name: example.org, status: pending, plan: Pro }
+          - { id: z3, name: example.net }
+
+  - name: zone_get resolves the name and keeps the useful fields
+    action: zone_get
+    params: { zone: example.com }
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones, query: { name: example.com }, headers: { Authorization: "Bearer tok_cf_test_0123456789" } }
+        respond:
+          status: 200
+          body: { result: [ { id: z1, name: example.com, status: active, paused: false, type: full, plan: { name: Free }, name_servers: [a.ns.cloudflare.com], account: { id: acc1, name: Acme }, owner: { email: someone@example.com } } ] }
+    expect:
+      risk: low
+      requests: 1
+      result: { id: z1, name: example.com, plan: Free, account: Acme }
+
+  - name: settings_get lists the settings of the zone
+    action: settings_get
+    params: { zone: example.com }
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones, query: { name: example.com }, headers: { Authorization: "Bearer tok_cf_test_0123456789" } }
+        respond: { status: 200, body: { result: [ { id: z1, name: example.com } ] } }
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones/z1/settings, headers: { Authorization: "Bearer tok_cf_test_0123456789" } }
+        respond:
+          status: 200
+          body:
+            result:
+              - { id: ssl, value: strict, editable: true, modified_on: "2026-10-01T00:00:00Z" }
+              - { id: always_use_https, value: "on", editable: true }
+    expect:
+      calls: ["GET https://api.cloudflare.com/client/v4/zones", "GET https://api.cloudflare.com/client/v4/zones/z1/settings"]
+      result: { count: 2, items: [ { id: ssl, value: strict }, { id: always_use_https, value: "on" } ] }
+
+  - name: dns_list passes the filters and follows the pages
+    action: dns_list
+    params: { zone: example.com, type: A }
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones, query: { name: example.com }, headers: { Authorization: "Bearer tok_cf_test_0123456789" } }
+        respond: { status: 200, body: { result: [ { id: z1, name: example.com } ] } }
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones/z1/dns_records, query: { type: A, page: 1 } }
+        respond:
+          status: 200
+          body:
+            result: [ { id: r1, type: A, name: example.com, content: 1.2.3.4, ttl: 1, proxied: true, zone_id: z1 } ]
+            result_info: { page: 1, total_pages: 2 }
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones/z1/dns_records, query: { type: A, page: 2 } }
+        respond:
+          status: 200
+          body:
+            result: [ { id: r2, type: A, name: www.example.com, content: 1.2.3.5, ttl: 300, proxied: false } ]
+            result_info: { page: 2, total_pages: 2 }
+    expect:
+      requests: 3
+      result:
+        count: 2
+        items: [ { id: r1, content: 1.2.3.4, proxied: true }, { id: r2, name: www.example.com, ttl: 300 } ]
+
+  - name: dns_get shows one record
+    action: dns_get
+    params: { zone: example.com, record_id: 0123456789abcdef0123456789abcdef }
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones, query: { name: example.com } }
+        respond: { status: 200, body: { result: [ { id: z1, name: example.com } ] } }
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones/z1/dns_records/0123456789abcdef0123456789abcdef, headers: { Authorization: "Bearer tok_cf_test_0123456789" } }
+        respond: { status: 200, body: { result: { id: 0123456789abcdef0123456789abcdef, type: CNAME, name: blog.example.com, content: example.com, ttl: 1, proxied: true } } }
+    expect:
+      result: { type: CNAME, name: blog.example.com }
+
+  - name: dns_get refuses a record id that is not 32 hex digits
+    action: dns_get
+    params: { zone: example.com, record_id: "../../zones" }
+    secrets: { api_token: *tok }
+    expect:
+      requests: 0
+      error: record_id
+
+  - name: firewall_rules lists the custom rules
+    action: firewall_rules
+    params: { zone: example.com }
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones, query: { name: example.com } }
+        respond: { status: 200, body: { result: [ { id: z1, name: example.com } ] } }
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones/z1/rulesets/phases/http_request_firewall_custom/entrypoint, headers: { Authorization: "Bearer tok_cf_test_0123456789" } }
+        respond:
+          status: 200
+          body:
+            result:
+              id: rs1
+              rules:
+                - { id: ru1, description: Block bad bot, action: block, expression: "(http.user_agent contains \"BadBot\")", enabled: true, last_updated: "2026-09-01T00:00:00Z", ref: ignored }
+    expect:
+      result: { count: 1, items: [ { id: ru1, description: Block bad bot, action: block, enabled: true } ] }
+
+  - name: firewall_rules says so when the zone has no custom ruleset
+    action: firewall_rules
+    params: { zone: example.com }
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones, query: { name: example.com } }
+        respond: { status: 200, body: { result: [ { id: z1, name: example.com } ] } }
+      - request: { method: GET, url: "https://api.cloudflare.com/client/v4/zones/z1/rulesets/phases/http_request_firewall_custom/entrypoint" }
+        respond: { status: 404, body: { success: false, errors: [ { code: 10003, message: "could not find entrypoint ruleset" } ] } }
+    expect:
+      error: "HTTP 404"
+
+  - name: workers_list finds the account first
+    action: workers_list
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones, headers: { Authorization: "Bearer tok_cf_test_0123456789" } }
+        respond: { status: 200, body: { result: [ { id: z1, account: { id: acc1 } } ] } }
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/accounts/acc1/workers/scripts, headers: { Authorization: "Bearer tok_cf_test_0123456789" } }
+        respond: { status: 200, body: { result: [ { id: edge-api, created_on: "2026-01-01T00:00:00Z", modified_on: "2026-02-01T00:00:00Z", etag: abc, usage_model: standard } ] } }
+    expect:
+      requests: 2
+      result: { count: 1, items: [ { id: edge-api, modified_on: "2026-02-01T00:00:00Z" } ] }
+
+  - name: pages_projects shows the latest deployment status
+    action: pages_projects
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones }
+        respond: { status: 200, body: { result: [ { id: z1, account: { id: acc1 } } ] } }
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/accounts/acc1/pages/projects, headers: { Authorization: "Bearer tok_cf_test_0123456789" } }
+        respond:
+          status: 200
+          body:
+            result:
+              - { name: my-site, subdomain: my-site.pages.dev, domains: [my-site.pages.dev, www.example.com], production_branch: main, created_on: "2026-01-01T00:00:00Z", latest_deployment: { id: dep1, latest_stage: { name: deploy, status: success } } }
+    expect:
+      result: { count: 1, items: [ { name: my-site, latest_deployment_id: dep1, latest_status: success } ] }
+
+  - name: pages_deployments filters by environment
+    action: pages_deployments
+    params: { project: my-site, environment: production }
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones }
+        respond: { status: 200, body: { result: [ { id: z1, account: { id: acc1 } } ] } }
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/accounts/acc1/pages/projects/my-site/deployments, query: { env: production }, headers: { Authorization: "Bearer tok_cf_test_0123456789" } }
+        respond:
+          status: 200
+          body:
+            result:
+              - { id: dep1, short_id: abc123, environment: production, created_on: "2026-11-01T00:00:00Z", url: "https://abc123.my-site.pages.dev", latest_stage: { name: deploy, status: failure }, deployment_trigger: { metadata: { branch: main, commit_hash: deadbeef } } }
+    expect:
+      result: { items: [ { id: dep1, status: failure, branch: main, commit: deadbeef } ] }
+
+  - name: r2_buckets lists the buckets
+    action: r2_buckets
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones }
+        respond: { status: 200, body: { result: [ { id: z1, account: { id: acc1 } } ] } }
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/accounts/acc1/r2/buckets, headers: { Authorization: "Bearer tok_cf_test_0123456789" } }
+        respond: { status: 200, body: { success: true, result: { buckets: [ { name: backups, creation_date: "2026-03-01T00:00:00Z", location: WEUR } ] } } }
+    expect:
+      result: { count: 1, items: [ { name: backups, location: WEUR } ] }
+
+  - name: tunnels asks for tunnels that are not deleted
+    action: tunnels
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones }
+        respond: { status: 200, body: { result: [ { id: z1, account: { id: acc1 } } ] } }
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/accounts/acc1/cfd_tunnel, query: { is_deleted: "false" }, headers: { Authorization: "Bearer tok_cf_test_0123456789" } }
+        respond:
+          status: 200
+          body:
+            result: [ { id: t1, name: home, status: healthy, tun_type: cfd_tunnel, created_at: "2026-04-01T00:00:00Z", connections: [ { id: c1 } ] } ]
+            result_info: { page: 1, total_pages: 1 }
+    expect:
+      result: { count: 1, items: [ { id: t1, name: home, status: healthy } ] }
+
+  - name: analytics sends a GraphQL query with variables and reads the daily groups
+    action: analytics
+    now: "2026-11-13T10:00:00Z"
+    params: { zone: example.com, days: 7 }
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones, query: { name: example.com } }
+        respond: { status: 200, body: { result: [ { id: z1, name: example.com } ] } }
+      - request:
+          method: POST
+          url: https://api.cloudflare.com/client/v4/graphql
+          headers: { Authorization: "Bearer tok_cf_test_0123456789" }
+          body: { variables: { zone: z1, start: "2026-11-06", end: "2026-11-13" } }
+        respond:
+          status: 200
+          body:
+            data:
+              viewer:
+                zones:
+                  - httpRequests1dGroups:
+                      - dimensions: { date: "2026-11-12" }
+                        sum:
+                          requests: 1000
+                          cachedRequests: 600
+                          bytes: 2048000
+                          cachedBytes: 1024000
+                          threats: 7
+                          pageViews: 300
+                          responseStatusMap: [ { edgeResponseStatus: 200, requests: 900 }, { edgeResponseStatus: 404, requests: 100 } ]
+            errors: null
+    expect:
+      risk: low
+      result:
+        count: 1
+        items:
+          - date: "2026-11-12"
+            requests: 1000
+            threats: 7
+            status_codes: [ { edgeResponseStatus: 200, requests: 900 }, { edgeResponseStatus: 404, requests: 100 } ]
+
+  - name: analytics refuses days out of range
+    action: analytics
+    params: { zone: example.com, days: 400 }
+    secrets: { api_token: *tok }
+    expect:
+      requests: 0
+      error: days

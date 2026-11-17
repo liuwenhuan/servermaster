@@ -1,0 +1,12 @@
+name: greet echoes the greeting
+action: greet
+params: { greeting: hello }
+http:
+  - request: { method: GET, url: https://httpbin.org/get, query: { greeting: hello } }
+    respond:
+      status: 200
+      body: { args: { greeting: hello }, url: "https://httpbin.org/get?greeting=hello" }
+expect:
+  risk: low
+  requests: 1
+  result: { greeting: hello }

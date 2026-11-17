@@ -1,0 +1,13 @@
+{
+  "code": "en",
+  "name": "English",
+  "strings": {
+    "拖动调整面板宽度，双击恢复": "Drag to resize the panel, double-click to reset",
+    "拖动调整输入框高度，双击恢复": "Drag to resize the input, double-click to reset",
+    "拖动调整助手宽度，双击恢复": "Drag to resize the assistant, double-click to reset",
+    "粘贴的图片没能保存：": "The pasted picture could not be saved: ",
+    "对这个文件可以做的事": "What you can do with this file",
+    "%s 的操作": "Actions for %s",
+    "操作": "Actions"
+  }
+}

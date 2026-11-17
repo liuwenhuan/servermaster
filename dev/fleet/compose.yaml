@@ -1,0 +1,15 @@
+# ServerMaster dev fleet: four Linux targets on localhost:2201-2204, root login with dev/keys/id_ed25519.
+# Start with dev/fleet/up.sh (creates the key on first run). Base images must exist locally.
+x-target: &target
+  restart: unless-stopped
+  pull_policy: never
+  volumes:
+    - ../keys/id_ed25519.pub:/keys/authorized_keys:ro
+    - ./entrypoint.sh:/entrypoint.sh:ro
+  entrypoint: ["/bin/sh", "/entrypoint.sh"]
+
+services:
+  debian: { <<: *target, image: "debian:12",    hostname: fleet-debian, ports: ["127.0.0.1:2201:22"] }
+  ubuntu: { <<: *target, image: "ubuntu:24.04", hostname: fleet-ubuntu, ports: ["127.0.0.1:2202:22"] }
+  rocky:  { <<: *target, image: "rockylinux:9", hostname: fleet-rocky,  ports: ["127.0.0.1:2203:22"] }
+  alpine: { <<: *target, image: "alpine:3.20",  hostname: fleet-alpine, ports: ["127.0.0.1:2204:22"] }

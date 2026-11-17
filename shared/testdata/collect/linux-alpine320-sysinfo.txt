@@ -1,0 +1,1 @@
+__VPSM__{"v":1,"kind":"sysinfo","os":{"family":"linux","id":"alpine","id_like":"","version":"3.20.10","name":"Alpine Linux v3.20"},"kernel":"6.6.155-amd64-desktop-hwe","arch":"x86_64","hostname":"fleet-alpine","cpu":{"model":"12th Gen Intel(R) Core(TM) i5-12400F","count":12},"mem_total":33487896576,"virt":"docker","pkg":"apk","init":"other","tools":["wget","traceroute"]}

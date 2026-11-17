@@ -1,0 +1,22 @@
+# build outputs
+/app-mygo/build/
+/app-mygo/dist/
+/app-nsh/target/
+/app-nsh/build/
+/app-nsh/dist/
+node_modules/
+# local dev secrets and state
+/dev/keys/
+/dev/fleet/.env
+*.db
+*.db-journal
+.DS_Store
+/app-nsh/app/target/
+/app-nsh/app/.nsh/
+/app-mygo/app-mygo
+# not published: the stopped nsh version and its comparison notes
+/app-nsh/
+/spec/nsh-backlog.md
+/spec/compare/
+/spec/notes/nsh-api.md
+/spec/

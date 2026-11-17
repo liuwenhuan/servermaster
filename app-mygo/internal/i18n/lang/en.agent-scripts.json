@@ -1,0 +1,18 @@
+{
+  "code": "en",
+  "name": "English",
+  "strings": {
+    "主机监控": "Host monitoring",
+    "安装或升级主机监控服务": "Install or upgrade the host monitoring service",
+    "更新主机监控服务配置": "Update the host monitoring configuration",
+    "卸载主机监控服务": "Uninstall the host monitoring service",
+    "在主机上装一个不常驻的小型采集服务：长期记录流量、CPU/内存/磁盘、联网中断和路由变化，应用没运行时也不漏。已安装则升级，数据保留。": "Installs a small collector that does not stay resident: it records traffic, CPU/memory/disk, internet outages and route changes for the long term, even while the app is not running. An existing install is upgraded and its data kept.",
+    "只改主机监控服务的配置（联网目标、路由目标、检查间隔、阈值），不动脚本和数据。下一次定时运行时生效。": "Changes only the configuration of the host monitoring service (internet and route targets, check intervals, thresholds), not the scripts or data. Takes effect at the next scheduled run.",
+    "停用并删除定时器和脚本。可选同时删除主机上记录的历史数据和配置。": "Stops and removes the timers and scripts. Optionally deletes the history recorded on the host and the configuration as well.",
+    "agent.conf 的内容（键=值，空格分隔多个目标）；留空：新安装用默认值，升级保留原配置": "Content of agent.conf (key=value, targets separated by spaces); empty: defaults for a new install, the existing configuration is kept on an upgrade",
+    "agent.conf 的内容（键=值，空格分隔多个目标）；留空表示恢复默认值": "Content of agent.conf (key=value, targets separated by spaces); empty restores the defaults",
+    "同时删除主机上记录的流量、系统、事件数据和配置；不选则保留，以后重装能接上": "Also delete the traffic, system and event data recorded on the host, and the configuration; if off they are kept and a later reinstall continues from them",
+    "配置": "Configuration",
+    "删除历史数据": "Delete history"
+  }
+}

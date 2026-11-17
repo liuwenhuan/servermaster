@@ -1,0 +1,1 @@
+__VPSM__{"v":1,"kind":"sysinfo","os":{"family":"linux","id":"rocky","id_like":"rhel centos fedora","version":"9.8","name":"Rocky Linux 9.8 (Blue Onyx)"},"kernel":"6.6.155-amd64-desktop-hwe","arch":"x86_64","hostname":"fleet-rocky","cpu":{"model":"12th Gen Intel(R) Core(TM) i5-12400F","count":12},"mem_total":33487896576,"virt":"docker","pkg":"dnf","init":"other","tools":["curl"]}

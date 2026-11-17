@@ -1,0 +1,26 @@
+{
+  "code": "en",
+  "name": "English",
+  "strings": {
+    "忽略": "Ignore",
+    "已处理": "Done",
+    "以后这类问题再出现也不提示，可在下方“已忽略”里恢复": "Never show this kind of problem again, even if it comes back; restore it under Ignored below",
+    "我已经处理了；问题恢复后再次出现时会重新提示": "I dealt with it; if the problem goes away and comes back it will be shown again",
+    "都处理好了": "All taken care of",
+    "已忽略": "Ignored",
+    "已忽略 %d 项": "%d ignored",
+    "恢复提示": "Restore",
+    "重新显示这类提示": "Show this kind of notice again",
+    "还有 %d 天到期": "%d days left",
+    " 即将到期": " expires soon",
+    "查看需要处理的事项": "Look at what needs attention",
+    "%d 件事需要处理，已忽略 %d 项": "%d things need attention, %d ignored",
+    "忽略提示「%s」，之后再出现也不再提醒": "Ignore the notice \"%s\" (it will not be shown again when it comes back)",
+    "把提示「%s」标记为已处理": "Mark the notice \"%s\" as handled",
+    "已标记为已处理": "Marked as handled",
+    "已忽略这条提示": "Notice ignored",
+    "恢复提示「%s」": "Show the notice \"%s\" again",
+    "已恢复提示": "Notice restored",
+    "已忽略的提示": "Ignored prompts"
+  }
+}

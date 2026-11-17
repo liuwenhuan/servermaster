@@ -1,0 +1,38 @@
+# ASN -> label for route hops (F6). 未逐个验证: assembled from public registry knowledge, extend freely.
+# asn      number without the "AS" prefix
+# tag      short label shown on a hop (e.g. "CN2")
+# carrier  who runs it (电信 | 联通 | 移动 | 国际 | 港澳)
+# role     premium  = paid/premium backbone (CN2, 9929, 10099, CMIN2, CMI, CTGNet)
+#          standard = ordinary national backbone (163, 169)
+#          access   = a carrier's provincial/city access network at the end of the path (ignored by the verdict)
+#          transit  = international transit
+# Private addresses (RFC1918, 100.64.0.0/10, loopback, link-local) are not listed here: the core labels them "内网".
+version: 1
+asns:
+  - {asn: 4809, tag: CN2, carrier: 电信, role: premium}
+  - {asn: 23764, tag: CTGNet, carrier: 电信, role: premium}
+  - {asn: 4134, tag: "163", carrier: 电信, role: standard}
+  - {asn: 4812, tag: 电信上海, carrier: 电信, role: access}
+  - {asn: 4813, tag: 电信广东, carrier: 电信, role: access}
+  - {asn: 9929, tag: "9929", carrier: 联通, role: premium}
+  - {asn: 10099, tag: "10099", carrier: 联通, role: premium}
+  - {asn: 4837, tag: "169", carrier: 联通, role: standard}
+  - {asn: 4808, tag: 联通北京, carrier: 联通, role: access}
+  - {asn: 17621, tag: 联通上海, carrier: 联通, role: access}
+  - {asn: 58807, tag: CMIN2, carrier: 移动, role: premium}
+  - {asn: 58453, tag: CMI, carrier: 移动, role: premium}
+  - {asn: 9808, tag: 移动广东, carrier: 移动, role: access}
+  - {asn: 24400, tag: 移动上海, carrier: 移动, role: access}
+  - {asn: 3491, tag: PCCW, carrier: 港澳, role: transit}
+  - {asn: 4760, tag: HKT, carrier: 港澳, role: transit}
+  - {asn: 9269, tag: HKBN, carrier: 港澳, role: transit}
+  - {asn: 9304, tag: HGC, carrier: 港澳, role: transit}
+  - {asn: 174, tag: Cogent, carrier: 国际, role: transit}
+  - {asn: 1299, tag: Arelion, carrier: 国际, role: transit}
+  - {asn: 2914, tag: NTT, carrier: 国际, role: transit}
+  - {asn: 3257, tag: GTT, carrier: 国际, role: transit}
+  - {asn: 3356, tag: Lumen, carrier: 国际, role: transit}
+  - {asn: 6453, tag: TATA, carrier: 国际, role: transit}
+  - {asn: 6461, tag: Zayo, carrier: 国际, role: transit}
+  - {asn: 6762, tag: Sparkle, carrier: 国际, role: transit}
+  - {asn: 6939, tag: HE, carrier: 国际, role: transit}

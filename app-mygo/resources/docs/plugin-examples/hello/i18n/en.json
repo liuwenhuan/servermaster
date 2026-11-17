@@ -1,0 +1,4 @@
+{
+  "最小的声明式插件示例：向 httpbin.org 发一个问候并返回回显。": "The smallest declarative plugin example: send a greeting to httpbin.org and get the echo back.",
+  "向 httpbin.org 问好：{{params.greeting}}": "Greet httpbin.org: {{params.greeting}}"
+}

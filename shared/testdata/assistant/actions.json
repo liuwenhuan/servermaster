@@ -1,0 +1,1146 @@
+{
+ "comment": "One natural-language scenario per action. `prompt` is what a user might say; `args` is the call the assistant should make. TestActionScenarios checks every action has one (no TODO prompts), runs the ones with run:true against a test environment in order, and validates the arguments of the rest. After adding an action, run `go test ./internal/actions -run TestActionScenarios -update` to get a skeleton entry, then fill in prompt and args.",
+ "scenarios": [
+  {
+   "action": "server.list",
+   "prompt": "列出我所有的服务器",
+   "args": {},
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "server.get",
+   "prompt": "看一下 web-1 的详细信息",
+   "args": {
+    "alias": "web-1"
+   },
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "server.add",
+   "prompt": "新增一台服务器 new-1，IP 198.51.100.7，放进生产组，SSH 密码我稍后输入",
+   "args": {
+    "alias": "new-1",
+    "group": "生产",
+    "host": "198.51.100.7",
+    "password": "pw-test-123"
+   },
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "server.update",
+   "prompt": "给 new-1 加个备注：测试机",
+   "args": {
+    "alias": "new-1",
+    "note": "测试机"
+   },
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "server.move",
+   "prompt": "把 new-1 在组里排到第一位",
+   "args": {
+    "alias": "new-1",
+    "position": 1
+   },
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "server.probe",
+   "prompt": "测试一下 new-1 能不能连上",
+   "args": {
+    "alias": "new-1"
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "group.list",
+   "prompt": "现在有哪些分组",
+   "args": {},
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "group.list",
+   "prompt": "我的主机按国家分别有几台、几台在线",
+   "args": {
+    "by": "country"
+   },
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "settings.set",
+   "prompt": "首页按服务商分组显示",
+   "args": {
+    "key": "ui.group_by",
+    "value": "provider"
+   },
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "group.add",
+   "prompt": "新建一个分组叫 测试组",
+   "args": {
+    "name": "测试组"
+   },
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "group.rename",
+   "prompt": "把 测试组 改名为 测试组2",
+   "args": {
+    "name": "测试组",
+    "new_name": "测试组2"
+   },
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "group.move",
+   "prompt": "把 测试组2 排到最前面",
+   "args": {
+    "name": "测试组2",
+    "position": 1
+   },
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "group.delete",
+   "prompt": "删除空分组 测试组2",
+   "args": {
+    "name": "测试组2"
+   },
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "billing.set",
+   "prompt": "web-1 每月 5 美元，下次到期 2027-01-15",
+   "args": {
+    "currency": "USD",
+    "cycle_months": 1,
+    "next_due": "2027-01-15",
+    "price": 5,
+    "server": "web-1"
+   },
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "billing.get",
+   "prompt": "web-1 的费用是多少",
+   "args": {
+    "server": "web-1"
+   },
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "billing.report",
+   "prompt": "这个月一共花了多少钱",
+   "args": {},
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "billing.config_get",
+   "prompt": "现在的基准币种和汇率是什么",
+   "args": {},
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "billing.config_set",
+   "prompt": "默认提前 7 天和 3 天提醒到期",
+   "args": {
+    "remind_days": "7,3"
+   },
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "billing.delete",
+   "prompt": "删掉 web-1 的费用记录",
+   "args": {
+    "server": "web-1"
+   },
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "traffic.status",
+   "prompt": "各台机器本月流量用了多少",
+   "args": {},
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "traffic.calibrate",
+   "prompt": "web-1 本月流量实际已经用了 10GB，校准一下",
+   "args": {
+    "server": "web-1",
+    "used_gb": 10
+   },
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "traffic.refresh",
+   "prompt": "刷新 web-1 的流量",
+   "args": {
+    "server": "web-1"
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "traffic.tiers_get",
+   "prompt": "流量告警的档位是多少",
+   "args": {},
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "traffic.tiers_set",
+   "prompt": "流量告警改成 50%、80%、100%",
+   "args": {
+    "tiers": [
+     "50",
+     "80",
+     "100"
+    ]
+   },
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "attention.list",
+   "prompt": "现在有哪些事情需要我处理",
+   "args": {},
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "attention.dismiss",
+   "prompt": "web-1 离线我已经处理过了，别再提示这条",
+   "args": {
+    "key": "off-web-1",
+    "mode": "handled"
+   },
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "attention.restore",
+   "prompt": "把 web-1 离线的提示恢复回来",
+   "args": {
+    "key": "off-web-1"
+   },
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "settings.list",
+   "prompt": "有哪些设置可以改",
+   "args": {},
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "settings.get",
+   "prompt": "现在的主题设置是什么",
+   "args": {
+    "key": "ui.theme"
+   },
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "settings.set",
+   "prompt": "把主题改成深色",
+   "args": {
+    "key": "ui.theme",
+    "value": "dark"
+   },
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "settings.set",
+   "prompt": "界面字体调大一点，用特大号",
+   "args": {
+    "key": "ui.text_scale",
+    "value": "1.3"
+   },
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "template.list",
+   "prompt": "有哪些自定义命令",
+   "args": {},
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "template.schema",
+   "prompt": "自定义命令怎么写",
+   "args": {},
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "template.get",
+   "prompt": "看看安装 Docker 那条命令",
+   "args": {
+    "id": "docker"
+   },
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "template.validate",
+   "prompt": "帮我检查这个自定义命令写得对不对",
+   "args": {
+    "manifest": "@file:docs/examples/disk-usage.yaml"
+   },
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "template.dry_run",
+   "prompt": "试运行一下 docker 命令，不要真的执行",
+   "args": {
+    "server": "web-1",
+    "template": "docker"
+   },
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "template.save",
+   "prompt": "把这个磁盘用量命令保存下来",
+   "args": {
+    "manifest": "@file:docs/examples/disk-usage.yaml"
+   },
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "template.delete",
+   "prompt": "删掉我刚保存的磁盘用量命令",
+   "args": {
+    "id": "disk-usage"
+   },
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "template.restore",
+   "prompt": "把被删掉的内置命令都恢复",
+   "args": {},
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "ops.status",
+   "prompt": "web-1 现在负载怎么样",
+   "args": {
+    "servers": [
+     "web-1"
+    ]
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "ops.run_command",
+   "prompt": "在 web-1 上看一下磁盘占用",
+   "args": {
+    "command": "df -h",
+    "reason": "查看磁盘占用",
+    "servers": [
+     "web-1"
+    ]
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "ops.run_template",
+   "prompt": "在 web-1 上运行 docker 安装命令",
+   "args": {
+    "reason": "安装 Docker",
+    "servers": [
+     "web-1"
+    ],
+    "template": "docker"
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "ops.test",
+   "prompt": "测一下 web-1 的延迟",
+   "args": {
+    "kind": "latency",
+    "servers": [
+     "web-1"
+    ]
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "ops.test_history",
+   "prompt": "web-1 最近的测试结果",
+   "args": {
+    "server": "web-1"
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "ops.job_history",
+   "prompt": "web-1 之前执行过哪些指令？",
+   "args": {
+    "limit": 10,
+    "server": "web-1"
+   },
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "ops.job_detail",
+   "prompt": "把 web-1 上次执行 apt upgrade 的输出给我看看",
+   "args": {
+    "job": "job-1763350000000000000",
+    "server": "web-1"
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "nettest.media",
+   "prompt": "web-1 能解锁 Netflix 和 ChatGPT 吗？帮我测一下",
+   "args": {
+    "ids": [
+     "netflix",
+     "chatgpt"
+    ],
+    "server": "web-1"
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "nettest.reputation",
+   "prompt": "测一下 web-1 的 IP 纯净度和信誉",
+   "args": {
+    "servers": [
+     "web-1"
+    ]
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "nettest.reputation",
+   "prompt": "帮我查一下 IP 8.8.8.8 干不干净",
+   "args": {
+    "ip": "8.8.8.8"
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "nettest.reputation_sources",
+   "prompt": "IP 信誉检测用了哪些来源，哪些还缺 key",
+   "args": {},
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "nettest.reputation_source_enable",
+   "prompt": "把 ip-api 这个信誉来源关掉",
+   "args": {
+    "enabled": false,
+    "source": "ip-api"
+   },
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "server.delete",
+   "prompt": "删除服务器 new-1",
+   "args": {
+    "alias": "new-1",
+    "confirm_alias": "new-1"
+   },
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "model.list",
+   "prompt": "我配置了哪些模型",
+   "args": {},
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "model.add",
+   "prompt": "添加一个模型服务商 DeepSeek，地址 https://api.deepseek.com/v1，模型 deepseek-chat，API Key 我稍后输入",
+   "args": {
+    "api_key": "sk-test-123",
+    "base_url": "https://api.deepseek.com/v1",
+    "model": "deepseek-chat",
+    "name": "DeepSeek"
+   },
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "model.update",
+   "prompt": "把 DeepSeek 的模型改成 deepseek-reasoner",
+   "args": {
+    "model": "deepseek-reasoner",
+    "provider": "DeepSeek"
+   },
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "model.set_default",
+   "prompt": "把 DeepSeek 设为默认模型",
+   "args": {
+    "provider": "DeepSeek"
+   },
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "model.probe",
+   "prompt": "测试一下 DeepSeek 能不能连通",
+   "args": {
+    "provider": "DeepSeek"
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "model.list_remote",
+   "prompt": "默认的模型服务商都有哪些模型可以选？刷新一下列表",
+   "args": {
+    "refresh": true
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "assistant.history",
+   "prompt": "我之前问过哪些关于 nginx 的问题",
+   "args": {
+    "limit": 20,
+    "query": "nginx",
+    "scope": "all"
+   },
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "assistant.history_get",
+   "prompt": "把那次问 nginx 的问题和当时的回答找出来",
+   "args": {
+    "chat": "0123456789abcdef",
+    "index": 0
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "assistant.history_hide",
+   "prompt": "把那条问 nginx 的历史消息从历史里去掉",
+   "args": {
+    "chat": "0123456789abcdef",
+    "index": 0
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "model.delete",
+   "prompt": "删除模型服务商 DeepSeek",
+   "args": {
+    "provider": "DeepSeek"
+   },
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "server.list_ssh_config",
+   "prompt": "看看我的 ~/.ssh/config 里有哪些主机",
+   "args": {},
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "server.import_ssh_config",
+   "prompt": "把 ~/.ssh/config 里的 web 和 db 导入，放进“导入”组",
+   "args": {
+    "group": "导入",
+    "hosts": [
+     "web",
+     "db"
+    ]
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "data.inspect",
+   "prompt": "看一下 /tmp/backup.vpsm 里有什么",
+   "args": {
+    "path": "/tmp/backup.vpsm"
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "data.export",
+   "prompt": "把所有配置导出到 /tmp/backup.vpsm，导出密码我稍后输入",
+   "args": {
+    "password": "pw-test-12345",
+    "path": "/tmp/backup.vpsm"
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "data.import",
+   "prompt": "从 /tmp/backup.vpsm 导入配置，密码我稍后输入",
+   "args": {
+    "password": "pw-test-12345",
+    "path": "/tmp/backup.vpsm"
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "agent.status",
+   "prompt": "web-1 上的主机监控服务装了吗？有没有待下发的配置？",
+   "args": {
+    "servers": [
+     "web-1"
+    ]
+   },
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "agent.events",
+   "prompt": "web-1 上周为什么断网？列出这一周的告警以上的事件",
+   "args": {
+    "days": 7,
+    "kinds": [
+     "net_down",
+     "net_up"
+    ],
+    "min_level": "warn",
+    "server": "web-1"
+   },
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "agent.history_charts",
+   "prompt": "web-1 最近一个月网络稳不稳？CPU、内存、硬盘和流量怎么样？",
+   "args": {
+    "days": 30,
+    "server": "web-1"
+   },
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "agent.install",
+   "prompt": "给 web-1 和 db-1 装上主机监控服务",
+   "args": {
+    "servers": [
+     "web-1",
+     "db-1"
+    ]
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "agent.configure",
+   "prompt": "把主机监控服务的 CPU 告警阈值改成 90%，持续 10 分钟才记录，先只保存不要下发",
+   "args": {
+    "push": false,
+    "th_cpu": 90,
+    "th_minutes": 10
+   },
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "agent.uninstall",
+   "prompt": "把 db-1 上的主机监控服务卸载掉，历史数据也删掉",
+   "args": {
+    "delete_data": true,
+    "servers": [
+     "db-1"
+    ]
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "file.list",
+   "prompt": "我给你的文件有哪些？",
+   "args": {},
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "file.create",
+   "prompt": "帮我写一份监听 8080 的 nginx.conf",
+   "args": {
+    "content": "events {}\nhttp {\n  server {\n    listen 8080;\n    location / { return 200 'ok'; }\n  }\n}\n",
+    "name": "nginx.conf"
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "file.download",
+   "prompt": "把 web-1 上的 /var/log/nginx/error.log 取回到我电脑上",
+   "args": {
+    "remote_path": "/var/log/nginx/error.log",
+    "save_to": "@save",
+    "servers": [
+     "web-1"
+    ]
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "file.inspect",
+   "prompt": "看一下我拖进来的 error.log 里有什么（只要结构）",
+   "args": {
+    "file": "f1"
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "file.peek",
+   "prompt": "看看 error.log 里带 timeout 的几行",
+   "args": {
+    "context": 1,
+    "file": "f1",
+    "grep": [
+     "timeout"
+    ]
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "file.view",
+   "prompt": "看一下我拖进来的这张报错截图",
+   "args": {
+    "file": "f1"
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "file.diff",
+   "prompt": "我这份 my.conf 和 web-1 上的 /etc/my.conf 差在哪",
+   "args": {
+    "file": "f2",
+    "remote_path": "/etc/my.conf",
+    "server": "web-1"
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "file.upload",
+   "prompt": "把这个证书传到 web-1 的 /etc/ssl/certs/site.pem",
+   "args": {
+    "file": "f3",
+    "mode": "0644",
+    "overwrite": false,
+    "remote_path": "/etc/ssl/certs/site.pem",
+    "servers": [
+     "web-1"
+    ]
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "file.run",
+   "prompt": "在 web-1 和 db-1 上运行我给你的 fix.sh",
+   "args": {
+    "file": "f4",
+    "servers": [
+     "web-1",
+     "db-1"
+    ]
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "file.pipe",
+   "prompt": "把 dump.sql 导入 db-1 的 mydb 库",
+   "args": {
+    "command": "mysql mydb",
+    "file": "f5",
+    "servers": [
+     "db-1"
+    ]
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "file.deploy_config",
+   "prompt": "把这份 nginx.conf 安全地部署到 web-1，校验通过再重载",
+   "args": {
+    "config_type": "nginx",
+    "file": "f6",
+    "remote_path": "/etc/nginx/nginx.conf",
+    "root": true,
+    "servers": [
+     "web-1"
+    ]
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "file.run",
+   "prompt": "在 Windows 服务器 win-1 上运行我拖进来的 cleanup.ps1，参数是 -Days 30",
+   "args": {
+    "args": [
+     "-Days",
+     "30"
+    ],
+    "file": "f7",
+    "servers": [
+     "win-1"
+    ]
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "file.deploy_config",
+   "prompt": "把这份 sshd_config 部署到 Windows 服务器 win-1，先校验，不要重启 sshd",
+   "args": {
+    "config_type": "sshd",
+    "file": "f8",
+    "remote_path": "C:\\ProgramData\\ssh\\sshd_config",
+    "servers": [
+     "win-1"
+    ]
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "server.import_list",
+   "prompt": "我拖进来一份主机清单 CSV（附件 f1），先看看有哪些列，再导入到“新采购”分组",
+   "args": {
+    "dry_run": true,
+    "file": "f1",
+    "group": "新采购"
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "billing.import",
+   "prompt": "这是服务商的账单 CSV（附件 f2），把里面的费用写到对应的服务器上",
+   "args": {
+    "dry_run": true,
+    "file": "f2"
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "template.create",
+   "prompt": "我写好了一个自定义命令的 YAML（附件 f3），帮我加进去",
+   "args": {
+    "manifest_file": "f3"
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "plugin.list",
+   "prompt": "我装了哪些插件？哪些已经启用了？",
+   "args": {},
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "plugin.describe",
+   "prompt": "Cloudflare 插件能做什么？我有几个账号？",
+   "args": {
+    "id": "cloudflare"
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "plugin.schema",
+   "prompt": "我想写一个新的插件，先看看规范",
+   "args": {},
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "plugin.validate",
+   "prompt": "帮我检查一下这个插件写得对不对",
+   "args": {
+    "files": {
+     "plugin.yaml": "api: 1\nid: example\nname: Example\nversion: 1.0.0\ndescription: 示例\npermissions:\n  network: [api.example.com]\nactions:\n  - name: ping\n    summary: Ping the service.\n    describe: 测试连通性\n    risk: low\n    steps:\n      - id: p\n        request: { url: \"https://api.example.com/ping\" }\n"
+    }
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "plugin.submit",
+   "prompt": "插件写好了，交给我确认导入",
+   "args": {
+    "files": {
+     "plugin.yaml": "api: 1\nid: example\nname: Example\nversion: 1.0.0\ndescription: 示例\npermissions:\n  network: [api.example.com]\nactions:\n  - name: ping\n    summary: Ping the service.\n    describe: 测试连通性\n    risk: low\n    steps:\n      - id: p\n        request: { url: \"https://api.example.com/ping\" }\n"
+    }
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "proxy.list",
+   "prompt": "现在用的是什么代理？我配置了哪些代理",
+   "args": {},
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "proxy.get",
+   "prompt": "看一下代理“香港”的详细信息",
+   "args": {
+    "proxy": "香港"
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "proxy.test",
+   "prompt": "测试一下代理“香港”能不能连到 web-1",
+   "args": {
+    "proxy": "香港",
+    "target": "web-1"
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "data.import",
+   "prompt": "把备份文件里 Cloudflare 的配置恢复回来，这台电脑上已有的令牌用备份里的替换掉（文件 f4，密码我稍后输入）",
+   "args": {
+    "overwrite_plugin_secrets": true,
+    "path": "f4",
+    "plugins": [
+     "cloudflare"
+    ]
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "server.credential_status",
+   "prompt": "哪些服务器缺少密码或私钥，所以连不上？",
+   "args": {},
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "terminal.list",
+   "prompt": "我现在开着哪些终端",
+   "args": {},
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "terminal.run",
+   "prompt": "在我开着的 web-1 终端里看一下磁盘用量，df -h 就行，等它跑完告诉我结果",
+   "args": {
+    "command": "df -h",
+    "server": "web-1",
+    "timeout": 60
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "terminal.wait",
+   "prompt": "刚才那条命令还在跑，再等它五分钟",
+   "args": {
+    "timeout": 300
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "terminal.interrupt",
+   "prompt": "那条命令卡住了，在终端里按 Ctrl+C 停掉它",
+   "args": {},
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "terminal.read",
+   "prompt": "看一下终端屏幕上现在显示什么",
+   "args": {
+    "lines": 40
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "fs.list",
+   "prompt": "看看 web-1 的 /var/www 里有哪些文件",
+   "args": {
+    "path": "/var/www",
+    "server": "web-1"
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "fs.mkdir",
+   "prompt": "在 web-1 上建一个 /srv/backup 文件夹",
+   "args": {
+    "path": "/srv/backup",
+    "server": "web-1"
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "fs.rename",
+   "prompt": "把 web-1 上的 /srv/app/config.yml 改名叫 config.old.yml",
+   "args": {
+    "new_name": "config.old.yml",
+    "path": "/srv/app/config.yml",
+    "server": "web-1"
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "fs.delete",
+   "prompt": "删掉 web-1 上 /tmp/build-cache 这个目录",
+   "args": {
+    "paths": [
+     "/tmp/build-cache"
+    ],
+    "server": "web-1"
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "fs.upload",
+   "prompt": "把我给你的 site.tar.gz 传到 web-1 的 /srv/releases 下面",
+   "args": {
+    "local": "f1",
+    "remote_dir": "/srv/releases",
+    "server": "web-1"
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "fs.download",
+   "prompt": "把 web-1 上的 /var/log/nginx 整个目录下载到我电脑上",
+   "args": {
+    "remote_path": "/var/log/nginx",
+    "save_to": "@save",
+    "server": "web-1"
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "fs.copy",
+   "prompt": "把 web-1 上的 /srv/app/uploads 复制到 db-1 的 /backup 里",
+   "args": {
+    "path": "/srv/app/uploads",
+    "server": "web-1",
+    "to_dir": "/backup",
+    "to_server": "db-1"
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "fs.direct_check",
+   "prompt": "web-1 能不能直接把文件发给 db-1，不经过我这台电脑？",
+   "args": {
+    "server": "web-1",
+    "to_server": "db-1"
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "fs.copy",
+   "prompt": "我同意临时转发 agent，把 web-1 上的 /srv/app/uploads 用服务器直连复制到 db-1 的 /backup",
+   "args": {
+    "allow_agent_forward": true,
+    "mode": "direct",
+    "path": "/srv/app/uploads",
+    "server": "web-1",
+    "to_dir": "/backup",
+    "to_server": "db-1"
+   },
+   "run": false,
+   "expect": "ok"
+  },
+  {
+   "action": "billing.rates",
+   "prompt": "美元和欧元现在按多少汇率折算？是自动获取的还是我手填的？",
+   "args": {},
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "billing.rates_refresh",
+   "prompt": "汇率好像不对，帮我立即更新一下汇率",
+   "args": {},
+   "run": false,
+   "expect": "ok"
+  }
+ ]
+}

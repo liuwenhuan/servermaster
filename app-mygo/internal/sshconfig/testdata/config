@@ -1,0 +1,25 @@
+# fixture
+Host fra-db-01 fra-db-02
+    HostName 203.0.113.41
+    Port 2222
+    User root
+
+Host bastion
+    HostName=198.51.100.7
+    IdentityFile ~/.ssh/bastion_ed25519
+
+Host app-*.internal
+    ProxyJump bastion
+
+Host inner
+    HostName 10.0.0.5
+    ProxyJump root@bastion:2200
+
+Match host foo
+    User nobody
+
+Include extra.conf
+
+Host *
+    User deploy
+    IdentityFile ~/.ssh/id_default

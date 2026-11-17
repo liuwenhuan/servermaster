@@ -1,0 +1,828 @@
+package gui
+
+import (
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/chart"
+
+	"github.com/vpsmaster/app-mygo/internal/assistant"
+	"github.com/vpsmaster/app-mygo/internal/monitor"
+	"github.com/vpsmaster/app-mygo/internal/store"
+	"github.com/vpsmaster/app-mygo/internal/traffic"
+)
+
+func (a *App) overview(c *ui.Context, tk *Tokens, w float32) {
+	a.rectsPrev, a.rects = a.rects, map[string]ui.Rect{} // where the cards were last frame, for the drop
+	a.headPrev, a.heads = a.heads, map[string]ui.Rect{}
+	vis := a.visible()
+	groups := a.sortedGroups(vis)
+	ui.Column(c).Shrink(0).Children(func() {
+		a.attentionBar(c, tk)
+		a.toolRow(c, tk, a.mainWidth(w))
+	})
+	sc := ui.Scroll(c).Grow(1).Basis(0)
+	a.attn.listHover = sc.Hovered() // the 需要处理 banner holds back while the user points here
+	sc.Children(func() {
+		col := ui.Column(c).Padding(4, 14, 18, 14).Gap(8)
+		col.Children(func() {
+			if len(a.servers) == 0 {
+				a.emptyState(c, tk)
+				return
+			}
+			if a.listView {
+				for _, g := range groups {
+					if a.sectioned() {
+						a.groupHeader(c.Key("gh-"+g), tk, g, vis[g])
+					}
+					a.table(c.Key("tbl-"+g), tk, g, vis[g], w)
+				}
+			} else {
+				a.cardFlow(c, tk, groups, vis, w)
+			}
+			if len(groups) == 0 {
+				ui.Text(c, tr("没有需要关注的服务器")).TextColor(tk.Faint).Padding(40, 0).TextAlign(ui.Center)
+			}
+		})
+	})
+	switch {
+	case a.barBatch() != nil:
+		a.runBar(c, tk, a.barBatch())
+	case len(a.sel) > 0 && (!a.panelOpen() || w >= layout.DockBreakpoint):
+		// With a panel beside the list (detail, assistant, forms …) the list stays usable: so does its batch bar. Only a
+		// panel that covers the whole window hides it.
+		a.selectionBar(c, tk)
+	}
+}
+
+func (a *App) emptyState(c *ui.Context, tk *Tokens) {
+	ui.Column(c).AlignItems(ui.Center).Gap(10).Padding(80, 20).Children(func() {
+		ui.Icon(c, iRdp).FontSize(40).TextColor(tk.Faint)
+		ui.Text(c, tr("还没有服务器")).FontSize(17).FontWeight(600)
+		ui.Text(c, tr("添加第一台服务器后，这里会显示它的状态、流量和到期时间。")).TextColor(tk.Muted)
+		if ui.PrimaryButton(c, tr("添加服务器")).Clicked() {
+			a.openForm("")
+		}
+	})
+}
+
+// groupPicker is the dropdown that chooses which group the home page shows: all, each group with its server
+// count, and at the end "new group", which asks for a name.
+func (a *App) groupPicker(c *ui.Context, tk *Tokens, compact bool) {
+	cur := tr("全部")
+	on, n := a.groupStat("", true)
+	if k, ok := a.catCurrent(); ok {
+		cur = a.catShort(k)
+		on, n = a.groupStat(k, false)
+	}
+	tip := fmt.Sprintf(tr("按%s筛选"), a.curGroupBy().Label())
+	// The picker gives way when the row is tight (long group names are cut short), so the buttons after it always fit.
+	b := ui.ButtonBase(c.Key("group-pick")).Height(30).Padding(0, 8, 0, 10).Radius(8).Row().AlignItems(ui.Center).Gap(6).
+		Background(tk.Panel).Border(1, tk.Line).Cursor(ui.CursorPointer).Shrink(1).MinWidth(0).MaxWidth(240).
+		Tooltip(tip).Label(tr("按分组筛选"))
+	if b.Hovered() {
+		b.Background(tk.Sunken)
+	}
+	b.Children(func() {
+		if !compact { // in a narrow window the name gets the room
+			ui.Icon(c, iFolder).FontSize(14).TextColor(tk.Muted).Shrink(0)
+		}
+		ui.Text(c, cur).FontWeight(600).SingleLine().Shrink(1).MinWidth(0)
+		ui.Textf(c, "%d/%d", on, n).FontSize(11.5).TextColor(tk.Muted).FontFeatures("tnum").Shrink(0).SingleLine()
+		ui.Icon(c, iDown).FontSize(13).TextColor(tk.Faint).Shrink(0)
+	})
+	b.PopoverMenuButton(func(m *ui.Menu) {
+		k, picked := a.catCurrent()
+		on, n := a.groupStat("", true)
+		if m.Item(fmt.Sprintf("%s  %d/%d", tr("全部"), on, n)).Checked(!picked).Chosen() {
+			a.pickCat("", false)
+		}
+		for _, g := range a.catList() {
+			if !a.sectioned() { // 不分组: there is only 全部
+				break
+			}
+			on, n := a.groupStat(g, false)
+			if m.Item(fmt.Sprintf("%s  %d/%d", a.catLabel(g), on, n)).Checked(picked && k == g).Chosen() {
+				a.pickCat(g, true)
+			}
+		}
+		if a.byGroup() { // countries and providers come from the hosts: there is nothing to create
+			m.Separator()
+			if m.Item(tr("新建分组")).Icon(menuIcon(iPlus)).Chosen() {
+				a.newGrp = &newGroupDialog{}
+			}
+		}
+	}, a.menuLook(tk))
+}
+
+// groupStat is how many hosts of a section (or of all, when all) are online, and how many there are.
+func (a *App) groupStat(g string, all bool) (online, total int) {
+	for _, s := range a.servers {
+		if !all && a.catOf(s) != g {
+			continue
+		}
+		total++
+		if st := a.snap(s.ID).Status; st == monitor.OK || st == monitor.Warn {
+			online++
+		}
+	}
+	return
+}
+
+// mainWidth is the width the overview itself gets: the window less the docked panel and the docked terminals.
+func (a *App) mainWidth(w float32) float32 {
+	out := w
+	if a.panelOpen() && w >= layout.DockBreakpoint {
+		out -= a.sheetWidth()
+	}
+	if t := a.terms; t != nil && t.docked && (len(t.tabs) > 0 || t.waiting) {
+		out -= t.dockWidth(w) + 7
+	}
+	return out
+}
+
+func (a *App) toolRow(c *ui.Context, tk *Tokens, mw float32) {
+	warn := 0
+	for _, s := range a.servers {
+		if a.snap(s.ID).Status == monitor.Warn {
+			warn++
+		}
+	}
+	// One line at any width: the group picker (with the online count of each group) shrinks, the buttons do not.
+	ui.Row(c).Padding(10, 14, 6, 14).Gap(10).AlignItems(ui.Center).Children(func() {
+		compact := mw < groupByCompactWidth
+		a.groupByPicker(c, tk, compact)
+		a.groupPicker(c, tk, compact)
+		ui.Spacer(c)
+		tip := tr("只看需关注")
+		if warn > 0 {
+			tip = fmt.Sprintf(tr("有 %d 台主机需关注"), warn)
+		}
+		// the tips of this row show below the buttons: above, they covered the window buttons of the title bar
+		if a.iconButtonCore(c, tk, iInfo, "", tip, a.attnOnly, 0, warn > 0, true).Clicked() {
+			a.attnOnly = !a.attnOnly
+		}
+		seg := ui.Row(c).Padding(2).Radius(8).Background(tk.Sunken).Gap(2).Shrink(0)
+		seg.Children(func() {
+			for i, ic := range []*ui.SVG{iCards, iList} {
+				on := a.listView == (i == 1)
+				b := ui.ButtonBase(c.Key(i)).Size(28, 24).Radius(6).Center().Cursor(ui.CursorPointer).Label([]string{tr("卡片"), tr("列表")}[i])
+				if on {
+					b.Background(tk.Panel).Shadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.08))
+				}
+				b.Children(func() {
+					col := tk.Faint
+					if on {
+						col = tk.Fg
+					}
+					ui.Icon(c, ic).FontSize(15).TextColor(col)
+				})
+				if b.Clicked() {
+					a.listView = i == 1
+				}
+			}
+		})
+		add := ui.ButtonBase(c).Height(28).Padding(0, 10).Radius(7).Row().AlignItems(ui.Center).Gap(5).
+			Background(tk.Accent).TextColor(tk.AccentFg).Cursor(ui.CursorPointer).Shrink(0)
+		add.Children(func() {
+			ui.Icon(c, iPlus).FontSize(14)
+			ui.Text(c, tr("添加")).FontWeight(600).SingleLine()
+		})
+		a.tipBelow(c, tk, add, tr("添加服务器 (Ctrl N)"))
+		if add.Clicked() {
+			a.openForm("")
+		}
+	})
+}
+
+func (a *App) groupHeader(c *ui.Context, tk *Tokens, g string, rows []store.Server) {
+	all := true
+	for _, s := range rows {
+		if !a.sel[s.ID] {
+			all = false
+		}
+	}
+	head := ui.Row(c).Padding(10, 2, 2, 2).Gap(8)
+	a.heads[g] = head.Bounds()
+	if _, tg, _ := a.dropTarget(); tg == g && a.dnd != nil && a.dnd.whole {
+		head.BorderWidth(0, 0, 2, 0).BorderColor(tk.Accent)
+	}
+	head.Children(func() {
+		// The name is the handle that moves the whole section among the others (grip, grab cursor).
+		grip := ui.ButtonBase(c.Key("grip")).Row().Gap(6).AlignItems(ui.Center).Shrink(1).MinWidth(0).Cursor(ui.CursorGrab).
+			Label(fmt.Sprintf(tr("拖动调整「%s」的位置"), a.catLabel(g)))
+		if d := a.dnd; d != nil && d.started && d.head == g {
+			grip.Cursor(ui.CursorGrabbing)
+		}
+		a.tipBelow(c, tk, grip, tr("拖动可调整顺序"))
+		a.headDragStep(grip, g)
+		grip.Children(func() {
+			col := tk.Faint
+			if grip.Hovered() {
+				col = tk.Muted
+			}
+			ui.Icon(c, iGrip).FontSize(12).TextColor(col).Shrink(0)
+			ui.Text(c, a.catLabel(g)).FontWeight(650).FontSize(12.5).SingleLine().Shrink(1).MinWidth(0)
+			ui.Textf(c, tr("%d 台"), len(rows)).FontSize(11.5).TextColor(tk.Faint).Shrink(0)
+		})
+		ui.Box(c).Grow(1).Height(1).Background(tk.Line)
+		label := tr("选择本组")
+		if all {
+			label = tr("取消选择")
+		}
+		l := ui.ButtonBase(c).Padding(2, 4).Cursor(ui.CursorPointer)
+		l.Children(func() {
+			col := tk.Faint
+			if l.Hovered() {
+				col = tk.Accent
+			}
+			ui.Text(c, label).FontSize(11.5).TextColor(col)
+		})
+		if l.Clicked() {
+			for _, s := range rows {
+				if all {
+					delete(a.sel, s.ID)
+				} else {
+					a.sel[s.ID] = true
+				}
+			}
+		}
+	})
+}
+
+// cardColumns is how many cards go in a row of the given width: as many as fit at their minimum width, but at
+// most layout.CardMaxColumns (4). The grid then shares the whole width between them, so 3, 2 or 1 cards grow to
+// fill the row.
+func cardColumns(inner float32) int {
+	cols := max(1, int((inner+layout.CardGap)/(layout.CardMinWidth+layout.CardGap)))
+	if m := int(layout.CardMaxColumns); m > 0 {
+		cols = min(cols, m)
+	}
+	return cols
+}
+
+// osLabel is the short OS name shown under the alias.
+func osLabel(sn monitor.Snapshot, s store.Server) string {
+	if sn.Sysinfo != nil {
+		n := sn.Sysinfo.OS.Name
+		if n == "" {
+			n = sn.Sysinfo.OS.ID + " " + sn.Sysinfo.OS.Version
+		}
+		n = strings.TrimSuffix(n, " (Blue Onyx)")
+		return n
+	}
+	if s.OSFamily == "windows" {
+		return "Windows"
+	}
+	return "Linux"
+}
+
+func pct(a, b int64) float64 {
+	if b <= 0 {
+		return 0
+	}
+	return float64(a) / float64(b) * 100
+}
+
+func mbps(bps float64) string {
+	v := bps * 8 / 1e6
+	switch {
+	case v >= 100:
+		return fmt.Sprintf("%.0f", v)
+	case v >= 10:
+		return fmt.Sprintf("%.1f", v)
+	}
+	return fmt.Sprintf("%.2f", v)
+}
+
+func (a *App) card(c *ui.Context, tk *Tokens, s store.Server, i int) {
+	sn := a.snap(s.ID)
+	sel := a.sel[s.ID]
+	nocred := sn.Status == monitor.NoCred
+	off := sn.Status == monitor.Offline || nocred
+	stFg, stWeak := tk.status(string(sn.Status))
+
+	card := a.surface(ui.Column(c).Padding(12, 14, 10, 14).Gap(9).Radius(11).Grow(1), tk).Border(1, tk.Line).
+		Cursor(ui.CursorPointer).Clip()
+	switch {
+	case sel:
+		card.BorderColor(tk.Accent).Shadow(0, 0, 0, 1, tk.Accent)
+	case sn.Status == monitor.Warn || off:
+		card.BorderColor(stFg.Alpha(0.45)).Shadow(0, 0, 18, -4, stFg.Alpha(0.35))
+	default:
+		card.Shadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.04))
+	}
+
+	// Staggered entry on first show.
+	entered := ui.Local(card, "entered", func() bool { return false })
+	pose := ui.Pose{}
+	if !*entered {
+		ci := motion.from("cardIn")
+		pose, *entered = ui.Pose{Y: ci.Y, Scale: ci.Scale, Fade: 1}, true
+		c.Invalidate()
+	}
+	if a.landed[s.ID] { // just dropped: it settles in
+		delete(a.landed, s.ID)
+		c.Invalidate()
+		pose = ui.Pose{Scale: 1.05, Fade: 0.55}
+	}
+	an := ui.Animation{Duration: motion.ms("cardIn"), Ease: ease(), Delay: time.Duration(min(i, 12)) * motion.ms("cardStagger")}
+	card.AnimatePose(pose, an)
+
+	// Hover spotlight follows the pointer; repaint only, no rebuild.
+	card.Draw(func(p *ui.Painter, r ui.Rect) {
+		if x, y, ok := card.PointerPosition(); ok {
+			p.FillRadialGradient(r, ui.RadialGradient{Center: ui.Point{X: max(x/r.W, 0.001), Y: max(y/r.H, 0.001)}, Radius: 180,
+				Stops: []ui.GradientStop{{Color: tk.Spot, At: 0}, {Color: ui.Transparent, At: 1}}}, 11)
+			p.Stroke(r, tk.Line2, 11, 1)
+		}
+	})
+
+	lifted := a.dragStep(card, s)
+	th, tg, after := a.dropTarget()
+	mark := th == s.ID && !a.dnd.whole // a host is dropped here
+	if lifted {
+		card.Opacity(0) // picked up: gone from where it was (it keeps its room, and the pointer)
+	} else if mark {
+		card.BorderColor(tk.Accent).Shadow(0, 0, 0, 2, tk.Accent.Alpha(0.45))
+		bar := ui.Box(c.Key("ins")).Absolute().Top(10).Bottom(10).Width(4).Radius(2).Background(tk.Accent).PassThrough()
+		if after {
+			bar.Right(0)
+		} else {
+			bar.Left(0)
+		}
+	} else if a.dnd != nil && a.dnd.whole && tg == a.catOf(s) {
+		card.BorderColor(tk.Accent.Alpha(0.6))
+	}
+
+	open := a.hostOpen(s.ID) // its detail or its log is showing at the side: tinted, with a bar on the left edge
+	if open && !lifted && !mark {
+		card.Background(tk.AccentWeak)
+		if !sel {
+			card.BorderColor(tk.Accent.Alpha(0.55))
+		}
+	}
+	if fs := card.DroppedFiles(); fs != nil { // files dropped on the card: ask which folder of this host they go to
+		a.fmDropped(s.ID, fs)
+	}
+	dropOver := card.FileDragOver()
+	if dropOver {
+		card.BorderColor(tk.Accent).Shadow(0, 0, 0, 2, tk.Accent.Alpha(0.45))
+	}
+	card.Children(func() {
+		if open {
+			ui.Box(c.Key("cur")).Absolute().Top(0).Bottom(0).Left(0).Width(4).Background(tk.Accent).PassThrough()
+		}
+		if dropOver {
+			a.fmDropHint(c, tk, s.ID)
+		}
+		// Header.
+		ui.Row(c).Gap(8).Children(func() {
+			a.lead(c, tk, s.ID, sn, sel, card.Hovered() || len(a.sel) > 0)
+			ui.Text(c, s.Alias).FontWeight(650).FontSize(14).SingleLine().Grow(1).Shrink(1).MinWidth(0)
+			if sn.Status == monitor.Warn || off {
+				why := strings.Join(sn.Reasons, " · ")
+				ui.Text(c, why).FontSize(11).FontWeight(600).Padding(1, 7).Radius(999).Background(stWeak).TextColor(stFg).Shrink(0)
+			}
+			a.moreMenu(c, tk, s)
+		})
+		// Where it is: the address, in plain sight under the name.
+		ui.Text(c, hostPort(s)).Font(fontMono).FontSize(11.5).TextColor(tk.Muted).SingleLine().Margin(-6, 0, 0, 0)
+		// Location and OS.
+		ui.Row(c).Gap(6).Margin(-4, 0, 0, 0).Children(func() {
+			if s.Country != "" {
+				ui.Text(c, strings.ToUpper(s.Country)).FontSize(10).FontWeight(650).LetterSpacing(0.4).Padding(0, 4).Radius(3).
+					Background(tk.Sunken).TextColor(tk.Muted)
+			}
+			sub := osLabel(sn, s)
+			if s.City != "" {
+				sub = s.City + " · " + sub
+			}
+			ui.Text(c, sub).FontSize(12).TextColor(tk.Muted).SingleLine()
+		})
+		if nocred {
+			a.credNotice(c, tk, s, sn)
+		} else if off {
+			ui.Row(c).Gap(8).Padding(10).Radius(8).Background(tk.BadWeak).Children(func() {
+				ui.Icon(c, iInfo).FontSize(14).TextColor(tk.Bad)
+				msg := tr("无法连接")
+				if !sn.LastSeen.IsZero() {
+					msg = fmt.Sprintf(tr("%s无响应"), ago(time.Since(sn.LastSeen)))
+				}
+				if sn.AuthFail {
+					msg = tr("服务器拒绝了登录")
+				}
+				ui.Column(c).Grow(1).MinWidth(0).Children(func() {
+					ui.Text(c, msg).FontSize(12.5).TextColor(tk.Bad).FontWeight(600)
+					ui.Text(c, shortErr(sn.Err)).FontSize(11).TextColor(tk.Muted).MaxLines(2)
+				})
+				if ui.Button(c, tr("重连")).Height(26).Clicked() {
+					a.Core.Pool.Drop(s.ID)
+					a.Core.Monitor.Refresh(s.ID)
+				}
+			})
+		} else {
+			a.metrics(c, tk, card, sn)
+		}
+		// Network.
+		ui.Row(c).Gap(6).Children(func() {
+			if !sn.HasRates || off {
+				ui.Text(c, "↓ — ↑ —").FontSize(12).TextColor(tk.Faint)
+			} else {
+				ui.RichText(c,
+					ui.Span{Text: "↓ ", Color: tk.Faint}, ui.Span{Text: mbps(sn.RXBps), Weight: 600, Color: tk.Fg},
+					ui.Span{Text: "  ↑ ", Color: tk.Faint}, ui.Span{Text: mbps(sn.TXBps), Weight: 600, Color: tk.Fg},
+					ui.Span{Text: " Mbps", Color: tk.Faint},
+				).FontSize(12).FontFeatures("tnum").Font(fontMono)
+			}
+			ui.Spacer(c)
+			if ti, ok := a.trafficCache[s.ID]; ok && ti.Quota > 0 {
+				a.trafficBar(c, tk, s.ID, ti)
+			} else if sn.Uptime > 0 && !off {
+				// No quota set, so no bar: the uptime shows instead, and hovering it tells this month's traffic
+				// (just the amount; there is no quota to compare it with).
+				up := tr("运行 ") + uptime(sn.Uptime)
+				tip := tr("本月流量：暂无数据")
+				if ti, ok := a.trafficCache[s.ID]; ok && ti.Used > 0 {
+					tip = tr("本月流量 ") + traffic.FormatBytes(ti.Used)
+				}
+				ui.Row(c.Key("up-" + s.ID)).Shrink(0).Tooltip(tip).Label(up + " · " + tip).Children(func() {
+					ui.Text(c, up).FontSize(11.5).TextColor(tk.Faint)
+				})
+			}
+		})
+		// Footer: the batch line while this server is part of a run.
+		if a.cardRunLine(c, tk, s.ID) {
+			return
+		}
+		ui.Row(c).Gap(2).Padding(8, 0, 0, 0).BorderWidth(1, 0, 0, 0).BorderColor(tk.Line).Children(func() {
+			foot := s.Provider
+			if foot == "" {
+				foot = s.Host
+			}
+			ui.Text(c, foot).FontSize(11.5).TextColor(tk.Faint).SingleLine().Grow(1).MinWidth(0)
+			a.dueLine(c, tk, s.ID)
+			if a.iconButton(c, tk, iChat, "", tr("问助手（只操作这台）"), false, 0).Clicked() {
+				a.askServer(s.ID)
+			}
+			if a.iconButton(c, tk, iTerm, "", tr("打开终端"), false, 0).Clicked() {
+				a.openTerminal(s.ID)
+			}
+			a.fmButton(c, tk, s.ID)
+			if s.OSFamily == "windows" && a.iconButton(c, tk, iRdp, "", tr("用远程桌面客户端打开"), false, 0).Clicked() {
+				a.openRDP(s)
+			}
+		})
+	})
+	if card.Clicked() && a.clickOK() {
+		if len(a.sel) > 0 {
+			a.toggleSel(s.ID)
+		} else {
+			a.clickHost(s.ID)
+		}
+	}
+}
+
+func (a *App) toggleSel(id string) {
+	if a.sel[id] {
+		delete(a.sel, id)
+	} else {
+		a.sel[id] = true
+	}
+}
+
+func (a *App) openDetail(id string) {
+	a.takeSlot()
+	a.detail = id
+	a.Core.Monitor.SetFocus(id)
+}
+
+func (a *App) closeDetail() {
+	a.detail = ""
+	a.Core.Monitor.SetFocus("")
+}
+
+// lead is the status dot that turns into a checkbox on hover or in selection mode.
+func (a *App) lead(c *ui.Context, tk *Tokens, id string, sn monitor.Snapshot, sel, showChk bool) {
+	fg, _ := tk.status(string(sn.Status))
+	b := ui.ButtonBase(c).Size(18, 18).Center().Radius(5).Cursor(ui.CursorPointer).Label(tr("选择"))
+	if sel || showChk {
+		bg, bd := tk.Panel, tk.Line2
+		if sel {
+			bg, bd = tk.Accent, tk.Accent
+		}
+		b.Background(bg).Border(1.5, bd)
+		b.Children(func() {
+			if sel {
+				ui.Icon(c, iCheck).FontSize(12).TextColor(tk.AccentFg)
+			}
+		})
+	} else {
+		b.Children(func() {
+			dot := ui.Box(c).Size(8, 8).Radius(4).Background(fg)
+			if sn.Status == monitor.OK {
+				// Status halo: a soft static ring (a breathing loop costs a repaint per frame).
+				dot.Draw(func(p *ui.Painter, r ui.Rect) {
+					p.FillPath((&ui.Path{}).Circle(r.X+r.W/2, r.Y+r.H/2, 7), fg.Alpha(0.16))
+				})
+			}
+		})
+	}
+	if b.Clicked() {
+		a.toggleSel(id)
+	}
+}
+
+func (a *App) metrics(c *ui.Context, tk *Tokens, card ui.Element, sn monitor.Snapshot) {
+	memP, diskP := pct(sn.MemUsed, sn.MemTotal), pct(sn.DiskUsed, sn.DiskTotal)
+	ui.Grid(c).Columns(3).Gap(12).Children(func() {
+		metric := func(key, label string, v float64, have bool, warn bool, body func(col ui.Color)) {
+			ui.Column(c.Key(key)).Gap(3).MinWidth(0).Children(func() {
+				ui.Text(c, label).FontSize(11).TextColor(tk.Faint)
+				col := tk.Fg
+				if warn {
+					col = tk.Warn
+				}
+				if have {
+					// Numeric content transition rolls changed digits in paint-only frames (no view rebuild).
+					ui.Row(c).AlignItems(ui.Baseline).Gap(1).Children(func() {
+						prev := prevOf(card, key, v)
+						vt := ui.Text(c.Key("v-"+key), fmt.Sprintf("%.0f", v)).FontSize(17).FontWeight(600).TextColor(col).
+							FontFeatures("tnum").Font(fontMono)
+						if bigMove(card, "num-"+key, v, motion.Calm.NumberMoveMin) {
+							vt.ContentTransition(ui.ContentTransition{Numeric: v < prev, Animation: &ui.Animation{Duration: motion.ms("numberTween"), Ease: ease()}})
+						}
+						ui.Text(c, "%").FontSize(11).TextColor(tk.Faint).Font(fontMono)
+					})
+				} else {
+					ui.Text(c, "—").FontSize(17).TextColor(tk.Faint)
+				}
+				body(col)
+			})
+		}
+		cpuWarn := sn.HasRates && sn.CPU >= a.th.CPU
+		metric("cpu", "CPU", sn.CPU, sn.HasRates, cpuWarn, func(ui.Color) {
+			col := tk.Accent
+			if cpuWarn {
+				col = tk.Warn
+			}
+			sparkline(c, tk, sn.CPUHist, col)
+		})
+		memWarn := memP >= a.th.Mem
+		metric("mem", tr("内存"), memP, sn.MemTotal > 0, memWarn, func(col ui.Color) {
+			bar(c, card, "mem", tk, memP, memWarn)
+		})
+		metric("disk", tr("磁盘"), diskP, sn.DiskTotal > 0, diskP >= a.th.Disk, func(col ui.Color) {
+			bar(c, card, "disk", tk, diskP, diskP >= a.th.Disk)
+		})
+	})
+}
+
+// sparkline is a 0..100 series as a gradient area with a dot at its head.
+//
+// The head does not pulse when a sample arrives: the ring ran 1.3 s per sample per card, and with several
+// servers polled every few seconds the rings overlapped into a window that never stopped drawing (measured on a
+// real GPU over 15 minutes: 5% of a core on average, 0.8% without). Fresh data shows in the numbers, the line
+// and the meters, which move only when they change by something worth seeing.
+func sparkline(c *ui.Context, tk *Tokens, vals []float64, col ui.Color) ui.Element {
+	return ui.Box(c).Height(22).FillWidth().Margin(4, 0, 0, 0).Draw(func(p *ui.Painter, r ui.Rect) {
+		if len(vals) < 2 {
+			p.Line(r.X, r.Y+r.H-1, r.X+r.W, r.Y+r.H-1, 1, tk.Line)
+			return
+		}
+		xs, ys := make([]float32, len(vals)), make([]float32, len(vals))
+		n := max(len(vals), 12)
+		off := n - len(vals)
+		for i, v := range vals {
+			xs[i] = float32(i+off) / float32(n-1)
+			ys[i] = float32(min(max(v, 0), 100)/100)*0.9 + 0.05
+		}
+		p.FillPathGradient(chart.Area(r, xs, nil, ys, chart.CurveMonotone), ui.LinearGradient{Angle: 180,
+			Stops: []ui.GradientStop{{Color: col.Alpha(0.32), At: 0}, {Color: col.Alpha(0), At: 1}}})
+		p.StrokePath(chart.Line(r, xs, ys, chart.CurveMonotone), 1.5, col)
+		hx, hy := chart.X(r, xs[len(xs)-1]), chart.Y(r, ys[len(ys)-1])
+		p.FillPath((&ui.Path{}).Circle(hx, hy, 2.2), col)
+	})
+}
+
+// bar is a thin meter whose fill tweens to v (0..100).
+// The fill's width animates as a layout transition, which the engine runs without rebuilding the view.
+func bar(c *ui.Context, owner ui.Element, key string, tk *Tokens, v float64, warn bool) ui.Element {
+	col := tk.Accent
+	if warn {
+		col = tk.Warn
+	}
+	track := ui.Row(c.Key("bar-"+key)).Height(4).FillWidth().Margin(10, 0, 0, 0).Radius(2).Background(tk.Sunken).Clip()
+	track.Children(func() {
+		w := float32(0)
+		if shown := held(owner, "bar-"+key, v, motion.Calm.BarMoveMin); shown > 0 {
+			w = float32(min(max(shown, 2), 100))
+		}
+		ui.Box(c).Height(4).WidthPercent(w).Radius(2).Background(col).
+			Transition(ui.ElementTransition{Duration: motion.ms("barGrow"), Ease: ease(), Width: true, Colors: true})
+	})
+	return track
+}
+
+// prevOf remembers the last value shown for key on el and returns it (to roll digits down when a value falls).
+func prevOf(el ui.Element, key string, v float64) float64 {
+	p := ui.Local(el, "prev-"+key, func() float64 { return v })
+	old := *p
+	*p = v
+	return old
+}
+
+func (a *App) moreMenu(c *ui.Context, tk *Tokens, s store.Server) {
+	b := a.iconButton(c, tk, iMore, "", tr("更多操作"), false, 0)
+	multi := len(a.selectedIDs()) > 1 // with several hosts selected, what belongs to one host alone is not offered
+	b.PopoverMenuButton(func(m *ui.Menu) {
+		if s.OSFamily == "windows" {
+			if m.Item(tr("远程桌面")).Icon(menuIcon(iRdp)).Subtitle(tr("系统客户端")).Chosen() {
+				a.openRDP(s)
+			}
+		}
+		if m.Item(tr("查看详情")).Icon(menuIcon(iInfo)).Disabled(multi).Chosen() {
+			a.openDetail(s.ID)
+		}
+		m.Separator()
+		fmWhy := a.fmBlocked(s.ID)
+		fi := m.Item(tr("文件传输…")).Icon(menuIcon(iFolder)).Disabled(multi || fmWhy != "")
+		if fmWhy != "" {
+			fi.Subtitle(fmWhy)
+		}
+		if fi.Chosen() {
+			a.openFiles(s.ID)
+		}
+		if m.Item(tr("执行指令…")).Icon(menuIcon(iPlay)).Chosen() {
+			a.openBatch([]string{s.ID})
+		}
+		if m.Item(tr("网络测试…")).Icon(menuIcon(iRoute)).Chosen() {
+			a.openTests([]string{s.ID})
+		}
+		if s.ConsoleURL != "" && m.Item(tr("服务商控制台")).Icon(menuIcon(iExt)).Chosen() {
+			a.open(s.ConsoleURL)
+		}
+		a.agentMenu(m, s)
+		m.Separator()
+		m.Submenu(tr("移动到分组"), func(sub *ui.Menu) {
+			for _, g := range a.groups {
+				if sub.Item(g).Checked(g == groupOf(s)).Chosen() {
+					a.moveServers([]string{s.ID}, g)
+				}
+			}
+			if len(a.groups) > 0 {
+				sub.Separator()
+			}
+			if sub.Item(tr("管理分组…")).Chosen() {
+				a.openSettings(tr("分组"))
+			}
+		})
+		if m.Item(tr("编辑连接信息")).Icon(menuIcon(iEdit)).Disabled(multi).Chosen() {
+			a.openForm(s.ID)
+		}
+		m.Separator()
+		if m.Item(tr("删除主机")).Icon(menuIcon(iTrash)).Disabled(multi).Chosen() {
+			a.delHost = &delHostDialog{id: s.ID, name: s.Alias}
+		}
+	}, a.menuLook(tk))
+}
+
+// selbarCompactWidth is the window width under which the batch bar shows icons instead of labelled buttons.
+const selbarCompactWidth = 760
+
+// selbarReserve is the height the batch bar takes at the bottom of a window w wide: the bar (30 high buttons, 6 padding
+// above and below) and its bottom margin. A panel that covers the window leaves this much free while the bar floats.
+func selbarReserve(w float32) float32 {
+	if w < selbarCompactWidth {
+		return 42 + 8
+	}
+	return 42 + 12
+}
+
+func (a *App) selectionBar(c *ui.Context, tk *Tokens) {
+	// In a narrow window the labelled buttons would run off its edge (and take the clear button with them): the
+	// buttons that have an icon shrink to the icon, with the label as tooltip and accessible name.
+	w, _ := c.Size()
+	compact := w < selbarCompactWidth
+	bar := ui.Row(c).Shrink(0).Margin(0, 14, 12, 14).Padding(6, 6, 6, 14).Gap(4).Radius(12).
+		Background(tk.Fg).TextColor(tk.Win).Shadow(0, 8, 24, -6, ui.RGBA(0, 0, 0, 0.3)).
+		Transition(riseIn())
+	if compact {
+		bar.Padding(6, 6, 6, 10).Margin(0, 8, 8, 8)
+	}
+	bar.Children(func() {
+		ui.Textf(c, tr("%d 台"), len(a.sel)).FontWeight(650).SingleLine().Shrink(0)
+		ui.Spacer(c)
+		act := func(svg *ui.SVG, label string) bool {
+			iconOnly := compact && svg != nil && label != ""
+			b := ui.ButtonBase(c.Key(label)).Height(30).Padding(0, 10).Radius(8).Row().AlignItems(ui.Center).Gap(6).Cursor(ui.CursorPointer)
+			if compact {
+				b.Padding(0, 7)
+			}
+			if iconOnly {
+				b.Label(label).Tooltip(label)
+			}
+			if b.Hovered() {
+				b.Background(tk.Win.Alpha(0.12))
+			}
+			b.Children(func() {
+				if svg != nil {
+					ui.Icon(c, svg).FontSize(15)
+				}
+				if label != "" && !iconOnly {
+					ui.Text(c, label)
+				}
+			})
+			return b.Clicked()
+		}
+		if act(iPlay, tr("执行指令")) {
+			a.openBatch(a.selectedIDs())
+		}
+		if act(iChat, tr("助手")) {
+			a.openAssistant(assistant.Scope{Kind: assistant.ScopeSelection, IDs: a.selectedIDs()})
+		}
+		if act(iRoute, tr("测试")) {
+			a.openTests(a.selectedIDs())
+		}
+		if act(iTerm, tr("打开终端")) {
+			if a.panelOpen() {
+				a.takeSlot() // the detail or the assistant that was open gives way
+			}
+			for _, s := range a.servers {
+				if a.sel[s.ID] {
+					a.openTerminal(s.ID)
+				}
+			}
+		}
+		if act(nil, tr("全选")) {
+			for _, s := range a.servers {
+				a.sel[s.ID] = true
+			}
+		}
+		if act(iX, "") {
+			clear(a.sel)
+		}
+	})
+}
+
+// selectedIDs lists the selection in display order.
+func (a *App) selectedIDs() []string {
+	var ids []string
+	for _, s := range a.servers {
+		if a.sel[s.ID] {
+			ids = append(ids, s.ID)
+		}
+	}
+	return ids
+}
+
+func ago(d time.Duration) string {
+	switch {
+	case d < time.Minute:
+		return fmt.Sprintf(tr("%d 秒"), int(d.Seconds()))
+	case d < time.Hour:
+		return fmt.Sprintf(tr("%d 分钟"), int(d.Minutes()))
+	}
+	return fmt.Sprintf(tr("%.1f 小时"), d.Hours())
+}
+
+func uptime(d time.Duration) string {
+	switch {
+	case d >= 48*time.Hour:
+		return fmt.Sprintf(tr("%d 天"), int(d.Hours()/24))
+	case d >= time.Hour:
+		return fmt.Sprintf(tr("%d 小时"), int(d.Hours()))
+	}
+	return fmt.Sprintf(tr("%d 分钟"), int(d.Minutes()))
+}
+
+func shortErr(s string) string {
+	switch {
+	case strings.Contains(s, "connection refused"):
+		return tr("SSH 端口拒绝连接")
+	case strings.Contains(s, "i/o timeout"), strings.Contains(s, "deadline exceeded"):
+		return tr("SSH 超时")
+	case strings.Contains(s, "unable to authenticate"):
+		return tr("认证失败")
+	case strings.Contains(s, "no route to host"):
+		return tr("网络不可达")
+	case strings.Contains(s, "waiting to reconnect"):
+		return tr("等待重连 · ") + shortErr(strings.TrimPrefix(s, "waiting to reconnect: "))
+	}
+	if len(s) > 80 {
+		return s[:80] + "…"
+	}
+	return s
+}
+
+// clickHost is a click on a host card or row: its details, unless the terminals are open and waiting for a host, in
+// which case it connects to that host.
+func (a *App) clickHost(id string) {
+	if a.terms != nil && a.terms.waiting && len(a.terms.tabs) == 0 {
+		a.openTerminal(id)
+		return
+	}
+	a.openDetail(id)
+}

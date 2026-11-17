@@ -1,0 +1,117 @@
+# A realistic small plugin: reads (repository, issues), one change with a preview (close an issue), one change (open an issue).
+api: 1
+id: github
+name: GitHub
+version: 1.0.0
+description: 查看 GitHub 仓库和 Issue，新建或关闭 Issue。
+author: ServerMaster examples
+homepage: https://docs.github.com/rest
+license: MIT
+profiles: multiple         # several accounts: a work token and a personal one
+
+permissions:
+  network:
+    - api.github.com
+  secrets: [token]
+
+settings:
+  - key: token
+    label: 访问令牌
+    type: secret
+    required: true
+    help: |
+      ## 创建 GitHub 访问令牌
+
+      1. GitHub → Settings → Developer settings → **Personal access tokens → Fine-grained tokens → Generate new token**。
+      2. **Repository access** 只选需要的仓库；**Permissions → Issues** 选 *Read* 即可只读，选 *Read and write* 才能新建或关闭 Issue。
+      3. 设置有效期，生成后**只显示一次**，复制到这里。令牌只保存在系统钥匙串。
+
+auth:
+  - host: api.github.com
+    header: Authorization
+    value: "Bearer {{secret.token}}"
+
+healthcheck:
+  request: { method: GET, url: https://api.github.com/user }
+  expect: { path: login }
+
+actions:
+  - name: repo_get
+    summary: Show one repository (description, default branch, open issues, stars, last push).
+    describe: 查看仓库 {{params.owner}}/{{params.repo}}
+    risk: low
+    params:
+      - { name: owner, type: string, required: true, desc: "Owner (user or organization).", pattern: "^[A-Za-z0-9-]{1,39}$" }
+      - { name: repo, type: string, required: true, desc: "Repository name.", pattern: "^[A-Za-z0-9._-]{1,100}$" }
+    steps:
+      - id: r
+        request:
+          url: "https://api.github.com/repos/{{params.owner}}/{{params.repo}}"
+    result:
+      from: steps.r
+      fields: [full_name, description, private, default_branch, open_issues_count, stargazers_count, pushed_at]
+
+  - name: issues_list
+    summary: List issues of a repository (pull requests are included by GitHub; they have no state_reason). Newest first, up to 30.
+    describe: 查看 {{params.owner}}/{{params.repo}} 的 Issue（{{params.state}}）
+    risk: low
+    params:
+      - { name: owner, type: string, required: true, desc: "Owner (user or organization).", pattern: "^[A-Za-z0-9-]{1,39}$" }
+      - { name: repo, type: string, required: true, desc: "Repository name.", pattern: "^[A-Za-z0-9._-]{1,100}$" }
+      - { name: state, type: choice, choices: [open, closed, all], default: open, desc: "Which issues to list." }
+    steps:
+      - id: i
+        request:
+          url: "https://api.github.com/repos/{{params.owner}}/{{params.repo}}/issues"
+          query: { state: "{{params.state}}", per_page: 30 }
+    result:
+      from: steps.i
+      fields: [number, title, state, author=user.login, comments, created_at]
+      limit: 30
+
+  - name: issue_create
+    summary: Open a new issue in a repository.
+    describe: 在 {{params.owner}}/{{params.repo}} 新建 Issue：{{params.title}}
+    risk: medium
+    params:
+      - { name: owner, type: string, required: true, desc: "Owner (user or organization).", pattern: "^[A-Za-z0-9-]{1,39}$" }
+      - { name: repo, type: string, required: true, desc: "Repository name.", pattern: "^[A-Za-z0-9._-]{1,100}$" }
+      - { name: title, type: string, required: true, max_len: 200, desc: "Issue title." }
+      - { name: text, type: string, max_len: 20000, desc: "Issue body in Markdown." }
+      - { name: labels, type: strings, desc: "Label names that already exist in the repository." }
+    steps:
+      - id: c
+        request:
+          method: POST
+          url: "https://api.github.com/repos/{{params.owner}}/{{params.repo}}/issues"
+          body: { title: "{{params.title}}", body: "{{params.text}}", labels: "{{params.labels}}" }
+    result:
+      from: steps.c
+      fields: [number, title, state, html_url]
+
+  - name: issue_close
+    summary: Close an issue by number (the user sees the real issue title before approving).
+    describe: '关闭 {{params.owner}}/{{params.repo}} 的 Issue #{{params.number}}'
+    risk: medium
+    params:
+      - { name: owner, type: string, required: true, desc: "Owner (user or organization).", pattern: "^[A-Za-z0-9-]{1,39}$" }
+      - { name: repo, type: string, required: true, desc: "Repository name.", pattern: "^[A-Za-z0-9._-]{1,100}$" }
+      - { name: number, type: int, required: true, min: 1, desc: "Issue number." }
+    preview:
+      title: 将被关闭的 Issue
+      steps:
+        - id: p
+          request:
+            url: "https://api.github.com/repos/{{params.owner}}/{{params.repo}}/issues/{{params.number}}"
+      show:
+        from: steps.p
+        fields: [number, title, state]
+    steps:
+      - id: x
+        request:
+          method: PATCH
+          url: "https://api.github.com/repos/{{params.owner}}/{{params.repo}}/issues/{{params.number}}"
+          body: { state: closed, state_reason: completed }
+    result:
+      from: steps.x
+      fields: [number, title, state]

@@ -1,0 +1,8 @@
+{
+  "code": "en",
+  "name": "English",
+  "strings": {
+    "决定能不能让助手看图片。「自动判断」按模型名猜；猜不准时照常发送，模型若说看不到图片再改成「否」。选「是」或「否」则不再猜。助手自己不能改这一项。": "Decides whether the assistant may be shown pictures. \"Auto\" guesses from the model name; when unsure, the picture is sent as usual, and if the model says it cannot see it, set this to \"No\". \"Yes\" and \"No\" stop the guessing. The assistant cannot change this itself.",
+    "自动判断": "Auto"
+  }
+}

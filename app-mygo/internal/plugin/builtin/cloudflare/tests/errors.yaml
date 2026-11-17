@@ -1,0 +1,110 @@
+# What the user and the model see when something goes wrong, and how accounts are chosen.
+cases:
+  - name: a zone that is not found says so and sends no second request
+    action: dns_list
+    params: { zone: nope.example }
+    secrets: { api_token: &tok tok_cf_test_0123456789 }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones, query: { name: nope.example } }
+        respond: { status: 200, body: { success: true, result: [] } }
+    expect:
+      requests: 1
+      error: "找不到域名 nope.example"
+
+  - name: 403 from a token without the permission is shown with Cloudflare's reason
+    action: dns_list
+    params: { zone: example.com }
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones, query: { name: example.com } }
+        respond: { status: 200, body: { result: [ { id: z1, name: example.com } ] } }
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones/z1/dns_records }
+        respond: { status: 403, body: { success: false, errors: [ { code: 10000, message: "Authentication error" } ] } }
+    expect:
+      error: "HTTP 403: Authentication error"
+
+  - name: 403 on the zone lookup (token has no access to zones)
+    action: zone_get
+    params: { zone: example.com }
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones }
+        respond: { status: 403, body: { success: false, errors: [ { code: 9109, message: "Unauthorized to access requested resource" } ] } }
+    expect:
+      error: "HTTP 403: Unauthorized to access requested resource"
+
+  - name: 401 from an invalid token
+    action: verify_token
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/user/tokens/verify }
+        respond: { status: 401, body: { success: false, errors: [ { code: 1000, message: "Invalid API Token" } ] } }
+    expect:
+      error: "HTTP 401: Invalid API Token"
+
+  - name: 429 rate limit is reported as such
+    action: zones
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones }
+        respond: { status: 429, headers: { Retry-After: "30" }, body: { success: false, errors: [ { code: 971, message: "Rate limit exceeded" } ] } }
+    expect:
+      error: "HTTP 429: Rate limit exceeded"
+
+  - name: the answer of Cloudflare that repeats the token never reaches the caller
+    action: verify_token
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/user/tokens/verify }
+        respond: { status: 400, body: { success: false, errors: [ { code: 6003, message: "Invalid request headers: Authorization: Bearer tok_cf_test_0123456789" } ] } }
+    expect:
+      error: "HTTP 400"
+
+  - name: default_account limits the zone list to that account
+    action: zones
+    settings: { default_account: Acme }
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones, query: { account.name: Acme } }
+        respond: { status: 200, body: { result: [ { id: z1, name: example.com, account: { name: Acme } } ], result_info: { total_pages: 1 } } }
+    expect:
+      result: { count: 1 }
+
+  - name: account-level actions use default_account to choose the account
+    action: tunnels
+    settings: { default_account: Second }
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones, query: { account.name: Second } }
+        respond: { status: 200, body: { result: [ { id: z1, account: { id: acc2 } } ] } }
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/accounts/acc2/cfd_tunnel }
+        respond: { status: 200, body: { result: [], result_info: { total_pages: 1 } } }
+    expect:
+      result: { count: 0 }
+
+  - name: an account that cannot be found stops the action
+    action: r2_buckets
+    settings: { default_account: Missing }
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones, query: { account.name: Missing } }
+        respond: { status: 200, body: { result: [] } }
+    expect:
+      requests: 1
+      error: "找不到 Cloudflare 账户"
+
+  - name: the approval text names the profile that is used
+    action: dns_delete
+    account: work
+    profiles: [personal, work]
+    params: { zone: example.com, record_id: 0123456789abcdef0123456789abcdef }
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones, query: { name: example.com } }
+        respond: { status: 200, body: { result: [ { id: z1, name: example.com } ] } }
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones/z1/dns_records/0123456789abcdef0123456789abcdef }
+        respond: { status: 200, body: { result: { id: 0123456789abcdef0123456789abcdef, type: A, name: a.example.com, content: 1.1.1.1 } } }
+      - request: { method: DELETE, url: https://api.cloudflare.com/client/v4/zones/z1/dns_records/0123456789abcdef0123456789abcdef }
+        respond: { status: 200, body: { result: { id: 0123456789abcdef0123456789abcdef } } }
+    expect:
+      describe: "配置档：work"

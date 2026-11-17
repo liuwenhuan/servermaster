@@ -1,0 +1,74 @@
+# ServerMaster command risk rules v1. Test vectors: shared/testdata/risk/cases.jsonl
+#
+# Algorithm (both clients):
+#  1. `whole` rules run on the full command first; a match sets a floor for the result.
+#  2. The command is split into segments on newlines, `;`, `&&`, `||` and `|` (quotes are not parsed).
+#  3. Each segment is trimmed and stripped, repeatedly, of leading `sudo [-flags]`, `env VAR=...`, `VAR=value`,
+#     `nohup`, `time`, `timeout N`, shell keywords `if then else elif do while until !` and for PowerShell a leading
+#     `&`. A segment that is then empty or only `fi`/`done`/`esac`/`{`/`}` counts as low.
+#  4. A segment is `high` if any high pattern matches, else `medium` if any medium pattern matches,
+#     else `low` if any low pattern matches, else `default`.
+#  5. A segment that writes to a file with `>` or `>>` is at least medium, except redirects to /dev/null and
+#     descriptor duplications like 2>&1.
+# Word boundaries `\b` are ASCII-only in every implementation (Go default; Rust: rewrite `\b` to `(?-u:\b)`;
+# Python: re.ASCII), so a CJK character next to an address still counts as a boundary.
+#  6. The result is the highest level among the floor and all segments. Matching is case-insensitive for
+#     PowerShell patterns (marked (?i)) and case-sensitive otherwise.
+version: 1
+default: medium
+whole:
+  - level: high
+    id: pipe_to_shell
+    pattern: '\b(curl|wget)\b[^|]*\|\s*(sudo\s+)?(ba|z|da)?sh\b'
+  - level: high
+    id: sql_destructive
+    pattern: '(?i)\b(drop\s+(table|database|schema)|truncate\s+table)\b'
+  - level: medium
+    id: sql_write
+    pattern: '(?i)\b(alter\s+table|delete\s+from|update\s+\w+\s+set|insert\s+into|create\s+(index|table))\b'
+  - level: medium
+    id: find_modify
+    pattern: '\bfind\b.*\s-(delete|exec|execdir|ok)\b'
+high:
+  - '^rm\s+(-[a-zA-Z]*\s+)*-[a-zA-Z]*(rf|fr|r[a-zA-Z]*f|f[a-zA-Z]*r)'
+  - '^rm\s+.*--recursive'
+  - '^(mkfs(\.\w+)?|fdisk|sfdisk|parted|wipefs|sgdisk|mkswap)\b'
+  - '^dd\b.*\bof='
+  - '^(reboot|shutdown|poweroff|halt)\b'
+  - '^init\s+[06]\b'
+  - '^systemctl\s+(reboot|poweroff|halt|kexec)\b'
+  - '^(iptables|ip6tables|nft|ufw|firewall-cmd)\b'
+  - '^(userdel|passwd|chpasswd)\b'
+  - '^chmod\s+(-R\s+)?[0-7]?777\s+/'
+  - '>\s*/dev/(sd|nvme|vd|xvd|hd)'
+  - '(?i)^(Restart-Computer|Stop-Computer|Format-Volume|Clear-Disk|Remove-Partition|Initialize-Disk)\b'
+  - '(?i)^Remove-Item\b.*-Recurse'
+  - '(?i)^(Set-NetFirewallRule|New-NetFirewallRule|Remove-NetFirewallRule|netsh\s+advfirewall)\b'
+  - '(?i)^@?(rd|rmdir|del|erase)\s+(.*\s)?/s\b'
+  - '(?i)^@?(format\s+[a-z]:|diskpart\b|bcdedit\b|vssadmin\s+delete\b|wevtutil\s+cl\b|reg\s+delete\b|cipher\s+/w\b)'
+  - '(?i)^@?net\s+(user|localgroup)\s+\S+\s+\S+'
+medium:
+  - '^(apt|apt-get|aptitude|dnf|yum|apk|zypper|pacman|snap|pip3?|npm|gem)\s+(\S+\s+)*(install|reinstall|remove|purge|autoremove|upgrade|update|dist-upgrade|full-upgrade|add|del|-S\w*|-R\w*)\b'
+  - '^systemctl\s+(start|stop|restart|reload|try-restart|enable|disable|mask|unmask|daemon-reload|kill)\b'
+  - '^service\s+\S+\s+(start|stop|restart|reload)\b'
+  - '^(rm|mv|cp|chmod|chown|chgrp|ln|tee|truncate|install|mkdir|rmdir|touch|unlink|shred)\b'
+  - '^sed\s+(-[a-zA-Z]*\s+)*-[a-zA-Z]*i'
+  - '^(useradd|usermod|groupadd|groupdel|crontab|visudo|hostnamectl|timedatectl)\b'
+  - '^(kill|pkill|killall)\b'
+  - '^docker\s+(run|rm|rmi|stop|kill|restart|start|exec|pull|compose|system\s+prune|volume\s+rm|network\s+rm)\b'
+  - '^(git\s+(pull|push|reset|checkout|clean)|tar\s+.*-?x|unzip)\b'
+  - '^(curl|wget)\b.*\s(-o|-O|--output)\b'
+  - '^(mysql|psql|redis-cli)\b'
+  - '(?i)^(Set|New|Remove|Start|Stop|Restart|Install|Uninstall|Enable|Disable|Rename|Move|Copy|Clear|Update|Add|Register|Unregister|Invoke)-\w+'
+  - '(?i)^(winget|choco|msiexec|sc(\.exe)?\s+(stop|start|config|delete))\b'
+low:
+  - '^(ls|ll|cat|head|tail|less|more|grep|egrep|fgrep|zgrep|awk|cut|sort|uniq|wc|tr|column|df|du|free|uptime|uname|hostname|whoami|id|w|who|last|ps|pgrep|pstree|top\s+-b|htop|vmstat|iostat|mpstat|sar|ss|netstat|ping|traceroute|tracepath|mtr|dig|nslookup|host|journalctl|dmesg|lsblk|lscpu|lsmem|lsof|lspci|lsusb|blkid|findmnt|date|env|printenv|which|whereis|type|stat|file|find|locate|nproc|vnstat|ip\s+(-\w+\s+)*(a|addr|address|r|route|link|neigh|-s)|ifconfig|getent|readlink|realpath|md5sum|sha256sum|echo|printf|true|test|nginx\s+-t|apachectl\s+-t|sshd\s+-t)\b'
+  - '^systemctl\s+(status|is-active|is-enabled|is-failed|list-units|list-unit-files|list-timers|show|cat)\b'
+  - '^service\s+\S+\s+status\b'
+  - '^docker\s+(ps|images|logs|inspect|stats\s+--no-stream|info|version|compose\s+(ps|logs))\b'
+  - '^(apt|apt-cache|dpkg|rpm|dnf|yum|apk)\s+(list|show|search|policy|info|-l|-q[a-z]*|--list|-L)\b'
+  - '^sed\s+-n\b'
+  - '^command\s+-v\b'
+  - '^(curl|wget)\s+(-[sSIfLk]+\s+)*(-I|--head)\b'
+  - '(?i)^(Get|Test|Measure|Select|Where|Sort|Format|Out|Find|Resolve|Show)-\w+'
+  - '(?i)^(ipconfig|tracert|pathping|systeminfo|tasklist|whoami|hostname|netstat|nslookup|ping)\b'

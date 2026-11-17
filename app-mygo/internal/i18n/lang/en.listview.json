@@ -1,0 +1,11 @@
+{
+  "code": "en",
+  "name": "English",
+  "strings": {
+    "删除主机": "Delete host",
+    "将从应用中删除「%s」及其监控数据、保存的密码和密钥。服务器本身不受影响。": "“%s” will be removed from the app together with its monitoring data and saved passwords and keys. The server itself is not touched.",
+    "到期": "Expires",
+    "流量": "Traffic",
+    "本月流量（未设额度）": "This month's traffic (no quota set)"
+  }
+}

@@ -1,0 +1,191 @@
+# Changing actions: the request body, the risk, the approval text and (for deletes and overwrites) the preview that
+# shows the real object. The harness approves every call above read-only and fails a case that did not ask.
+cases:
+  - name: dns_create sends a typed body and leaves unset fields out
+    action: dns_create
+    params: { zone: example.com, type: A, name: www, content: 1.2.3.4, proxied: true }
+    secrets: { api_token: &tok tok_cf_test_0123456789 }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones, query: { name: example.com }, headers: { Authorization: "Bearer tok_cf_test_0123456789" } }
+        respond: { status: 200, body: { result: [ { id: z1, name: example.com } ] } }
+      - request:
+          method: POST
+          url: https://api.cloudflare.com/client/v4/zones/z1/dns_records
+          headers: { Authorization: "Bearer tok_cf_test_0123456789" }
+          body: { type: A, name: www, content: 1.2.3.4, ttl: 1, proxied: true }
+        respond: { status: 200, body: { success: true, result: { id: r9, type: A, name: www.example.com, content: 1.2.3.4, ttl: 1, proxied: true } } }
+    expect:
+      risk: medium
+      describe: "在 example.com 新增 A 记录 www → 1.2.3.4"
+      result: { id: r9, name: www.example.com, proxied: true }
+
+  - name: dns_create reports what Cloudflare refused
+    action: dns_create
+    params: { zone: example.com, type: A, name: www, content: not-an-ip }
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones, query: { name: example.com } }
+        respond: { status: 200, body: { result: [ { id: z1, name: example.com } ] } }
+      - request: { method: POST, url: https://api.cloudflare.com/client/v4/zones/z1/dns_records }
+        respond: { status: 400, body: { success: false, errors: [ { code: 9005, message: "Content for A record is invalid. Must be a valid IPv4 address" } ] } }
+    expect:
+      error: "HTTP 400: Content for A record is invalid"
+
+  - name: dns_update shows the current record and sends only the given fields
+    action: dns_update
+    params: { zone: example.com, record_id: 0123456789abcdef0123456789abcdef, content: 5.6.7.8 }
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones, query: { name: example.com } }
+        respond: { status: 200, body: { result: [ { id: z1, name: example.com } ] } }
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones/z1/dns_records/0123456789abcdef0123456789abcdef }
+        respond: { status: 200, body: { result: { id: 0123456789abcdef0123456789abcdef, type: A, name: www.example.com, content: 1.2.3.4, ttl: 1, proxied: true } } }
+      - request: { method: PATCH, url: https://api.cloudflare.com/client/v4/zones/z1/dns_records/0123456789abcdef0123456789abcdef, headers: { Authorization: "Bearer tok_cf_test_0123456789" }, body: { content: 5.6.7.8 } }
+        respond: { status: 200, body: { result: { id: 0123456789abcdef0123456789abcdef, type: A, name: www.example.com, content: 5.6.7.8, ttl: 1, proxied: true } } }
+    expect:
+      risk: medium
+      objects: ["name: www.example.com", "content: 1.2.3.4"]
+      result: { content: 5.6.7.8 }
+
+  - name: dns_delete is high risk and shows the real record before it is deleted
+    action: dns_delete
+    params: { zone: example.com, record_id: 0123456789abcdef0123456789abcdef }
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones, query: { name: example.com } }
+        respond: { status: 200, body: { result: [ { id: z1, name: example.com } ] } }
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones/z1/dns_records/0123456789abcdef0123456789abcdef }
+        respond: { status: 200, body: { result: { id: 0123456789abcdef0123456789abcdef, type: TXT, name: _dmarc.example.com, content: "v=DMARC1; p=none", ttl: 1, proxied: false } } }
+      - request: { method: DELETE, url: https://api.cloudflare.com/client/v4/zones/z1/dns_records/0123456789abcdef0123456789abcdef, headers: { Authorization: "Bearer tok_cf_test_0123456789" } }
+        respond: { status: 200, body: { result: { id: 0123456789abcdef0123456789abcdef } } }
+    expect:
+      risk: high
+      describe: "删除 example.com 的 DNS 记录"
+      objects: ["type: TXT", "name: _dmarc.example.com"]
+      result: { id: 0123456789abcdef0123456789abcdef }
+
+  - name: dns_delete of a record that does not exist stops before anything is deleted
+    action: dns_delete
+    params: { zone: example.com, record_id: 0123456789abcdef0123456789abcdef }
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones, query: { name: example.com } }
+        respond: { status: 200, body: { result: [ { id: z1, name: example.com } ] } }
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones/z1/dns_records/0123456789abcdef0123456789abcdef }
+        respond: { status: 404, body: { success: false, errors: [ { code: 81044, message: "Record does not exist." } ] } }
+    expect:
+      error: "HTTP 404: Record does not exist."
+
+  - name: purge_cache_urls sends the URLs as a list
+    action: purge_cache_urls
+    params: { zone: example.com, urls: ["https://example.com/a.css", "https://example.com/b.js"] }
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones, query: { name: example.com } }
+        respond: { status: 200, body: { result: [ { id: z1, name: example.com } ] } }
+      - request: { method: POST, url: https://api.cloudflare.com/client/v4/zones/z1/purge_cache, headers: { Authorization: "Bearer tok_cf_test_0123456789" }, body: { files: ["https://example.com/a.css", "https://example.com/b.js"] } }
+        respond: { status: 200, body: { success: true, result: { id: purge1 } } }
+    expect:
+      risk: medium
+      result: { id: purge1 }
+
+  - name: purge_cache_all is high risk and sends purge_everything
+    action: purge_cache_all
+    params: { zone: example.com }
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones, query: { name: example.com } }
+        respond: { status: 200, body: { result: [ { id: z1, name: example.com } ] } }
+      - request: { method: POST, url: https://api.cloudflare.com/client/v4/zones/z1/purge_cache, headers: { Authorization: "Bearer tok_cf_test_0123456789" }, body: { purge_everything: true } }
+        respond: { status: 200, body: { success: true, result: { id: purge2 } } }
+    expect:
+      risk: high
+      describe: "清除 example.com 的全部缓存"
+      result: { id: purge2 }
+
+  - name: settings_set shows the current value and changes it
+    action: settings_set
+    params: { zone: example.com, setting: ssl, value: strict }
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones, query: { name: example.com } }
+        respond: { status: 200, body: { result: [ { id: z1, name: example.com } ] } }
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones/z1/settings/ssl }
+        respond: { status: 200, body: { result: { id: ssl, value: flexible, editable: true } } }
+      - request: { method: PATCH, url: https://api.cloudflare.com/client/v4/zones/z1/settings/ssl, headers: { Authorization: "Bearer tok_cf_test_0123456789" }, body: { value: strict } }
+        respond: { status: 200, body: { result: { id: ssl, value: strict, modified_on: "2026-11-13T00:00:00Z" } } }
+    expect:
+      risk: medium
+      describe: "把 example.com 的设置 ssl 改为 strict"
+      objects: ["id: ssl", "value: flexible"]
+      result: { id: ssl, value: strict }
+
+  - name: settings_set only accepts the listed settings
+    action: settings_set
+    params: { zone: example.com, setting: ../../user, value: "on" }
+    secrets: { api_token: *tok }
+    expect:
+      requests: 0
+      error: setting
+
+  - name: browser_cache_ttl_set sends a number
+    action: browser_cache_ttl_set
+    params: { zone: example.com, seconds: 14400 }
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones, query: { name: example.com } }
+        respond: { status: 200, body: { result: [ { id: z1, name: example.com } ] } }
+      - request: { method: PATCH, url: https://api.cloudflare.com/client/v4/zones/z1/settings/browser_cache_ttl, headers: { Authorization: "Bearer tok_cf_test_0123456789" }, body: { value: 14400 } }
+        respond: { status: 200, body: { result: { id: browser_cache_ttl, value: 14400 } } }
+    expect:
+      risk: medium
+      result: { id: browser_cache_ttl, value: 14400 }
+
+  - name: pages_deploy_retry posts to the retry endpoint of the deployment
+    action: pages_deploy_retry
+    params: { project: my-site, deployment_id: 0a1b2c3d-1111-2222-3333-444455556666 }
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones }
+        respond: { status: 200, body: { result: [ { id: z1, account: { id: acc1 } } ] } }
+      - request: { method: POST, url: https://api.cloudflare.com/client/v4/accounts/acc1/pages/projects/my-site/deployments/0a1b2c3d-1111-2222-3333-444455556666/retry, headers: { Authorization: "Bearer tok_cf_test_0123456789" } }
+        respond: { status: 200, body: { result: { id: dep2, short_id: def456, environment: production, url: "https://def456.my-site.pages.dev", latest_stage: { name: queued, status: active } } } }
+    expect:
+      risk: medium
+      result: { id: dep2, status: active }
+
+  - name: firewall_rule_add is high risk and shows the existing rules
+    action: firewall_rule_add
+    params: { zone: example.com, action: block, expression: "(ip.src eq 203.0.113.9)", description: Block one address }
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones, query: { name: example.com } }
+        respond: { status: 200, body: { result: [ { id: z1, name: example.com } ] } }
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones/z1/rulesets/phases/http_request_firewall_custom/entrypoint }
+        respond: { status: 200, body: { result: { id: rs1, rules: [ { id: ru1, description: Existing rule, action: log, enabled: true } ] } } }
+      - request:
+          method: POST
+          url: https://api.cloudflare.com/client/v4/zones/z1/rulesets/rs1/rules
+          headers: { Authorization: "Bearer tok_cf_test_0123456789" }
+          body: { action: block, expression: "(ip.src eq 203.0.113.9)", description: Block one address, enabled: true }
+        respond: { status: 200, body: { result: { id: rs1, rules: [ { id: ru1, description: Existing rule, action: log, enabled: true }, { id: ru2, description: Block one address, action: block, expression: "(ip.src eq 203.0.113.9)", enabled: true } ] } } }
+    expect:
+      risk: high
+      objects: ["description: Existing rule"]
+      result: { count: 2 }
+
+  - name: firewall_rule_set changes one rule and shows the rules first
+    action: firewall_rule_set
+    params: { zone: example.com, rule_id: 0123456789abcdef0123456789abcdef, enabled: false }
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones, query: { name: example.com } }
+        respond: { status: 200, body: { result: [ { id: z1, name: example.com } ] } }
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones/z1/rulesets/phases/http_request_firewall_custom/entrypoint }
+        respond: { status: 200, body: { result: { id: rs1, rules: [ { id: 0123456789abcdef0123456789abcdef, description: Block bots, action: block, expression: "(cf.client.bot)", enabled: true } ] } } }
+      - request: { method: PATCH, url: https://api.cloudflare.com/client/v4/zones/z1/rulesets/rs1/rules/0123456789abcdef0123456789abcdef, headers: { Authorization: "Bearer tok_cf_test_0123456789" }, body: { enabled: false } }
+        respond: { status: 200, body: { result: { id: rs1, rules: [ { id: 0123456789abcdef0123456789abcdef, description: Block bots, action: block, expression: "(cf.client.bot)", enabled: false } ] } } }
+    expect:
+      risk: high
+      objects: ["description: Block bots"]
+      result: { items: [ { id: 0123456789abcdef0123456789abcdef, enabled: false } ] }

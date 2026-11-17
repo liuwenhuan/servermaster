@@ -1,0 +1,781 @@
+api: 1
+id: cloudflare
+name: Cloudflare
+version: 1.0.0
+description: 通过 AI 助手查看和配置 Cloudflare：域名、DNS、缓存、SSL 等设置、WAF 自定义规则、Workers / Pages / R2 / 隧道、流量分析。
+author: ServerMaster
+homepage: https://developers.cloudflare.com/api/
+license: MIT
+profiles: multiple
+
+permissions:
+  network:
+    - api.cloudflare.com
+  secrets: [api_token]
+
+settings:
+  - key: api_token
+    label: API 令牌
+    type: secret
+    required: true
+    help: |
+      ## 创建 Cloudflare API 令牌
+
+      本插件**只使用 API 令牌（API Token）**，不使用 Global API Key：令牌可以限定权限和资源范围，泄露后可单独撤销。
+
+      ### 步骤
+
+      1. 登录 Cloudflare 控制台，右上角头像 → **My Profile（我的个人资料）** → **API Tokens（API 令牌）** → **Create Token（创建令牌）**。
+         请在**个人资料**里创建（用户令牌）；在「账户 → Account API Tokens」创建的账户令牌不能用「测试连接」使用的校验接口，会被误判为无效。
+      2. 选择 **Create Custom Token（创建自定义令牌）**，起个名字，例如 `servermaster`。
+      3. **Permissions（权限）**：只授予你想让助手做的事，见下表。想要只读，就全部选 Read。
+      4. **Zone Resources / Account Resources（资源范围）**：选 *Include → Specific zone / Specific account*，只选需要的域名和账户。**不要选 All zones / All accounts，除非确实需要。**
+      5. 可选但推荐：**Client IP Address Filtering（IP 过滤）** 填你的出口 IP；**TTL（有效期）** 设一个结束日期，到期后重新生成。
+      6. 点 **Continue to summary → Create Token**。令牌**只显示这一次**，请立即复制，粘贴到下面的「API 令牌」框。
+      7. 点「测试连接」：应显示令牌有效（active）。
+
+      ### 权限对照表
+
+      | 想让助手做的事 | 令牌权限（Permissions） | 对应动作 |
+      | --- | --- | --- |
+      | 看域名列表和详情 | Zone → Zone → Read | zones, zone_get |
+      | 看 SSL / 缓存等设置 | Zone → Zone Settings → Read | settings_get |
+      | 改 SSL / 缓存等设置 | Zone → Zone Settings → Edit | settings_set, browser_cache_ttl_set |
+      | 看 DNS | Zone → DNS → Read | dns_list, dns_get |
+      | 增删改 DNS | Zone → DNS → Edit | dns_create, dns_update, dns_delete |
+      | 清缓存 | Zone → Cache Purge → Purge | purge_cache_urls, purge_cache_all |
+      | 看 WAF 自定义规则 | Zone → Zone WAF → Read（或 Firewall Services → Read） | firewall_rules |
+      | 增改 WAF 自定义规则 | Zone → Zone WAF → Edit（或 Firewall Services → Edit） | firewall_rule_add, firewall_rule_set |
+      | 看流量分析 | Zone → Analytics → Read | analytics |
+      | 账户列表 | Account → Account Settings → Read | accounts（其他账户级动作只需要能看到该账户下的域名） |
+      | 看 Workers | Account → Workers Scripts → Read | workers_list |
+      | 看 / 重试 Pages | Account → Cloudflare Pages → Read / Edit | pages_projects, pages_deployments, pages_deploy_retry |
+      | 查 Workers 日志（Observability） | Account → Workers Observability → Read | workers_logs |
+      | 看 R2 存储桶 | Account → Workers R2 Storage → Read | r2_buckets |
+      | 看隧道 | Account → Cloudflare Tunnel → Read | tunnels |
+
+      资源范围里要包含对应的域名（Zone 权限）或账户（Account 权限）。缺权限时 Cloudflare 返回 403，助手会把原因告诉你。
+
+      ### 安全
+
+      - 令牌只保存在系统钥匙串里，不会写进配置文件，也不会发给 AI 模型。
+      - 本插件**不做**：删除域名或账户、改账单、管理 API 令牌或成员、上传 Workers 脚本。
+      - 怀疑泄露时，回到 Cloudflare 控制台的 API Tokens 页点 **Roll / Delete** 即可立即作废。
+
+      ### 多个账号
+
+      点「新增配置档」可以保存多个令牌（例如两个 Cloudflare 账号），给每个起一个名字；其中一个设为默认。助手调用动作时可以用 `account` 参数指定配置档，不指定就用默认。
+  - key: default_account
+    label: 默认账户名称
+    type: string
+    help: 令牌能访问多个 Cloudflare 账户时填账户名称（用来在列出域名、Workers、Pages、R2、隧道时只看这个账户）。只有一个账户时留空。
+
+auth:
+  - host: api.cloudflare.com
+    header: Authorization
+    value: "Bearer {{secret.api_token}}"
+
+healthcheck:
+  request:
+    method: GET
+    url: https://api.cloudflare.com/client/v4/user/tokens/verify
+  expect:
+    path: result.status
+    equals: active
+
+actions:
+  # ------------------------------------------------------------------ 只读
+
+  - name: verify_token
+    summary: Check that the API token is valid and show its status and expiry.
+    describe: 校验 Cloudflare API 令牌
+    risk: low
+    steps:
+      - id: v
+        request: { url: "https://api.cloudflare.com/client/v4/user/tokens/verify" }
+        error_path: errors.0.message
+    result:
+      from: steps.v.result
+      fields: [id, status, expires_on, not_before]
+
+  - name: accounts
+    summary: List the Cloudflare accounts the token can see (id, name, type).
+    describe: 列出 Cloudflare 账户
+    risk: low
+    steps:
+      - id: a
+        request:
+          url: "https://api.cloudflare.com/client/v4/accounts"
+          query: { name: "{{settings.default_account}}" }
+        paginate: { page_param: page, per_page_param: per_page, per_page: 50, max_pages: 3, total_pages: result_info.total_pages }
+        error_path: errors.0.message
+    result:
+      from: steps.a.result
+      fields: [id, name, type]
+      limit: 100
+
+  - name: zones
+    summary: List the zones (domains) the token can see, optionally filtered by name or status. Use this first to find the exact domain name.
+    describe: 列出 Cloudflare 域名
+    risk: low
+    params:
+      - { name: name, type: string, desc: "Domain name filter, for example example.com." }
+      - { name: status, type: choice, choices: [active, pending, initializing, moved], desc: "Zone status filter." }
+    steps:
+      - id: z
+        request:
+          url: "https://api.cloudflare.com/client/v4/zones"
+          query:
+            name: "{{params.name}}"
+            status: "{{params.status}}"
+            account.name: "{{settings.default_account}}"
+        paginate: { page_param: page, per_page_param: per_page, per_page: 50, max_pages: 4, total_pages: result_info.total_pages }
+        error_path: errors.0.message
+    result:
+      from: steps.z.result
+      fields: [id, name, status, paused, type, plan=plan.name, name_servers, account=account.name]
+      limit: 200
+
+  - name: zone_get
+    summary: Show one zone by domain name, with plan, status, name servers and account.
+    describe: 查看域名 {{params.zone}} 的详情
+    risk: low
+    params:
+      - { name: zone, type: string, required: true, desc: "Domain name, for example example.com (not the zone id)." }
+    steps:
+      - id: z
+        request:
+          url: "https://api.cloudflare.com/client/v4/zones"
+          query: { name: "{{params.zone}}", "account.name": "{{settings.default_account}}", per_page: 1 }
+        pick: result.0
+        when_not_found: { error: "找不到域名 {{params.zone}}（拼写错误，或令牌没有这个域名的权限）" }
+        error_path: errors.0.message
+    result:
+      from: steps.z
+      fields: [id, name, status, paused, type, plan=plan.name, name_servers, original_name_servers, activated_on, modified_on, account=account.name]
+
+  - name: settings_get
+    summary: Show the settings of a zone (SSL mode, always use HTTPS, minimum TLS, cache level, browser cache TTL, development mode ...).
+    describe: 查看域名 {{params.zone}} 的设置
+    risk: low
+    params:
+      - { name: zone, type: string, required: true, desc: "Domain name, for example example.com." }
+    steps:
+      - id: z
+        request:
+          url: "https://api.cloudflare.com/client/v4/zones"
+          query: { name: "{{params.zone}}", "account.name": "{{settings.default_account}}", per_page: 1 }
+        pick: result.0
+        when_not_found: { error: "找不到域名 {{params.zone}}（拼写错误，或令牌没有这个域名的权限）" }
+        error_path: errors.0.message
+      - id: s
+        request: { url: "https://api.cloudflare.com/client/v4/zones/{{steps.z.id}}/settings" }
+        error_path: errors.0.message
+    result:
+      from: steps.s.result
+      fields: [id, value, editable, modified_on]
+      limit: 100
+
+  - name: dns_list
+    summary: List DNS records of a zone, optionally filtered by type, name or content.
+    describe: 查看 {{params.zone}} 的 DNS 记录
+    risk: low
+    params:
+      - { name: zone, type: string, required: true, desc: "Domain name, for example example.com." }
+      - { name: type, type: choice, choices: [A, AAAA, CNAME, MX, TXT, NS, SRV, CAA], desc: "Record type filter." }
+      - { name: name, type: string, desc: "Exact record name filter, fully qualified, for example www.example.com." }
+      - { name: content, type: string, desc: "Exact record content filter, for example an IP address." }
+    steps:
+      - id: z
+        request:
+          url: "https://api.cloudflare.com/client/v4/zones"
+          query: { name: "{{params.zone}}", "account.name": "{{settings.default_account}}", per_page: 1 }
+        pick: result.0
+        when_not_found: { error: "找不到域名 {{params.zone}}（拼写错误，或令牌没有这个域名的权限）" }
+        error_path: errors.0.message
+      - id: r
+        request:
+          url: "https://api.cloudflare.com/client/v4/zones/{{steps.z.id}}/dns_records"
+          query: { type: "{{params.type}}", name: "{{params.name}}", content: "{{params.content}}" }
+        paginate: { page_param: page, per_page_param: per_page, per_page: 100, max_pages: 5, total_pages: result_info.total_pages }
+        error_path: errors.0.message
+    result:
+      from: steps.r.result
+      fields: [id, type, name, content, ttl, proxied, priority, comment]
+      limit: 300
+
+  - name: dns_get
+    summary: Show one DNS record by its record id (from dns_list).
+    describe: 查看 {{params.zone}} 的一条 DNS 记录
+    risk: low
+    params:
+      - { name: zone, type: string, required: true, desc: "Domain name, for example example.com." }
+      - { name: record_id, type: string, required: true, desc: "DNS record id as returned by dns_list.", pattern: "^[0-9a-f]{32}$" }
+    steps:
+      - id: z
+        request:
+          url: "https://api.cloudflare.com/client/v4/zones"
+          query: { name: "{{params.zone}}", "account.name": "{{settings.default_account}}", per_page: 1 }
+        pick: result.0
+        when_not_found: { error: "找不到域名 {{params.zone}}（拼写错误，或令牌没有这个域名的权限）" }
+        error_path: errors.0.message
+      - id: r
+        request: { url: "https://api.cloudflare.com/client/v4/zones/{{steps.z.id}}/dns_records/{{params.record_id}}" }
+        error_path: errors.0.message
+    result:
+      from: steps.r.result
+      fields: [id, type, name, content, ttl, proxied, priority, comment, created_on, modified_on]
+
+  - name: firewall_rules
+    summary: List the WAF custom rules of a zone (id, description, action, expression, enabled). The zone must already have a custom rules ruleset.
+    describe: 查看 {{params.zone}} 的 WAF 自定义规则
+    risk: low
+    params:
+      - { name: zone, type: string, required: true, desc: "Domain name, for example example.com." }
+    steps:
+      - id: z
+        request:
+          url: "https://api.cloudflare.com/client/v4/zones"
+          query: { name: "{{params.zone}}", "account.name": "{{settings.default_account}}", per_page: 1 }
+        pick: result.0
+        when_not_found: { error: "找不到域名 {{params.zone}}（拼写错误，或令牌没有这个域名的权限）" }
+        error_path: errors.0.message
+      - id: e
+        request: { url: "https://api.cloudflare.com/client/v4/zones/{{steps.z.id}}/rulesets/phases/http_request_firewall_custom/entrypoint" }
+        error_path: errors.0.message
+    result:
+      from: steps.e.result.rules
+      fields: [id, description, action, expression, enabled, last_updated]
+      limit: 200
+
+  - name: workers_list
+    summary: List the Workers scripts of the account (name and dates only, never the code).
+    describe: 列出 Cloudflare Workers 脚本
+    risk: low
+    steps:
+      - id: a
+        request:
+          url: "https://api.cloudflare.com/client/v4/zones"
+          query: { "account.name": "{{settings.default_account}}", per_page: 1 }
+        pick: result.0.account.id
+        when_not_found: { error: "找不到 Cloudflare 账户（令牌看不到任何域名，或设置里的默认账户名称不对）" }
+        error_path: errors.0.message
+      - id: w
+        request: { url: "https://api.cloudflare.com/client/v4/accounts/{{steps.a}}/workers/scripts" }
+        error_path: errors.0.message
+    result:
+      from: steps.w.result
+      fields: [id, created_on, modified_on, usage_model]
+      limit: 200
+
+  - name: pages_projects
+    summary: List the Cloudflare Pages projects of the account with their domains and latest deployment status.
+    describe: 列出 Cloudflare Pages 项目
+    risk: low
+    steps:
+      - id: a
+        request:
+          url: "https://api.cloudflare.com/client/v4/zones"
+          query: { "account.name": "{{settings.default_account}}", per_page: 1 }
+        pick: result.0.account.id
+        when_not_found: { error: "找不到 Cloudflare 账户（令牌看不到任何域名，或设置里的默认账户名称不对）" }
+        error_path: errors.0.message
+      - id: p
+        request: { url: "https://api.cloudflare.com/client/v4/accounts/{{steps.a}}/pages/projects" }
+        error_path: errors.0.message
+    result:
+      from: steps.p.result
+      fields: [name, subdomain, domains, production_branch, created_on, latest_deployment_id=latest_deployment.id, latest_status=latest_deployment.latest_stage.status]
+      limit: 100
+
+  - name: pages_deployments
+    summary: List the deployments of a Cloudflare Pages project, newest first.
+    describe: 查看 Pages 项目 {{params.project}} 的部署
+    risk: low
+    params:
+      - { name: project, type: string, required: true, desc: "Pages project name as returned by pages_projects.", pattern: "^[a-z0-9][a-z0-9-]{0,57}$" }
+      - { name: environment, type: choice, choices: [production, preview], desc: "Only deployments of this environment." }
+    steps:
+      - id: a
+        request:
+          url: "https://api.cloudflare.com/client/v4/zones"
+          query: { "account.name": "{{settings.default_account}}", per_page: 1 }
+        pick: result.0.account.id
+        when_not_found: { error: "找不到 Cloudflare 账户（令牌看不到任何域名，或设置里的默认账户名称不对）" }
+        error_path: errors.0.message
+      - id: d
+        request:
+          url: "https://api.cloudflare.com/client/v4/accounts/{{steps.a}}/pages/projects/{{params.project}}/deployments"
+          query: { env: "{{params.environment}}" }
+        error_path: errors.0.message
+    result:
+      from: steps.d.result
+      fields: [id, short_id, environment, created_on, url, status=latest_stage.status, branch=deployment_trigger.metadata.branch, commit=deployment_trigger.metadata.commit_hash]
+      limit: 30
+
+  - name: workers_logs
+    summary: "Query Workers Observability events (logs) of the account for the last N hours, newest first. Read-only (a dry-run query that is not saved), but sent as POST. Returns the matching events."
+    describe: '查询 Workers 最近 {{params.hours}} 小时的日志（最多 {{params.limit}} 条）'
+    risk: medium
+    params:
+      - { name: hours, type: int, default: 1, min: 1, max: 168, desc: "How many hours back from now to search." }
+      - { name: limit, type: int, default: 20, min: 1, max: 100, desc: "Maximum number of events." }
+    steps:
+      - id: a
+        request:
+          url: "https://api.cloudflare.com/client/v4/zones"
+          query: { "account.name": "{{settings.default_account}}", per_page: 1 }
+        pick: result.0.account.id
+        when_not_found: { error: "找不到 Cloudflare 账户（令牌看不到任何域名，或设置里的默认账户名称不对）" }
+        error_path: errors.0.message
+      - id: q
+        request:
+          method: POST
+          url: "https://api.cloudflare.com/client/v4/accounts/{{steps.a}}/workers/observability/telemetry/query"
+          body:
+            queryId: vpsm-adhoc
+            view: events
+            dry: true
+            limit: "{{params.limit}}"
+            timeframe: { from: "{{now|add_hours(-params.hours ?? 1)|epoch_ms}}", to: "{{now|epoch_ms}}" }
+            parameters: { datasets: [cloudflare-workers] }
+        error_path: errors.0.message
+    result:
+      from: steps.q.result.events.events
+      limit: 100
+
+  - name: r2_buckets
+    summary: List the R2 storage buckets of the account (name, location, creation date).
+    describe: 列出 R2 存储桶
+    risk: low
+    steps:
+      - id: a
+        request:
+          url: "https://api.cloudflare.com/client/v4/zones"
+          query: { "account.name": "{{settings.default_account}}", per_page: 1 }
+        pick: result.0.account.id
+        when_not_found: { error: "找不到 Cloudflare 账户（令牌看不到任何域名，或设置里的默认账户名称不对）" }
+        error_path: errors.0.message
+      - id: b
+        request: { url: "https://api.cloudflare.com/client/v4/accounts/{{steps.a}}/r2/buckets" }
+        error_path: errors.0.message
+    result:
+      from: steps.b.result.buckets
+      fields: [name, location, creation_date]
+      limit: 200
+
+  - name: tunnels
+    summary: List the Cloudflare Tunnels of the account with their status (healthy, degraded, down, inactive).
+    describe: 列出 Cloudflare 隧道
+    risk: low
+    steps:
+      - id: a
+        request:
+          url: "https://api.cloudflare.com/client/v4/zones"
+          query: { "account.name": "{{settings.default_account}}", per_page: 1 }
+        pick: result.0.account.id
+        when_not_found: { error: "找不到 Cloudflare 账户（令牌看不到任何域名，或设置里的默认账户名称不对）" }
+        error_path: errors.0.message
+      - id: t
+        request:
+          url: "https://api.cloudflare.com/client/v4/accounts/{{steps.a}}/cfd_tunnel"
+          query: { is_deleted: false }
+        paginate: { page_param: page, per_page_param: per_page, per_page: 50, max_pages: 3, total_pages: result_info.total_pages }
+        error_path: errors.0.message
+    result:
+      from: steps.t.result
+      fields: [id, name, status, tun_type, created_at, conns_active_at]
+      limit: 100
+
+  - name: analytics
+    summary: "Daily traffic of a zone for the last N days (UTC, today included) from the GraphQL Analytics API - requests, cached requests, bytes, threats, page views and status code counts. days=1 is about the last 24 hours, days=7 the last week."
+    describe: 查看 {{params.zone}} 最近 {{params.days}} 天的流量分析
+    risk: low
+    params:
+      - { name: zone, type: string, required: true, desc: "Domain name, for example example.com." }
+      - { name: days, type: int, default: 7, min: 1, max: 31, desc: "How many days back from today (UTC), today included as the last day: 1 = yesterday and today (about the last 24 hours), 7 = the last week." }
+    steps:
+      - id: z
+        request:
+          url: "https://api.cloudflare.com/client/v4/zones"
+          query: { name: "{{params.zone}}", "account.name": "{{settings.default_account}}", per_page: 1 }
+        pick: result.0
+        when_not_found: { error: "找不到域名 {{params.zone}}（拼写错误，或令牌没有这个域名的权限）" }
+        error_path: errors.0.message
+      - id: g
+        request:
+          graphql_read: true   # a literal GraphQL query (no mutation): rated read-only although it is a POST
+          method: POST
+          url: "https://api.cloudflare.com/client/v4/graphql"
+          body:
+            query: "query Traffic($zone: String!, $start: Date!, $end: Date!) { viewer { zones(filter: { zoneTag: $zone }) { httpRequests1dGroups(limit: 31, orderBy: [date_ASC], filter: { date_geq: $start, date_leq: $end }) { dimensions { date } sum { requests cachedRequests bytes cachedBytes threats pageViews responseStatusMap { edgeResponseStatus requests } } } } } }"
+            variables:
+              zone: "{{steps.z.id}}"
+              start: "{{today|add_days(-params.days ?? 7)}}"
+              end: "{{today}}"
+        error_path: errors.0.message
+    result:
+      from: steps.g.data.viewer.zones.0.httpRequests1dGroups
+      fields: [date=dimensions.date, requests=sum.requests, cached_requests=sum.cachedRequests, bytes=sum.bytes, cached_bytes=sum.cachedBytes, threats=sum.threats, page_views=sum.pageViews, status_codes=sum.responseStatusMap]
+      limit: 31
+
+  # ------------------------------------------------------------------ 变更（中）
+
+  - name: dns_create
+    summary: Create a DNS record in a zone (A, AAAA, CNAME, TXT, MX ...). Check dns_list first so that you do not duplicate a record.
+    describe: '在 {{params.zone}} 新增 {{params.type}} 记录 {{params.name}} → {{params.content}}（TTL {{params.ttl}}，代理：{{params.proxied|default:"默认关闭"}}）'
+    risk: medium
+    params:
+      - { name: zone, type: string, required: true, desc: "Domain name, for example example.com." }
+      - { name: type, type: choice, required: true, choices: [A, AAAA, CNAME, MX, TXT, NS, SRV, CAA], desc: "Record type." }
+      - { name: name, type: string, required: true, desc: "Record name: a label (www), the zone apex (@) or a fully qualified name." }
+      - { name: content, type: string, required: true, desc: "Record content: IP address, target host name or text." }
+      - { name: ttl, type: int, default: 1, min: 1, max: 86400, desc: "Time to live in seconds; 1 means automatic." }
+      - { name: proxied, type: bool, desc: "Send traffic through Cloudflare (orange cloud). Only for A, AAAA and CNAME." }
+      - { name: priority, type: int, min: 0, max: 65535, desc: "Priority, required for MX and SRV records." }
+      - { name: comment, type: string, max_len: 100, desc: "Free comment shown in the dashboard." }
+    steps:
+      - id: z
+        request:
+          url: "https://api.cloudflare.com/client/v4/zones"
+          query: { name: "{{params.zone}}", "account.name": "{{settings.default_account}}", per_page: 1 }
+        pick: result.0
+        when_not_found: { error: "找不到域名 {{params.zone}}（拼写错误，或令牌没有这个域名的权限）" }
+        error_path: errors.0.message
+      - id: c
+        request:
+          method: POST
+          url: "https://api.cloudflare.com/client/v4/zones/{{steps.z.id}}/dns_records"
+          body:
+            type: "{{params.type}}"
+            name: "{{params.name}}"
+            content: "{{params.content}}"
+            ttl: "{{params.ttl}}"
+            proxied: "{{params.proxied}}"
+            priority: "{{params.priority}}"
+            comment: "{{params.comment}}"
+        error_path: errors.0.message
+    result:
+      from: steps.c.result
+      fields: [id, type, name, content, ttl, proxied, priority, comment]
+
+  - name: dns_update
+    summary: Change fields of an existing DNS record (record_id from dns_list). Only the fields you pass are changed.
+    describe: '修改 {{params.zone}} 的 DNS 记录 {{params.record_id}}'
+    risk: medium
+    params:
+      - { name: zone, type: string, required: true, desc: "Domain name, for example example.com." }
+      - { name: record_id, type: string, required: true, desc: "DNS record id as returned by dns_list.", pattern: "^[0-9a-f]{32}$" }
+      - { name: type, type: choice, choices: [A, AAAA, CNAME, MX, TXT, NS, SRV, CAA], desc: "New record type." }
+      - { name: name, type: string, desc: "New record name." }
+      - { name: content, type: string, desc: "New record content." }
+      - { name: ttl, type: int, min: 1, max: 86400, desc: "New TTL in seconds; 1 means automatic." }
+      - { name: proxied, type: bool, desc: "Turn the Cloudflare proxy on or off." }
+      - { name: priority, type: int, min: 0, max: 65535, desc: "New priority (MX, SRV)." }
+      - { name: comment, type: string, max_len: 100, desc: "New comment." }
+    preview:
+      title: 将被修改的 DNS 记录
+      steps:
+        - id: pz
+          request:
+            url: "https://api.cloudflare.com/client/v4/zones"
+            query: { name: "{{params.zone}}", "account.name": "{{settings.default_account}}", per_page: 1 }
+          pick: result.0
+          when_not_found: { error: "找不到域名 {{params.zone}}（拼写错误，或令牌没有这个域名的权限）" }
+          error_path: errors.0.message
+        - id: pr
+          request: { url: "https://api.cloudflare.com/client/v4/zones/{{steps.pz.id}}/dns_records/{{params.record_id}}" }
+          pick: result
+          error_path: errors.0.message
+      show:
+        from: steps.pr
+        fields: [type, name, content, ttl, proxied]
+    steps:
+      - id: u
+        request:
+          method: PATCH
+          url: "https://api.cloudflare.com/client/v4/zones/{{steps.pz.id}}/dns_records/{{params.record_id}}"
+          body:
+            type: "{{params.type}}"
+            name: "{{params.name}}"
+            content: "{{params.content}}"
+            ttl: "{{params.ttl}}"
+            proxied: "{{params.proxied}}"
+            priority: "{{params.priority}}"
+            comment: "{{params.comment}}"
+        error_path: errors.0.message
+    result:
+      from: steps.u.result
+      fields: [id, type, name, content, ttl, proxied, priority, comment]
+
+  - name: purge_cache_urls
+    summary: Purge cached files of a zone by URL, by cache tag or by host name. Give at least one of urls, tags, hosts (URLs must be full and belong to the zone; at most 30 per call).
+    describe: '清除 {{params.zone}} 的指定缓存（URL：{{params.urls|json|default:"无"}}；标签：{{params.tags|json|default:"无"}}；主机：{{params.hosts|json|default:"无"}}）'
+    risk: medium
+    params:
+      - { name: zone, type: string, required: true, desc: "Domain name, for example example.com." }
+      - { name: urls, type: strings, desc: "Full URLs to purge, for example https://example.com/style.css." }
+      - { name: tags, type: strings, desc: "Cache-Tag values to purge (Enterprise plans)." }
+      - { name: hosts, type: strings, desc: "Host names whose cache is purged, for example www.example.com." }
+    steps:
+      - id: z
+        request:
+          url: "https://api.cloudflare.com/client/v4/zones"
+          query: { name: "{{params.zone}}", "account.name": "{{settings.default_account}}", per_page: 1 }
+        pick: result.0
+        when_not_found: { error: "找不到域名 {{params.zone}}（拼写错误，或令牌没有这个域名的权限）" }
+        error_path: errors.0.message
+      - id: p
+        request:
+          method: POST
+          url: "https://api.cloudflare.com/client/v4/zones/{{steps.z.id}}/purge_cache"
+          body:
+            files: "{{params.urls}}"
+            tags: "{{params.tags}}"
+            hosts: "{{params.hosts}}"
+        error_path: errors.0.message
+    result:
+      from: steps.p.result
+      fields: [id]
+
+  - name: settings_set
+    summary: "Change one zone setting. Allowed settings: ssl (off, flexible, full, strict), always_use_https (on, off), min_tls_version (1.0, 1.1, 1.2, 1.3), tls_1_3 (on, off, zrt), development_mode (on, off), automatic_https_rewrites (on, off), security_level (essentially_off, low, medium, high, under_attack), cache_level (aggressive, basic, simplified). Read the current value with settings_get first."
+    describe: '把 {{params.zone}} 的设置 {{params.setting}} 改为 {{params.value}}'
+    risk: medium
+    params:
+      - { name: zone, type: string, required: true, desc: "Domain name, for example example.com." }
+      - name: setting
+        type: choice
+        required: true
+        choices: [ssl, always_use_https, min_tls_version, tls_1_3, development_mode, automatic_https_rewrites, security_level, cache_level]
+        desc: "Which setting to change."
+      - { name: value, type: string, required: true, desc: "New value, as listed for that setting.", pattern: "^[a-z0-9_.]{1,32}$" }
+    preview:
+      title: 设置当前值
+      steps:
+        - id: pz
+          request:
+            url: "https://api.cloudflare.com/client/v4/zones"
+            query: { name: "{{params.zone}}", "account.name": "{{settings.default_account}}", per_page: 1 }
+          pick: result.0
+          when_not_found: { error: "找不到域名 {{params.zone}}（拼写错误，或令牌没有这个域名的权限）" }
+          error_path: errors.0.message
+        - id: ps
+          request: { url: "https://api.cloudflare.com/client/v4/zones/{{steps.pz.id}}/settings/{{params.setting}}" }
+          pick: result
+          error_path: errors.0.message
+      show:
+        from: steps.ps
+        fields: [id, value]
+    steps:
+      - id: s
+        request:
+          method: PATCH
+          url: "https://api.cloudflare.com/client/v4/zones/{{steps.pz.id}}/settings/{{params.setting}}"
+          body: { value: "{{params.value}}" }
+        error_path: errors.0.message
+    result:
+      from: steps.s.result
+      fields: [id, value, modified_on]
+
+  - name: browser_cache_ttl_set
+    summary: Set the Browser Cache TTL of a zone in seconds (0 respects the origin headers; otherwise one of Cloudflare's allowed values such as 1800, 3600, 14400, 86400, 604800, 2592000, 31536000).
+    describe: '把 {{params.zone}} 的浏览器缓存 TTL 改为 {{params.seconds}} 秒'
+    risk: medium
+    params:
+      - { name: zone, type: string, required: true, desc: "Domain name, for example example.com." }
+      - { name: seconds, type: int, required: true, min: 0, max: 31536000, desc: "Browser cache TTL in seconds; 0 respects existing headers." }
+    steps:
+      - id: z
+        request:
+          url: "https://api.cloudflare.com/client/v4/zones"
+          query: { name: "{{params.zone}}", "account.name": "{{settings.default_account}}", per_page: 1 }
+        pick: result.0
+        when_not_found: { error: "找不到域名 {{params.zone}}（拼写错误，或令牌没有这个域名的权限）" }
+        error_path: errors.0.message
+      - id: s
+        request:
+          method: PATCH
+          url: "https://api.cloudflare.com/client/v4/zones/{{steps.z.id}}/settings/browser_cache_ttl"
+          body: { value: "{{params.seconds}}" }
+        error_path: errors.0.message
+    result:
+      from: steps.s.result
+      fields: [id, value, modified_on]
+
+  - name: pages_deploy_retry
+    summary: Retry a failed or stuck Cloudflare Pages deployment (deployment id from pages_deployments).
+    describe: '重试 Pages 项目 {{params.project}} 的部署 {{params.deployment_id}}'
+    risk: medium
+    params:
+      - { name: project, type: string, required: true, desc: "Pages project name.", pattern: "^[a-z0-9][a-z0-9-]{0,57}$" }
+      - { name: deployment_id, type: string, required: true, desc: "Deployment id as returned by pages_deployments.", pattern: "^[0-9a-f-]{8,40}$" }
+    steps:
+      - id: a
+        request:
+          url: "https://api.cloudflare.com/client/v4/zones"
+          query: { "account.name": "{{settings.default_account}}", per_page: 1 }
+        pick: result.0.account.id
+        when_not_found: { error: "找不到 Cloudflare 账户（令牌看不到任何域名，或设置里的默认账户名称不对）" }
+        error_path: errors.0.message
+      - id: r
+        request:
+          method: POST
+          url: "https://api.cloudflare.com/client/v4/accounts/{{steps.a}}/pages/projects/{{params.project}}/deployments/{{params.deployment_id}}/retry"
+        error_path: errors.0.message
+    result:
+      from: steps.r.result
+      fields: [id, short_id, environment, url, status=latest_stage.status]
+
+  # ------------------------------------------------------------------ 高风险
+
+  - name: dns_delete
+    summary: Delete one DNS record (record_id from dns_list). The user sees the real record before approving. Cannot be undone.
+    describe: '删除 {{params.zone}} 的 DNS 记录 {{params.record_id}}'
+    risk: high
+    params:
+      - { name: zone, type: string, required: true, desc: "Domain name, for example example.com." }
+      - { name: record_id, type: string, required: true, desc: "DNS record id as returned by dns_list.", pattern: "^[0-9a-f]{32}$" }
+    preview:
+      title: 将被删除的 DNS 记录
+      steps:
+        - id: pz
+          request:
+            url: "https://api.cloudflare.com/client/v4/zones"
+            query: { name: "{{params.zone}}", "account.name": "{{settings.default_account}}", per_page: 1 }
+          pick: result.0
+          when_not_found: { error: "找不到域名 {{params.zone}}（拼写错误，或令牌没有这个域名的权限）" }
+          error_path: errors.0.message
+        - id: pr
+          request: { url: "https://api.cloudflare.com/client/v4/zones/{{steps.pz.id}}/dns_records/{{params.record_id}}" }
+          pick: result
+          error_path: errors.0.message
+      show:
+        from: steps.pr
+        fields: [type, name, content, ttl, proxied]
+    steps:
+      - id: d
+        request:
+          method: DELETE
+          url: "https://api.cloudflare.com/client/v4/zones/{{steps.pz.id}}/dns_records/{{params.record_id}}"
+        error_path: errors.0.message
+    result:
+      from: steps.d.result
+      fields: [id]
+
+  - name: purge_cache_all
+    summary: Purge the entire cache of a zone. Every request goes to the origin until the cache is warm again, so confirm the impact with the user first.
+    describe: '清除 {{params.zone}} 的全部缓存（回源压力会短时间变大）'
+    risk: high
+    params:
+      - { name: zone, type: string, required: true, desc: "Domain name, for example example.com." }
+    steps:
+      - id: z
+        request:
+          url: "https://api.cloudflare.com/client/v4/zones"
+          query: { name: "{{params.zone}}", "account.name": "{{settings.default_account}}", per_page: 1 }
+        pick: result.0
+        when_not_found: { error: "找不到域名 {{params.zone}}（拼写错误，或令牌没有这个域名的权限）" }
+        error_path: errors.0.message
+      - id: p
+        request:
+          method: POST
+          url: "https://api.cloudflare.com/client/v4/zones/{{steps.z.id}}/purge_cache"
+          body: { purge_everything: true }
+        error_path: errors.0.message
+    result:
+      from: steps.p.result
+      fields: [id]
+
+  - name: firewall_rule_add
+    summary: "Add a WAF custom rule to a zone (it must already have a custom rules ruleset; see firewall_rules). A wrong expression with action block can lock visitors out, so state the rule to the user in plain words."
+    describe: '在 {{params.zone}} 新增 WAF 自定义规则：当 {{params.expression}} 时 {{params.action}}（{{params.description}}）'
+    risk: high
+    params:
+      - { name: zone, type: string, required: true, desc: "Domain name, for example example.com." }
+      - { name: action, type: choice, required: true, choices: [block, challenge, managed_challenge, js_challenge, log], desc: "What to do with matching requests." }
+      - { name: expression, type: string, required: true, max_len: 4000, desc: "Cloudflare rules expression, for example (ip.src eq 1.2.3.4) or (http.request.uri.path contains \"/wp-login.php\")." }
+      - { name: description, type: string, required: true, max_len: 200, desc: "Short description of the rule." }
+      - { name: enabled, type: bool, default: true, desc: "Whether the rule is active." }
+    preview:
+      title: 现有的自定义规则（新规则将追加在后面）
+      steps:
+        - id: pz
+          request:
+            url: "https://api.cloudflare.com/client/v4/zones"
+            query: { name: "{{params.zone}}", "account.name": "{{settings.default_account}}", per_page: 1 }
+          pick: result.0
+          when_not_found: { error: "找不到域名 {{params.zone}}（拼写错误，或令牌没有这个域名的权限）" }
+          error_path: errors.0.message
+        - id: pe
+          request: { url: "https://api.cloudflare.com/client/v4/zones/{{steps.pz.id}}/rulesets/phases/http_request_firewall_custom/entrypoint" }
+          pick: result
+          when_not_found: { error: "这个域名还没有 WAF 自定义规则集：请先在控制台创建第一条自定义规则" }
+          error_path: errors.0.message
+      show:
+        from: steps.pe.rules
+        fields: [description, action, enabled]
+        limit: 50
+        summary: '新增：{{params.description}}（{{params.action}}）'
+    steps:
+      - id: a
+        request:
+          method: POST
+          url: "https://api.cloudflare.com/client/v4/zones/{{steps.pz.id}}/rulesets/{{steps.pe.id}}/rules"
+          body:
+            action: "{{params.action}}"
+            expression: "{{params.expression}}"
+            description: "{{params.description}}"
+            enabled: "{{params.enabled}}"
+        error_path: errors.0.message
+    result:
+      from: steps.a.result.rules
+      fields: [id, description, action, expression, enabled]
+      limit: 200
+
+  - name: firewall_rule_set
+    summary: "Change an existing WAF custom rule (rule id from firewall_rules): action, expression, description or enabled. Only the fields you pass are changed. Disabling a rule is safer than deleting it."
+    describe: '修改 {{params.zone}} 的 WAF 自定义规则 {{params.rule_id}}'
+    risk: high
+    params:
+      - { name: zone, type: string, required: true, desc: "Domain name, for example example.com." }
+      - { name: rule_id, type: string, required: true, desc: "Rule id as returned by firewall_rules.", pattern: "^[0-9a-f]{32}$" }
+      - { name: action, type: choice, choices: [block, challenge, managed_challenge, js_challenge, log], desc: "New action." }
+      - { name: expression, type: string, max_len: 4000, desc: "New rules expression." }
+      - { name: description, type: string, max_len: 200, desc: "New description." }
+      - { name: enabled, type: bool, desc: "Enable or disable the rule." }
+    preview:
+      title: 现有的自定义规则
+      steps:
+        - id: pz
+          request:
+            url: "https://api.cloudflare.com/client/v4/zones"
+            query: { name: "{{params.zone}}", "account.name": "{{settings.default_account}}", per_page: 1 }
+          pick: result.0
+          when_not_found: { error: "找不到域名 {{params.zone}}（拼写错误，或令牌没有这个域名的权限）" }
+          error_path: errors.0.message
+        - id: pe
+          request: { url: "https://api.cloudflare.com/client/v4/zones/{{steps.pz.id}}/rulesets/phases/http_request_firewall_custom/entrypoint" }
+          pick: result
+          when_not_found: { error: "这个域名还没有 WAF 自定义规则集" }
+          error_path: errors.0.message
+      show:
+        from: steps.pe.rules
+        fields: [id, description, action, expression, enabled]
+        limit: 50
+        summary: '将修改规则 {{params.rule_id}}'
+    steps:
+      - id: u
+        request:
+          method: PATCH
+          url: "https://api.cloudflare.com/client/v4/zones/{{steps.pz.id}}/rulesets/{{steps.pe.id}}/rules/{{params.rule_id}}"
+          body:
+            action: "{{params.action}}"
+            expression: "{{params.expression}}"
+            description: "{{params.description}}"
+            enabled: "{{params.enabled}}"
+        error_path: errors.0.message
+    result:
+      from: steps.u.result.rules
+      fields: [id, description, action, expression, enabled]
+      limit: 200

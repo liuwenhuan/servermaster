@@ -1,0 +1,33 @@
+# The smallest useful declarative plugin: one read-only action, no secrets, no settings.
+# It asks httpbin.org to echo a greeting back, which shows how params, query, pick and result fit together.
+api: 1
+id: hello
+name: Hello
+version: 1.0.0
+description: 最小的声明式插件示例：向 httpbin.org 发一个问候并返回回显。
+license: MIT
+profiles: single          # no accounts to choose from
+
+permissions:
+  network:
+    - httpbin.org         # the only host the plugin may reach
+
+healthcheck:
+  request: { method: GET, url: https://httpbin.org/get }
+  expect: { path: url }
+
+actions:
+  - name: greet
+    summary: Send a greeting to httpbin.org and return what it echoed (the greeting and the address it saw).
+    describe: 向 httpbin.org 问好：{{params.greeting}}
+    risk: low
+    params:
+      - { name: greeting, type: string, required: true, max_len: 60, desc: "The greeting text, for example hello." }
+    steps:
+      - id: g
+        request:
+          url: "https://httpbin.org/get"
+          query: { greeting: "{{params.greeting}}" }
+    result:
+      from: steps.g
+      fields: [greeting=args.greeting, url]

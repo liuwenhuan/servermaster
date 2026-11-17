@@ -1,0 +1,27 @@
+{
+  "code": "en",
+  "name": "English",
+  "strings": {
+    "参数「%s」不能大于 %v": "Parameter “%s” cannot be greater than %v",
+    "参数「%s」不能小于 %v": "Parameter “%s” cannot be less than %v",
+    "参数「%s」必须是 true 或 false": "Parameter “%s” must be true or false",
+    "参数「%s」必须是其中之一：%s": "Parameter “%s” must be one of: %s",
+    "参数「%s」必须是整数": "Parameter “%s” must be a whole number",
+    "参数「%s」的格式不对（要求 %s）": "Parameter “%s” has the wrong format (required: %s)",
+    "参数「%s」长度不能大于 %v": "Parameter “%s” cannot be longer than %v",
+    "参数「%s」长度不能小于 %v": "Parameter “%s” cannot be shorter than %v",
+    "没有给出结果": "The command did not report a result",
+    "版本": "Version",
+    "自测": "Self-test",
+    "列出自定义指令": "List the commands",
+    "查看自定义指令「%s」": "Show command “%s”",
+    "读取自定义指令的编写规范": "Read the specification for writing commands",
+    "检查自定义指令的写法（不保存）": "Check a command manifest (not saved)",
+    "试渲染自定义指令（不执行）": "Render a command without running it",
+    "保存自定义指令「%s」": "Save command “%s”",
+    "删除自定义指令「%s」": "Delete command “%s”",
+    "丢弃对内置指令「%s」的修改，恢复原样": "Discard your edits of built-in command “%s” and restore the original",
+    "恢复已删除的内置指令「%s」": "Restore the deleted built-in command “%s”",
+    "恢复所有已删除的内置指令": "Restore all deleted built-in commands"
+  }
+}

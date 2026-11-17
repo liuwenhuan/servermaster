@@ -1,0 +1,147 @@
+# ServerMaster redaction rules v1 — shared by both clients. Test vectors: shared/testdata/redact/cases.jsonl
+#
+# Semantics (both implementations must match the vectors byte for byte):
+#  1. Known values (L1) first. The store supplies, per server: alias, ip, hostname, user, password, key passphrase.
+#     Each value is replaced everywhere (exact, case-sensitive), longest value first, by ‹{alias}.{field}›.
+#     Users listed in `common_users` and values shorter than `min_known_len` are not replaced.
+#  2. Then `rules`, in order, on the text produced so far. A rule replaces its whole match, or only capture
+#     group `group` when given. The replacement is ‹{KIND}_{n}›: n counts distinct values per kind, in order of
+#     first appearance within the session; the same value always gets the same placeholder.
+#  3. `ipv4`/`ipv6` matches whose address falls in `private_cidrs` are left alone unless `redact_private: true`.
+#  4. A rule with `min_entropy` replaces a match only if its Shannon entropy (bits per character, over the
+#     match's characters) is at least that value.
+#  5. The result reports `count`: the number of replaced occurrences (known values included).
+#  6. Known values also include the secrets the user typed into the assistant (ask_secret): they get ‹SECRET_n› and are
+#     replaced like a server password from then on.
+#  7. A pattern match that lies inside a placeholder already in the text, or that equals the alias of a known server,
+#     is left alone (aliases are what the model uses to name servers).
+#  8. Matches of a `kind: HOST` rule (domain names) that equal a domain in `public_domains`, or end with "." plus one,
+#     are left alone: public sites, package mirrors and documentation names carry nothing about the user.
+#     Edit the list to taste; an entry covers its subdomains.
+#  9. Structured text (a JSON tool result) is redacted string by string after decoding, so escapes such as \n or
+#     \u003c never hide a value from the rules. The string value of a field whose name matches `secret_keys` is a
+#     secret as a whole (‹SECRET_n›), unless it is empty or already a placeholder; known values are replaced first.
+# Word boundaries `\b` are ASCII-only in every implementation (Go default; Rust: rewrite `\b` to `(?-u:\b)`;
+# Python: re.ASCII), so a CJK character next to an address still counts as a boundary.
+# All patterns use the common subset of Go RE2 and the Rust `regex` crate: no lookaround, no backreferences.
+version: 1
+min_known_len: 4
+common_users: [root, admin, ubuntu, debian, centos, rocky, alpine, ec2-user, opc, user, administrator]
+redact_private: false
+private_cidrs:
+  - 10.0.0.0/8
+  - 172.16.0.0/12
+  - 192.168.0.0/16
+  - 127.0.0.0/8
+  - 169.254.0.0/16
+  - 100.64.0.0/10
+  - "::1/128"
+  - "fc00::/7"
+  - "fe80::/10"
+secret_keys: '(?i)^([a-z0-9]+[_-])*(password|passwd|pwd|passphrase|secret|token|api[_-]?key|access[_-]?key|private[_-]?key)$|^(.*)(密码|口令|密钥|秘钥|令牌)$'
+# Domains (and their subdomains) the HOST rule keeps: public sites, mirrors, documentation, reserved example names.
+# Not listed on purpose: hosting suffixes whose subdomains name a user's machine (amazonaws.com, github.io, …).
+public_domains:
+  - example.com
+  - example.net
+  - example.org
+  - github.com
+  - githubusercontent.com
+  - gitlab.com
+  - bitbucket.org
+  - golang.org
+  - go.dev
+  - google.com
+  - googleapis.com
+  - gstatic.com
+  - cloudflare.com
+  - ubuntu.com
+  - debian.org
+  - centos.org
+  - rockylinux.org
+  - almalinux.org
+  - fedoraproject.org
+  - redhat.com
+  - alpinelinux.org
+  - archlinux.org
+  - kernel.org
+  - gnu.org
+  - docker.com
+  - docker.io
+  - npmjs.org
+  - npmjs.com
+  - pypi.org
+  - python.org
+  - nginx.org
+  - nginx.com
+  - apache.org
+  - mozilla.org
+  - letsencrypt.org
+  - wikipedia.org
+  - stackoverflow.com
+  - microsoft.com
+  - apple.com
+  - aliyun.com
+  - huaweicloud.com
+  - tsinghua.edu.cn
+  - ustc.edu.cn
+  - 163.com
+  - tencent.com
+  - qq.com
+  - baidu.com
+  - bing.com
+  - speedtest.net
+  - ipinfo.io
+  - ip.sb
+  - ifconfig.me
+  - openai.com
+  - anthropic.com
+rules:
+  - id: pem_private_key
+    kind: SECRET
+    pattern: '-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----'
+  - id: url_credentials
+    kind: SECRET
+    pattern: '\b[a-zA-Z][a-zA-Z0-9+.-]*://[^:/\s@]+:([^@/\s]+)@'
+    group: 1
+  - id: key_value_secret
+    kind: SECRET
+    pattern: '(?i)(password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key)"?(\s*[=:：]\s*)"?([^\s"'']+)'
+    group: 3
+  # Chinese key names: 密码=…, 口令：…, 数据库密码是 …, 令牌为 …. The value is printable ASCII without quotes or spaces
+  # (a following Chinese word or full-width punctuation ends it), so "密码是否正确" is not a match.
+  - id: key_value_secret_zh
+    kind: SECRET
+    pattern: '(密码|口令|密钥|秘钥|令牌|私钥密码)\s*(?:[=:：]|是|为)\s*["''「“]?([!#-&(-~]+)'
+    group: 2
+  - id: jwt
+    kind: SECRET
+    pattern: '\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}'
+  - id: aws_access_key
+    kind: SECRET
+    pattern: '\b(AKIA|ASIA)[0-9A-Z]{16}\b'
+  - id: email
+    kind: MAIL
+    pattern: '\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b'
+  # Fully qualified domain names under common top-level domains, lower case. Top-level domains that are also common
+  # file extensions or code words (sh, md, rs, py, pl, so, cc, in, info, app, host, store, link, zip, …) are left out
+  # to spare file names and code like logger.info; see public_domains for the names that are kept.
+  - id: domain
+    kind: HOST
+    pattern: '\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:com|net|org|io|dev|cn|xyz|top|me|co|uk|de|jp|ru|fr|nl|us|ca|au|hk|tw|sg|kr|eu|cloud|site|online|tech|club|vip|shop|pro|asia|it|es|se|ch|br|tv|icu|ltd|work|fun|moe|ai|gg)\b'
+  - id: mac
+    kind: MAC
+    pattern: '\b[0-9a-fA-F]{2}(:[0-9a-fA-F]{2}){5}\b'
+  - id: ipv6_full
+    kind: IP
+    pattern: '\b([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}\b'
+  - id: ipv6_compressed
+    kind: IP
+    pattern: '\b([0-9a-fA-F]{1,4}:){1,6}:([0-9a-fA-F]{1,4}(:[0-9a-fA-F]{1,4}){0,5})?'
+  - id: ipv4
+    kind: IP
+    pattern: '\b(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])(\.(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])){3}\b'
+  - id: high_entropy
+    kind: SECRET
+    pattern: '[A-Za-z0-9+/_=-]{32,}'
+    min_entropy: 3.5

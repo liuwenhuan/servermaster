@@ -1,0 +1,10 @@
+
+Tracing route to 8.8.8.8 over a maximum of 20 hops
+
+  1    <1 ms     1 ms    <1 ms  192.168.1.1
+  2     *        4 ms     *     10.20.0.1
+  3    10.20.0.1  reports: Destination net unreachable.
+  4     *        *        *     Request timed out.
+  5     *        *        *     Request timed out.
+
+Trace complete.

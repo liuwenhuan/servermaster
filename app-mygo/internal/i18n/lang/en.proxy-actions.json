@@ -1,0 +1,31 @@
+{
+  "code": "en",
+  "name": "English",
+  "strings": {
+    "%v（可用的 SSH 代理：%s）": "%v (usable SSH proxies: %s)",
+    "「%s」使用的代理「%s」不存在，已改为直连": "The proxy \"%[2]s\" used by \"%[1]s\" does not exist; it now connects directly",
+    "「%s」同时有跳板机和代理，已保留跳板机、去掉代理": "\"%s\" has both a jump host and a proxy; the jump host was kept and the proxy removed",
+    "，连接经代理「%s」": ", connecting through proxy \"%s\"",
+    "代理「%s」": "Proxy \"%s\"",
+    "代理「%s」无效，已跳过：%v": "Proxy \"%s\" is invalid and was skipped: %v",
+    "代理「%s」没有开放给 SSH 连接使用（可用的 SSH 代理：%s）": "Proxy \"%s\" is not enabled for SSH connections (usable SSH proxies: %s)",
+    "代理「%s」的密码未能存入钥匙串：%v": "The password of proxy \"%s\" could not be saved in the keychain: %v",
+    "代理和跳板机不能同时使用：请把 jump 设为空字符串，或不要设置 proxy": "A proxy and a jump host cannot be used together: set jump to an empty string, or do not set proxy",
+    "代理和跳板机不能同时使用：请把 proxy 设为空字符串，再设置 jump": "A proxy and a jump host cannot be used together: set proxy to an empty string before setting jump",
+    "代理模式：%s，%d 个自定义代理": "Proxy mode: %s, %d custom proxies",
+    "文件里的默认代理不存在，代理模式改为跟随系统": "The default proxy of the file does not exist; the proxy mode is now follow system",
+    "没有名为「%s」的代理": "No proxy named \"%s\"",
+    "查看代理「%s」": "View proxy \"%s\"",
+    "查看代理设置": "View the proxy settings",
+    "测试代理「%s」是否可用": "Test whether proxy \"%s\" works",
+    "直连": "Direct",
+    "系统钥匙串不可用，代理「%s」的密码未恢复": "The system keychain is unavailable; the password of proxy \"%s\" was not restored",
+    "经代理「%s」测试连接 %s": "Test connecting to %[2]s through proxy \"%[1]s\"",
+    "经代理「%s」连接 %s 失败：%s": "Connecting to %[2]s through proxy \"%[1]s\" failed: %[3]s",
+    "经代理「%s」连接 %s 成功，用时 %d ms": "Connected to %[2]s through proxy \"%[1]s\" in %[3]d ms",
+    "自定义": "Custom",
+    "跟随系统": "Follow system",
+    "请填写代理名称": "Enter the proxy name",
+    "跳过没有名称的代理": "Skipped a proxy without a name"
+  }
+}

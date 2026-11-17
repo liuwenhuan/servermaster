@@ -1,0 +1,103 @@
+{
+ "server": {
+  "alias": "hk-cn2-gia",
+  "city": "香港",
+  "provider": "DMIT",
+  "os": "Ubuntu 24.04",
+  "ip": "203.0.113.9"
+ },
+ "time": "2026-11-12 10:14（UTC+8）",
+ "latency": {
+  "avg": 38.4,
+  "jitter": 1.9,
+  "lost": 0,
+  "sent": 100
+ },
+ "routes": [
+  {
+   "target": "上海电信",
+   "verdict": "回程走 CN2 GIA，全程 AS4809，没有绕路",
+   "hops": [
+    {
+     "ip": "10.10.0.1",
+     "asn": "私有地址",
+     "location": "内网",
+     "ms": 0.38
+    },
+    {
+     "ip": "203.0.113.1",
+     "asn": "AS136038",
+     "location": "香港 · DMIT",
+     "ms": 0.71
+    },
+    {
+     "ip": "59.43.180.106",
+     "asn": "AS4809",
+     "location": "香港",
+     "ms": 1.92
+    },
+    {
+     "ip": "59.43.248.214",
+     "asn": "AS4809",
+     "location": "上海",
+     "ms": 28.4
+    },
+    {
+     "ip": "202.101.21.13",
+     "asn": "AS4812",
+     "location": "上海 · 电信",
+     "ms": 31.6
+    }
+   ]
+  },
+  {
+   "target": "上海联通",
+   "verdict": "回程走 AS4837，经香港直连，没有经过美国",
+   "hops": [
+    {
+     "ip": "10.10.0.1",
+     "asn": "私有地址",
+     "location": "内网",
+     "ms": 0.41
+    },
+    {
+     "ip": "218.105.2.153",
+     "asn": "AS10099",
+     "location": "香港 · 联通国际",
+     "ms": 1.4
+    },
+    {
+     "ip": "219.158.112.42",
+     "asn": "AS4837",
+     "location": "上海",
+     "ms": 33.2
+    }
+   ]
+  }
+ ],
+ "speed": {
+  "time": "11/10",
+  "tool": "Ookla speedtest",
+  "rows": [
+   {
+    "node": "香港本地",
+    "down": 941,
+    "up": 912,
+    "ping": 0.9
+   },
+   {
+    "node": "上海电信",
+    "down": 386,
+    "up": 402,
+    "ping": 31
+   }
+  ]
+ },
+ "bench": {
+  "time": "11/02",
+  "cpu_single": 1182,
+  "cpu_multi": 2214,
+  "disk_4k": "186 MB/s",
+  "disk_seq": "1.2 GB/s"
+ }
+}

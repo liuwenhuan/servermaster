@@ -1,0 +1,13 @@
+{
+  "code": "en",
+  "name": "English",
+  "strings": {
+    "已复制 %d 字": "Copied %d characters",
+    "引用到输入框": "Quote in Message",
+    "内容很长，已作为附件": "Long text attached as a file",
+    "已粘贴文字": "Pasted the text",
+    "改为粘贴图片": "Paste the Image Instead",
+    "粘贴的文字没能保存：": "Could not save the pasted text: ",
+    "粘贴的文字": "Pasted text"
+  }
+}

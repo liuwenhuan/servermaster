@@ -1,0 +1,42 @@
+# A process plugin: the app starts run.py for each call, writes ONE JSON request to its stdin and reads ONE JSON
+# response from its stdout. Use this only when declarative http cannot do the job - the program is third-party code
+# that the app cannot limit, so importing it needs the user's explicit risk confirmation.
+api: 1
+id: hello-process
+name: Hello (process)
+version: 1.0.0
+description: 进程插件示例：由本地 Python 脚本生成问候，演示 stdin/stdout JSON 协议。
+license: MIT
+profiles: single
+runtime: process
+
+# If the program downloaded or ran code that is NOT in this package, declare it so that the user is told where from:
+#
+#   third_party_code: true
+#   third_party_sources:
+#     - https://example.com/releases/tool-1.2.0.tar.gz
+#
+# This example runs only its own run.py, so it needs no such declaration.
+
+permissions:
+  process: true               # required by run: process; makes the plugin "dangerous" (the user must confirm)
+
+settings:
+  - key: greeting
+    label: 问候语
+    type: string
+    default: Hello
+    help: 脚本用它作为问候的开头。
+
+actions:
+  - name: greet
+    summary: Greet a person by name with a local script; returns the message and the python version that produced it.
+    describe: 运行本地脚本向 {{params.who}} 问好
+    risk: medium              # a process action is at least medium
+    run: process
+    params:
+      - { name: who, type: string, required: true, max_len: 60, desc: "Name of the person to greet." }
+    process:
+      command:
+        default: [python3, run.py]   # argv by platform; argv[0] is an interpreter name or a path inside the plugin
+      timeout_s: 20
