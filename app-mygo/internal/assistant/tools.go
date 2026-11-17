@@ -69,6 +69,10 @@ func (s *Session) runTool(ctx context.Context, tc llm.ToolCall, emit func(Event)
 }
 
 func (s *Session) dispatch(ctx context.Context, name string, raw json.RawMessage, emit func(Event)) (string, string, error) {
+	if s.cfg.Scope.Kind.Authoring() && !s.authorAllowsTool(name) {
+		return "", "", coded(CodeUnknownTool, "unknown tool %q: this assistant only writes and tests the user's own %s", name,
+			map[bool]string{true: "commands", false: "plugins"}[s.cfg.Scope.Kind == ScopeAuthorTemplate])
+	}
 	if res, sum, handled, err := s.actionTool(ctx, name, raw, emit); handled {
 		return res, sum, err
 	}
@@ -188,7 +192,7 @@ func (s *Session) scoped(ctx context.Context) (in, all []ServerInfo, err error) 
 	s.scopeMu.Lock()
 	defer s.scopeMu.Unlock()
 	for _, sv := range all {
-		if s.cfg.Scope.Kind == ScopeAll && !s.inScope[sv.ID] {
+		if (s.cfg.Scope.Kind == ScopeAll || s.cfg.Scope.Kind == ScopeAuthorTemplate) && !s.inScope[sv.ID] {
 			// A server added while the conversation runs (the assistant can add servers): it belongs to "all",
 			// and from now on its address and credentials are hidden from the model like the others.
 			s.inScope[sv.ID] = true

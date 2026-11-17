@@ -1,6 +1,8 @@
 package gui
 
 import (
+	"fmt"
+
 	"github.com/egoist/mygo/plugins/glass"
 	"github.com/egoist/mygo/ui"
 )
@@ -34,20 +36,97 @@ func (a *App) setGlass(level int) {
 	if level < glassOff || level > glassClear || level == a.glass {
 		return
 	}
-	if level != glassOff {
-		a.glassLast = level
-	}
 	a.glass = level
 	a.saveSetting(keyGlass, glassNames[level])
+	a.rememberGlass()
 }
 
-// toggleGlass is the title bar's quick switch.
+// rememberGlass keeps the level of glass that is on as the one to come back to, saved (ui.glass_last) so that a
+// restart with the glass off still comes back to it.
+func (a *App) rememberGlass() {
+	if a.glass == glassOff {
+		return
+	}
+	a.glassLast = a.glass
+	if a.setting(keyGlassLast, "") != glassNames[a.glass] {
+		a.saveSetting(keyGlassLast, glassNames[a.glass])
+	}
+}
+
+// loadGlassLast reads the level to come back to: the glass on now (set on the settings page or by the assistant),
+// else the one saved, else regular.
+func (a *App) loadGlassLast() {
+	a.glassLast = max(parseGlass(a.setting(keyGlassLast, "")), glassRegular)
+	a.rememberGlass()
+}
+
+// toggleGlass switches the glass look off, or back on at the level last used.
 func (a *App) toggleGlass() {
 	if a.glassOn() {
 		a.setGlass(glassOff)
 		return
 	}
 	a.setGlass(max(a.glassLast, glassRegular))
+}
+
+// The title bar's appearance button steps through four looks: light, light glass, dark, dark glass, and round.
+const (
+	lookLight = iota
+	lookLightGlass
+	lookDark
+	lookDarkGlass
+)
+
+var lookIcons = [...]*ui.SVG{iSun, iSunGlass, iMoon, iMoonGlass}
+
+// look is the look shown now. With the theme following the system it is the system's light or dark.
+func (a *App) look() int {
+	l := lookLight
+	if a.dark() {
+		l = lookDark
+	}
+	if a.glassOn() {
+		l++
+	}
+	return l
+}
+
+func lookName(l int) string {
+	switch l {
+	case lookLightGlass:
+		return tr("浅色·玻璃")
+	case lookDark:
+		return tr("深色")
+	case lookDarkGlass:
+		return tr("深色·玻璃")
+	}
+	return tr("浅色")
+}
+
+// lookTip is the appearance button's tip (and accessible name): the look now and the one a click goes to.
+func (a *App) lookTip() string {
+	l := a.look()
+	return fmt.Sprintf(tr("外观：%s（点击切换到 %s）"), lookName(l), lookName((l+1)%4))
+}
+
+// cycleLook is a click on the appearance button: the next look. The theme becomes an explicit light or dark (a
+// theme following the system starts from what the system shows); glass comes on at the level last used (glassLast).
+// Both are saved as the settings page saves them, which shows the same choice.
+func (a *App) cycleLook() { a.setLook((a.look() + 1) % 4) }
+
+func (a *App) setLook(l int) {
+	if l >= lookDark {
+		a.setTheme(ThemeDark)
+	} else {
+		a.setTheme(ThemeLight)
+	}
+	if l == lookLightGlass || l == lookDarkGlass {
+		if !a.glassOn() {
+			a.setGlass(max(a.glassLast, glassRegular))
+		}
+	} else {
+		a.setGlass(glassOff)
+	}
 }
 
 // surface gives an element its panel surface: the theme's panel colour, or a pane of glass when the look is on.
@@ -143,3 +222,14 @@ func (a *App) glassTip(tip ui.Element, tk *Tokens) {
 		Shadow(0, 4, 14, -2, ui.RGBA(0, 0, 0, 0.22))
 	a.popoverSurface(tip, tk)
 }
+
+// glassDrop is the drop of glass the appearance icons add, at the bottom right.
+const glassDrop = `<path d="M12 8.6c1.4 1.6 2.3 2.7 2.3 3.9a2.3 2.3 0 0 1-4.6 0c0-1.2.9-2.3 2.3-3.9z" fill="currentColor" stroke="none"/>`
+
+// The appearance button's four looks: sun, moon, and each smaller with a drop of glass.
+var (
+	iSun       = icon(`<circle cx="8" cy="8" r="2.8"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/>`, ``)
+	iMoon      = icon(`<path d="M13.2 9.8A5.6 5.6 0 1 1 6.2 2.8a4.5 4.5 0 0 0 7 7z"/>`, ``)
+	iSunGlass  = icon(`<circle cx="6" cy="6" r="2.2"/><path d="M6 1v1.3M6 9.7V11M1 6h1.3M9.7 6H11M2.5 2.5l.9.9M9.5 2.5l-.9.9M2.5 9.5l.9-.9"/>`+glassDrop, ``)
+	iMoonGlass = icon(`<path d="M10.4 7.6A4.4 4.4 0 1 1 4.9 2.1a3.5 3.5 0 0 0 5.5 5.5z"/>`+glassDrop, ``)
+)

@@ -198,7 +198,7 @@ func (a *App) pageTransfer(c *ui.Context, tk *Tokens) {
 	}
 
 	a.block(c, tk, tr("配置文件"), nil, func() {
-		rowi(c, tk, "exp", tr("导出"), tr("服务器、分组、自定义指令、模型、设置，连同密码、私钥和 API Key，用你设的导出密码加密"), func() {
+		rowi(c, tk, "exp", tr("导出"), tr("服务器、分组、指令、模型、设置，连同密码、私钥和 API Key，用你设的导出密码加密"), func() {
 			if smallButton(c, tk, tr("导出…"), iSave).Clicked() {
 				x.expOpen, x.fileErr, x.fileMsg = !x.expOpen, "", ""
 			}
@@ -402,7 +402,7 @@ func (a *App) afterImport(x *xferState, rep portable.Report) {
 		a.settings.tpl, a.settings.hist = nil, nil
 	}
 	x.pending = rep.Pending
-	msg := fmt.Sprintf(tr("新增 %d 台、更新 %d 台服务器，%d 个自定义指令，%d 个模型。"), len(rep.ServersAdded), len(rep.ServersUpdated), len(rep.TemplatesSaved),
+	msg := fmt.Sprintf(tr("新增 %d 台、更新 %d 台服务器，%d 个指令，%d 个模型。"), len(rep.ServersAdded), len(rep.ServersUpdated), len(rep.TemplatesSaved),
 		len(rep.ProvidersAdded)+len(rep.ProvidersUpdated))
 	if n := len(rep.PluginsRestored); n > 0 {
 		msg += fmt.Sprintf(tr("已装入 %d 个插件（未启用）。"), n)

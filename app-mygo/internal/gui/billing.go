@@ -241,6 +241,10 @@ func (a *App) openBilling() {
 // billNarrow is the window width under which the status-bar entry drops its "费用 · 本月" words.
 const billNarrow = 560
 
+// billShort is the window width under which the button with no costs yet says just 费用: under it the status bar
+// keeps all three labels only so.
+const billShort = 400
+
 // billingButton is the status-bar entry at the bottom left: "费用 · 本月 ¥1,234" (the monthly total in the base
 // currency, at the current rates; "¥1,234/月" in a narrow window). Its tooltip breaks the total down by currency.
 func (a *App) billingButton(c *ui.Context, tk *Tokens) {
@@ -248,6 +252,9 @@ func (a *App) billingButton(c *ui.Context, tk *Tokens) {
 		return
 	}
 	label := tr("费用与续费")
+	if w := a.sizes().winW; w > 0 && w < billShort {
+		label = tr("费用") // the tip still says it all; the terminals and the assistant keep their labels too
+	}
 	if len(a.billSum.Rows) > 0 {
 		label = tr("费用 · 本月 ") + money(a.billSum.Base, a.billSum.Month)
 		if w := a.sizes().winW; w > 0 && w < billNarrow {

@@ -94,30 +94,13 @@ func qselLabels() []string {
 	return []string{tr("执行指令"), tr("助手"), tr("测试"), tr("打开终端"), tr("全选")}
 }
 
-// qselCheckBar fails when a button of the bar is cut off by the window or overlaps its neighbour.
-func qselCheckBar(t *testing.T, tt *ui.Tester, w int, tag string) {
+// qselCheckBar fails when an item of the bar is cut off by the area it is in (the window, or what a docked panel or
+// terminal leaves of it) or overlaps its neighbour. It finds the bar's own items by position (qselBarRects): Find took
+// the first "打开终端" (a card's) and the group header's count, and checked against the window edge only, so the
+// labelled bar running under a docked assistant passed.
+func qselCheckBar(t *testing.T, a *App, tt *ui.Tester, w int, tag string) {
 	t.Helper()
-	var prev ui.Rect
-	for i, l := range qselLabels() {
-		r, ok := tt.Find(l)
-		if !ok {
-			t.Errorf("%s: %q not shown", tag, l)
-			continue
-		}
-		if r.X < 0 || r.X+r.W > float32(w)+0.5 {
-			t.Errorf("%s: %q leaves the window: %+v (window %d)", tag, l, r, w)
-		}
-		if i > 0 && r.X < prev.X+prev.W-0.5 && r.Y < prev.Y+prev.H && prev.Y < r.Y+r.H {
-			t.Errorf("%s: %q overlaps the previous button: %+v vs %+v", tag, l, r, prev)
-		}
-		prev = r
-		if l == tr("全选") && r.X+r.W+4+30+6+14 > float32(w)+0.5 { // the clear button (30 wide) and the bar's right margin
-			t.Errorf("%s: the clear button is cut off by the window edge (select-all ends at %v of %d)", tag, r.X+r.W, w)
-		}
-	}
-	if r, ok := tt.Find(fmt.Sprintf(tr("%d 台"), 2)); ok && r.H > 24 {
-		t.Errorf("%s: the count wraps onto several lines: %+v", tag, r)
-	}
+	qselFits(t, tt, 760, a.mainWidth(float32(w)), 1, tag)
 }
 
 // The batch bar of a selection is on screen, whole and unoverlapped, for every panel at every width, theme and language.
@@ -136,7 +119,7 @@ func TestQselBarVisibleEverywhere(t *testing.T) {
 						a.sel["tokyo-web-01"], a.sel["fra-db-01"] = true, true
 						p.open(a)
 						settle(tt)
-						qselCheckBar(t, tt, w, tag)
+						qselCheckBar(t, a, tt, w, tag)
 						if !tt.HasText(fmt.Sprintf(tr("%d 台"), 2)) {
 							t.Errorf("%s: no count: %q", tag, tt.Texts())
 						}
@@ -162,7 +145,7 @@ func TestQselBarWithDockedTerminal(t *testing.T) {
 				a.sel["tokyo-web-01"], a.sel["fra-db-01"] = true, true
 				a.openTerminal("la-backup")
 				settle(tt)
-				qselCheckBar(t, tt, w, tag)
+				qselCheckBar(t, a, tt, w, tag)
 				shot(t, tt, fmt.Sprintf("qsel-%s-%d-terminal", lang, w))
 			})
 		}

@@ -331,6 +331,32 @@ func (v *vstate) healthcheck() {
 	if h.Expect != nil && !pathOK(h.Expect.Path) {
 		f.err("healthcheck.path_invalid", "healthcheck.expect.path", "bad path %q", h.Expect.Path)
 	}
+	for i, p := range h.Fallback {
+		w := fmt.Sprintf("healthcheck.fallback[%d]", i)
+		if m := strings.ToUpper(p.Request.Method); m != "GET" && m != "HEAD" {
+			f.err("healthcheck.not_read_only", w, "the connection test must be GET or HEAD")
+		}
+		v.request(p.Request, w+".request", tctx{roots: map[string]bool{"settings": true, "account": true}}, false)
+		if p.Expect != nil && !pathOK(p.Expect.Path) {
+			f.err("healthcheck.path_invalid", w+".expect.path", "bad path %q", p.Expect.Path)
+		}
+	}
+	for i, d := range h.Details {
+		w := fmt.Sprintf("healthcheck.details[%d]", i)
+		if m := strings.ToUpper(d.Request.Method); m != "GET" && m != "HEAD" {
+			f.err("healthcheck.not_read_only", w, "the connection test must be GET or HEAD")
+		}
+		v.request(d.Request, w+".request", tctx{roots: map[string]bool{"settings": true, "account": true}}, false)
+		if strings.TrimSpace(d.Label) == "" || !pathOK(d.Path) || d.Path == "" {
+			f.err("healthcheck.path_invalid", w, "a detail needs a label and a path")
+		}
+		if d.Filter != nil {
+			v.filterSpec(d.Filter, w+".filter", tctx{roots: map[string]bool{"settings": true, "account": true}})
+		}
+		if !pathOK(d.Distinct) {
+			f.err("healthcheck.path_invalid", w+".distinct", "bad path %q", d.Distinct)
+		}
+	}
 }
 
 func (v *vstate) action(a *ActionSpec, where string) {
@@ -505,6 +531,9 @@ func (v *vstate) step(s *Step, where string, pm map[string]*ParamSpec, seen map[
 		}
 		v.checkTemplate(s.WhenNotFound.Error, where+".when_not_found.error", ctx, false)
 	}
+	if s.Filter != nil {
+		v.filterSpec(s.Filter, where+".filter", ctx)
+	}
 	if p := s.Paginate; p != nil {
 		if m := strings.ToUpper(s.Request.Method); m != "GET" {
 			f.err("paginate.method", where+".paginate", "only a GET is paginated")
@@ -678,6 +707,25 @@ func (v *vstate) checkTemplate(s, where string, ctx tctx, auth bool) {
 	}
 }
 
+func (v *vstate) filterSpec(fl *Filter, where string, ctx tctx) {
+	f := v.f
+	if len(fl.Paths) == 0 {
+		f.err("filter.paths", where, "a filter needs paths")
+	}
+	for _, p := range append([]string{fl.Items, fl.Show, fl.Unique}, fl.Paths...) {
+		if !pathOK(p) {
+			f.err("filter.path", where, "bad path %q", p)
+		}
+	}
+	v.checkTemplate(fl.Value, where+".value", ctx, false)
+	if fl.Error != "" {
+		v.checkTemplate(fl.Error, where+".error", ctx, false)
+	}
+	if fl.Ambiguous != "" {
+		v.checkTemplate(fl.Ambiguous, where+".ambiguous", ctx, false)
+	}
+}
+
 func (v *vstate) resultSpec(r *ResultSpec, where string, pm map[string]*ParamSpec, steps map[string]bool, preview bool) {
 	f := v.f
 	if !strings.HasPrefix(r.From, "steps.") {
@@ -699,6 +747,9 @@ func (v *vstate) resultSpec(r *ResultSpec, where string, pm map[string]*ParamSpe
 	}
 	if r.Summary != "" {
 		v.checkTemplate(r.Summary, where+".summary", tctx{roots: map[string]bool{"params": true, "steps": true, "settings": true, "account": true}, params: pm, steps: steps}, false)
+	}
+	if r.Empty != "" {
+		v.checkTemplate(r.Empty, where+".empty", tctx{roots: map[string]bool{"params": true, "steps": true, "settings": true, "account": true}, params: pm, steps: steps}, false)
 	}
 }
 

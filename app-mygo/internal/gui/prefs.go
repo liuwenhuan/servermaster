@@ -20,6 +20,7 @@ import (
 const (
 	keyTheme       = "ui.theme"
 	keyGlass       = "ui.glass"
+	keyGlassLast   = "ui.glass_last" // the level the appearance button turns the glass back on at
 	keyPoll        = "monitor.poll_sec"
 	keyThCPU       = "monitor.th_cpu"
 	keyThMem       = "monitor.th_mem"
@@ -103,7 +104,7 @@ func (a *App) loadPrefs() {
 	if a.loadFontPrefs() {
 		a.refreshWindows()
 	}
-	a.glassLast = max(a.glass, glassRegular)
+	a.loadGlassLast()
 	a.th = monitor.Thresholds{
 		CPU:  a.settingFloat(keyThCPU, thresholds.CPUWarn),
 		Mem:  a.settingFloat(keyThMem, thresholds.MemWarn),
@@ -167,8 +168,11 @@ func (a *App) setTheme(m ThemeMode) {
 	if m == a.themeMode {
 		return
 	}
+	was := a.dark()
 	a.themeMode = m
-	a.themeAnimAt = time.Now()
+	if a.dark() != was { // following the system → its explicit look changes nothing on screen: no fade
+		a.themeAnimAt = time.Now()
+	}
 	a.saveSetting(keyTheme, m.String())
 	a.syncThemeSource()
 }

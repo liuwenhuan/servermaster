@@ -53,7 +53,7 @@ type dockGrowth struct {
 
 // termsDocked says whether the terminals are shown beside the overview.
 func (a *App) termsDocked() bool {
-	return a.terms != nil && a.terms.docked && (len(a.terms.tabs) > 0 || a.terms.waiting)
+	return a.terms != nil && a.terms.docked && !a.terms.hidden && (len(a.terms.tabs) > 0 || a.terms.waiting)
 }
 
 // mainMinWidth is the narrowest the main window may be, in layout units: with the terminals docked the overview

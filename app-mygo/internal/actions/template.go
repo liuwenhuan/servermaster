@@ -40,7 +40,7 @@ func templateActions() []Action {
 			Summary: "List the commands (templates) that can be run on servers: id, name, group, declared risk, whether it needs root, built-in or your own, and its parameter names.",
 			Risk:    risk.Low,
 			Describe: func(Args) string {
-				return i18n.Tr("列出自定义指令")
+				return i18n.Tr("列出指令")
 			},
 			Covers: []string{"template:list"},
 			Run:    runTemplateList,
@@ -51,7 +51,7 @@ func templateActions() []Action {
 			Params:  []Param{{Name: "id", Type: String, Desc: "Id of the command (see template.list).", Required: true}},
 			Risk:    risk.Low,
 			Describe: func(a Args) string {
-				return fmt.Sprintf(i18n.Tr("查看自定义指令「%s」"), a.Str("id"))
+				return fmt.Sprintf(i18n.Tr("查看指令「%s」"), a.Str("id"))
 			},
 			Covers: []string{"template:get"},
 			Run: func(ctx context.Context, e *Env, a Args) (Result, error) {
@@ -67,7 +67,7 @@ func templateActions() []Action {
 			Summary: "Return everything needed to write a command correctly: the manifest spec (fields, parameters, when, result protocol, rules), its JSON Schema and two short worked examples. Call it before template.validate.",
 			Risk:    risk.Low,
 			Describe: func(Args) string {
-				return i18n.Tr("读取自定义指令的编写规范")
+				return i18n.Tr("读取指令的编写规范")
 			},
 			Covers: []string{"template:schema"},
 			Run:    runTemplateSchema,
@@ -81,7 +81,7 @@ func templateActions() []Action {
 			},
 			Risk: risk.Low,
 			Describe: func(Args) string {
-				return i18n.Tr("检查自定义指令的写法（不保存）")
+				return i18n.Tr("检查指令的写法（不保存）")
 			},
 			Covers: []string{"template:validate"},
 			Run:    runTemplateValidate,
@@ -97,7 +97,7 @@ func templateActions() []Action {
 			},
 			Risk: risk.Low,
 			Describe: func(a Args) string {
-				return i18n.Tr("试渲染自定义指令（不执行）")
+				return i18n.Tr("试渲染指令（不执行）")
 			},
 			Covers: []string{"template:dry_run"},
 			Run:    runTemplateDryRun,
@@ -111,7 +111,7 @@ func templateActions() []Action {
 			},
 			Risk: risk.Medium,
 			Describe: func(a Args) string {
-				return fmt.Sprintf(i18n.Tr("保存自定义指令「%s」"), manifestLabel(a.Str("manifest")))
+				return fmt.Sprintf(i18n.Tr("保存指令「%s」"), manifestLabel(a.Str("manifest")))
 			},
 			Covers: []string{"template:save"},
 			Run:    runTemplateSave,
@@ -122,7 +122,7 @@ func templateActions() []Action {
 			Params:  []Param{{Name: "id", Type: String, Desc: "Id of the command.", Required: true}},
 			Risk:    risk.High,
 			Describe: func(a Args) string {
-				return fmt.Sprintf(i18n.Tr("删除自定义指令「%s」"), a.Str("id"))
+				return fmt.Sprintf(i18n.Tr("删除指令「%s」"), a.Str("id"))
 			},
 			Covers: []string{"template:delete"},
 			Run:    runTemplateDelete,

@@ -415,6 +415,8 @@ type RouteResult struct {
 	Hops    []Hop  `json:"hops"`              //
 	Raw     string `json:"raw,omitempty"`     // tool output; cleared before storing
 	Private int    `json:"private,omitempty"` // number of private hops (convenience)
+	// HopsOmitted is how many trailing no-reply hops ("* * *") Trimmed cut off; never set on stored results.
+	HopsOmitted int `json:"hops_omitted,omitempty"`
 }
 
 // NoToolVerdict is the verdict when the server has no route tool.

@@ -182,6 +182,10 @@ func (p *aiPanel) canSend() bool {
 // placeholder says what the conversation is about.
 func (p *aiPanel) placeholder() string {
 	switch p.scope.Kind {
+	case assistant.ScopeAuthorTemplate:
+		return tr("说说你想要一个什么样的指令…")
+	case assistant.ScopeAuthorPlugin:
+		return tr("说说你想接入什么服务、做哪些事…")
 	case assistant.ScopeServer:
 		if p.server != "" {
 			return fmt.Sprintf(tr("问关于 %s 的问题"), p.server)

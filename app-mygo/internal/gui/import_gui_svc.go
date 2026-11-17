@@ -269,7 +269,7 @@ func (s igActions) Plan(ctx context.Context, kind fgImport, path string, o igOpt
 			p.Encrypted = true
 			return p, nil
 		}
-		for _, k := range []struct{ key, label string }{{"servers", tr("服务器")}, {"groups", tr("分组")}, {"templates", tr("自定义命令")}, {"models", tr("模型")}} {
+		for _, k := range []struct{ key, label string }{{"servers", tr("服务器")}, {"groups", tr("分组")}, {"templates", tr("指令")}, {"models", tr("模型")}} {
 			if n := igInt(m, k.key); n > 0 {
 				p.Facts = append(p.Facts, fmt.Sprintf("%s %d", k.label, n))
 			}

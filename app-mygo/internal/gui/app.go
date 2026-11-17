@@ -132,6 +132,7 @@ type App struct {
 	landed           map[string]bool
 	rects, rectsPrev map[string]ui.Rect // card bounds, this frame and last
 	heads, headPrev  map[string]ui.Rect // group header bounds (list mode)
+	bodies, bodyPrev map[string]ui.Rect // bounds of a section's table or card grid, below its header (drop targets)
 	wasMax           bool               // the window was maximized at the last frame
 	maximized        func() bool        // tests say whether the window is maximized
 	geom             winGeom            // the main window's bounds and screen; tests replace it (termdock_grow.go)
@@ -340,14 +341,6 @@ func (a *App) tokens() *Tokens {
 	return &light
 }
 
-func (a *App) toggleTheme() {
-	if a.dark() {
-		a.setTheme(ThemeLight)
-	} else {
-		a.setTheme(ThemeDark)
-	}
-}
-
 func (a *App) open(url string) {
 	f := a.openURL
 	if f == nil {
@@ -388,6 +381,8 @@ func (a *App) View(c *ui.Context) {
 	if c.Shortcut(0, ui.KeyEscape) {
 		switch {
 		case a.cancelDrag():
+		case a.authorWithSettings() && !a.authorBeside(w): // the writing assistant covers the settings: back to them
+			a.closeAI()
 		case a.settings != nil:
 			a.settings = nil
 		case a.panelOpen() && w >= layout.DockBreakpoint:
@@ -416,7 +411,7 @@ func (a *App) View(c *ui.Context) {
 		a.glassBackdrop(c, tk)
 		a.titleBar(c, tk, w)
 		if a.settings != nil {
-			a.settingsPage(c, tk, w)
+			a.settingsWithAuthor(c, tk, w) // the writing assistant may be docked beside them (authoring.go)
 		} else {
 			ui.Row(c).Grow(1).Basis(0).AlignItems(ui.Stretch).Children(func() {
 				main := ui.Column(c).Grow(1).Basis(0).MinWidth(0)
@@ -427,7 +422,7 @@ func (a *App) View(c *ui.Context) {
 						a.sheetGrip(c, tk)
 					})
 				}
-				if a.terms != nil && a.terms.docked && (len(a.terms.tabs) > 0 || a.terms.waiting) {
+				if a.termsDocked() {
 					// The terminals share the row with the docked panel: their clamp is what the panel leaves.
 					total := w
 					if a.panelOpen() && dock {
@@ -439,11 +434,11 @@ func (a *App) View(c *ui.Context) {
 		}
 		a.statusBar(c, tk)
 		if fgVeil {
-			a.fgVeil(c, tk, tr("松开后选择：导入，或在助手里打开"), tr("SSH 配置、备份、自定义命令、账单可以直接导入"))
+			a.fgVeil(c, tk, tr("松开后选择：导入，或在助手里打开"), tr("SSH 配置、备份、指令、账单可以直接导入"))
 		}
 	})
 	a.fgDropBarView(c, tk, w)
-	if a.panelOpen() && !dock {
+	if a.panelOpen() && !dock || a.authorWithSettings() && !a.authorBeside(w) {
 		ui.Overlay(c, func() {
 			// While the batch bar floats at the bottom, the panel ends above it instead of running under it (the bar
 			// would hide the assistant's input).
@@ -463,7 +458,7 @@ func (a *App) View(c *ui.Context) {
 		// panel, and an action closes the panel (the openers take its place) before it runs.
 		ui.Overlay(c, func() {
 			ui.Column(c.Key("selbar-over")).Absolute().Left(0).Right(0).Bottom(statusBarHeight).Background(tk.Win).Children(func() {
-				a.selectionBar(c, tk)
+				a.selectionBar(c, tk, w) // over a covering panel the bar spans the window
 			})
 		})
 	}
@@ -528,6 +523,8 @@ func (a *App) panel(c *ui.Context, tk *Tokens, width float32, docked bool) {
 
 func (a *App) closePanel() {
 	switch {
+	case a.authorWithSettings(): // the writing assistant over or beside the settings goes, the settings stay
+		a.closeAI()
 	case a.settings != nil:
 		a.settings = nil
 	case a.test != nil:
@@ -582,6 +579,12 @@ func (a *App) themeCrossfade(c *ui.Context, tk *Tokens) {
 // so the window buttons stay in sight.
 const titleBarHeight = 44
 
+// Title-bar buttons (the app's and the window's) are titleBtnSize squares, titleBarGap apart.
+const (
+	titleBtnSize = 30
+	titleBarGap  = 2
+)
+
 func (a *App) titleBar(c *ui.Context, tk *Tokens, w float32) {
 	a.mainBar.win = a.Win
 	a.bar = &a.mainBar
@@ -592,20 +595,20 @@ func (a *App) titleBar(c *ui.Context, tk *Tokens, w float32) {
 		ui.Icon(c, iBolt).FontSize(16).TextColor(tk.Accent)
 		ui.Text(c, "ServerMaster").FontWeight(650).FontSize(14).Margin(0, 0, 0, 6)
 		ui.Spacer(c)
-		if a.bar.clicked(a.iconButton(c, tk, iGlass, "", tr("液态玻璃"), a.glassOn(), 0)) {
-			a.toggleGlass()
-		}
-		if a.bar.clicked(a.iconButton(c, tk, iTheme, "", tr("切换浅色/深色"), false, 0)) {
-			a.toggleTheme()
-		}
-		if a.bar.clicked(a.iconButton(c, tk, iGear, "", tr("设置"), a.settings != nil, 0)) {
-			if a.settings != nil {
-				a.settings = nil
-			} else {
-				a.openSettings("")
+		// The buttons sit close together (titleBarGap): each is a square of titleBtnSize, its whole box the target.
+		ui.Row(c).Gap(titleBarGap).Shrink(0).AlignItems(ui.Center).Children(func() {
+			if a.bar.clicked(a.iconButton(c, tk, lookIcons[a.look()], "", a.lookTip(), false, 0)) {
+				a.cycleLook()
 			}
-		}
-		windowControls(c, tk, a.Win, tk.Muted, tk.Sunken)
+			if a.bar.clicked(a.iconButton(c, tk, iGear, "", tr("设置"), a.settings != nil, 0)) {
+				if a.settings != nil {
+					a.settings = nil
+				} else {
+					a.openSettings("")
+				}
+			}
+			windowControls(c, tk, a.Win, tk.Muted, tk.Sunken)
+		})
 	})
 }
 
@@ -714,6 +717,7 @@ func (a *App) sortedGroups(m map[string][]store.Server) []string {
 // openAssistant shows the assistant for a scope, replacing whatever panel is open.
 func (a *App) openAssistant(sc assistant.Scope) {
 	key := scopeKey(sc)
+	slot := a.stowTerminals() // the docked terminals make room: the assistant shows in their place, not beside them
 	var back *aiPanel
 	if a.nextChat == "" { // a stored conversation asked for by id is opened fresh
 		back = a.aiParked[key]
@@ -722,11 +726,11 @@ func (a *App) openAssistant(sc assistant.Scope) {
 		delete(a.aiParked, key)
 	}
 	a.takeSlot()
-	if back != nil {
-		a.ai = back
-		return
+	if back == nil {
+		back = a.newAIPanel(sc, a.update, nil, nil)
 	}
-	a.ai = a.newAIPanel(sc, a.update, nil, nil)
+	back.slotW = slot
+	a.ai = back
 }
 
 func (a *App) askServer(id string) {

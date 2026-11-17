@@ -4,6 +4,8 @@ A **command** (the code calls it a template) is a script, or one script per oper
 
 A command is written as a **manifest** in YAML (JSON works too). The machine-readable form of this document is `command-manifest.schema.json`; the examples below are tested with the linter, so they stay correct.
 
+In the app, commands are on the settings page **指令** (Commands). Its button **用 AI 助手编写** (Write with AI assistant) opens an assistant that only writes and tests commands: it follows this workflow, and trying a saved command on a server needs a server the user names and their approval.
+
 Workflow for an author: read this (assistant: `template.schema`) -> write the manifest -> `template.validate` (lint) -> `template.dry_run` (see the rendered scripts and their risk for a server) -> `template.save` (the user approves).
 
 ## 1. Fields

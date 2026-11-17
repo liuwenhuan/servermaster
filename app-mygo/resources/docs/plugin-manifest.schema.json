@@ -93,11 +93,118 @@
       ],
       "type": "object"
     },
-    "HealthSpec": {
+    "Filter": {
+      "additionalProperties": false,
+      "properties": {
+        "ambiguous": {
+          "description": "Message (template) when unique has several values; the values of show are added.",
+          "type": "string"
+        },
+        "error": {
+          "description": "Message (template) when nothing matches; the values of show are added.",
+          "type": "string"
+        },
+        "items": {
+          "description": "Path of the list in the answer; default result.",
+          "type": "string"
+        },
+        "paths": {
+          "description": "Fields of an item compared with value (exact first, then contains; case-insensitive).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "show": {
+          "description": "Field whose distinct values are listed when nothing matches.",
+          "type": "string"
+        },
+        "unique": {
+          "description": "Field that must have one value over the kept items (for example the account id).",
+          "type": "string"
+        },
+        "value": {
+          "description": "Template of the value, usually a setting; empty keeps every item.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "paths",
+        "value"
+      ],
+      "type": "object"
+    },
+    "HealthDetail": {
+      "additionalProperties": false,
+      "properties": {
+        "distinct": {
+          "description": "When path is a list: show the distinct values of this field of its items.",
+          "type": "string"
+        },
+        "filter": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/Filter"
+            }
+          ],
+          "description": "Applied to the answer first; a failure is shown as the value."
+        },
+        "label": {
+          "type": "string"
+        },
+        "path": {
+          "description": "Path of the value in the answer.",
+          "type": "string"
+        },
+        "request": {
+          "$ref": "#/$defs/Request"
+        }
+      },
+      "required": [
+        "label",
+        "request",
+        "path"
+      ],
+      "type": "object"
+    },
+    "HealthProbe": {
       "additionalProperties": false,
       "properties": {
         "expect": {
           "$ref": "#/$defs/Expect"
+        },
+        "note": {
+          "description": "Shown when this check is the one that passed.",
+          "type": "string"
+        },
+        "request": {
+          "$ref": "#/$defs/Request"
+        }
+      },
+      "required": [
+        "request"
+      ],
+      "type": "object"
+    },
+    "HealthSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "details": {
+          "description": "Facts shown after a passing test: label and the value at path in the answer of a read-only request.",
+          "items": {
+            "$ref": "#/$defs/HealthDetail"
+          },
+          "type": "array"
+        },
+        "expect": {
+          "$ref": "#/$defs/Expect"
+        },
+        "fallback": {
+          "description": "Further read-only checks tried in order when the request fails with an HTTP error or its expectation is not met; the first that passes makes the test pass.",
+          "items": {
+            "$ref": "#/$defs/HealthProbe"
+          },
+          "type": "array"
         },
         "request": {
           "$ref": "#/$defs/Request"
@@ -313,6 +420,10 @@
     "ResultSpec": {
       "additionalProperties": false,
       "properties": {
+        "empty": {
+          "description": "Template of the summary when the list is empty (why it may be empty, what to check).",
+          "type": "string"
+        },
         "fields": {
           "description": "Fields to keep (path, or name=path). Without it everything under from is returned.",
           "items": {
@@ -385,6 +496,14 @@
         "error_path": {
           "description": "Path of the error message in an error response.",
           "type": "string"
+        },
+        "filter": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/Filter"
+            }
+          ],
+          "description": "Keep only the items of a list in the answer that match a value (case-insensitive), before pick."
         },
         "id": {
           "pattern": "^[a-z][a-z0-9_]*$",

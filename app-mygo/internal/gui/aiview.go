@@ -17,7 +17,7 @@ func (a *App) aiSheet(c *ui.Context, tk *Tokens, width float32, docked bool) {
 	p := a.ai
 	a.sheetFrame(c, tk, "ai", width, docked, a.closeAI,
 		func() {
-			ui.Text(c, tr("助手")).FontWeight(650).FontSize(14).SingleLine()
+			ui.Text(c, aiTitle(p)).FontWeight(650).FontSize(14).SingleLine()
 			scopeChip(c, tk, p)
 		}, func() { a.aiHeadActions(c, tk, p) },
 		func() { a.aiBody(c, tk, p) })
@@ -99,7 +99,7 @@ func (a *App) closeAI() {
 // scopeChip shows what the assistant may touch: a lock and "仅 fra-db-01", "选中 3 台" (a click lists them), or
 // "全部服务器"; an amber dot beside it while the conversation approves medium risk by itself.
 func scopeChip(c *ui.Context, tk *Tokens, p *aiPanel) {
-	single := p.scope.Kind != 0
+	single := p.scope.Kind != assistant.ScopeAll
 	sel := p.scope.Kind == assistant.ScopeSelection && len(p.names) > 0
 	row := ui.ButtonBase(c.Key("scope")).Height(20).Padding(0, 8, 0, 6).Gap(4).Radius(999).Row().AlignItems(ui.Center).Shrink(1).MinWidth(0)
 	if single {
@@ -109,6 +109,9 @@ func scopeChip(c *ui.Context, tk *Tokens, p *aiPanel) {
 	}
 	medium := p.level() == assistant.ApproveMedium && p.sess != nil
 	tip := map[bool]string{true: tr("助手只能读取和操作这里列出的服务器"), false: tr("助手可以查看和操作全部服务器")}[single]
+	if t := authorTip(p.scope.Kind); t != "" {
+		tip = t
+	}
 	if p.scope.Kind == assistant.ScopeSelection && p.app != nil {
 		tip = p.app.hostsTip(p.scope.IDs)
 	}
@@ -240,9 +243,11 @@ func (a *App) aiSetupError(c *ui.Context, tk *Tokens, p *aiPanel) {
 func (a *App) aiIntro(c *ui.Context, tk *Tokens, p *aiPanel) {
 	hint := tr("可以让我查看、诊断或批量处理你的全部服务器。修改服务器的操作都会先让你确认。")
 	switch p.scope.Kind {
-	case 1:
+	case assistant.ScopeAuthorTemplate, assistant.ScopeAuthorPlugin:
+		hint = authorIntro(p.scope.Kind)
+	case assistant.ScopeServer:
 		hint = fmt.Sprintf(tr("我只能查看和操作 %s。读取信息会自动进行，修改的操作会先让你确认。"), p.server)
-	case 2:
+	case assistant.ScopeSelection:
 		hint = fmt.Sprintf(tr("我只能操作你选中的 %d 台服务器。修改的操作会先让你确认。"), len(p.names))
 	}
 	ui.Text(c, hint).TextColor(tk.Muted).LineHeight(1.5)

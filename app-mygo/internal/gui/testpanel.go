@@ -76,12 +76,12 @@ type serverRun struct {
 	steps   []string
 	done    map[string]bool
 	errs    map[string]string
-	g       gaugeState
 	pings   []float64
 	lost    int
 	lat     *latencyRes
 	routes  []routeRes
 	routeAt time.Time // when the newest route arrived: hops appear from here, one per hopStep
+	routeN  int       // route targets of this run (for "n/m" while tracing)
 	live    []float64 // speed samples while downloading
 	speed   *speedRes
 	bench   *benchRes
@@ -92,7 +92,6 @@ type serverRun struct {
 	repRows []nettest.RepSource // reputation sources that have answered so far (when the backend streams them)
 	mItems  []nettest.MediaItem // streaming services probed so far (when the backend streams them)
 	prev    *resultSet          // what was known before this run, for 与上次对比
-	shown   int                 // hops already shown (drives the dial's number in the route step)
 }
 
 // testPanel is the state of the network-test sidebar.
@@ -282,11 +281,8 @@ func (r *serverRun) begin(kind string, now time.Time) {
 	switch kind {
 	case kindLatency:
 		r.pings, r.lost = nil, 0
-		r.g.Snap(0, now)
 	case kindSpeed:
 		r.live = nil
-		r.g.Snap(0, now)
-		r.g.Up = false
 	}
 }
 
@@ -296,28 +292,20 @@ func (r *serverRun) ping(ms float64, ok bool, now time.Time) {
 		return
 	}
 	r.pings = append(r.pings, ms)
-	r.g.Set(ms, now)
 }
 
-// hopsShown is how many hops of the newest route are visible at now.
+// hopsShown is how many hops of the newest route are visible at now (of those left after trimHops).
 func (r *serverRun) hopsShown(now time.Time) int {
 	if len(r.routes) == 0 {
 		return 0
 	}
-	n := len(r.routes[len(r.routes)-1].Hops)
+	kept, _ := trimHops(r.routes[len(r.routes)-1].Hops)
+	n := len(kept)
 	k := int(now.Sub(r.routeAt)/hopStep) + 1
 	return max(0, min(n, k))
 }
 
-func (r *serverRun) finish(now time.Time) {
-	r.stage = "done"
-	switch {
-	case r.speed != nil:
-		r.g.Set(r.speed.Mbps, now)
-	case r.lat != nil:
-		r.g.Set(r.lat.Avg, now)
-	}
-}
+func (r *serverRun) finish() { r.stage = "done" }
 
 // startTests confirms the sidebar's choices and runs them server by server.
 func (a *App) startTests(p *testPanel) {
@@ -398,14 +386,15 @@ func (a *App) startWith(p *testPanel, cfg testConfig) {
 	p.prevOpen = map[string]bool{}
 	a.ipsum = nil
 	p.runs = map[string]*serverRun{}
+	targets := a.routeTargets()
 	for _, id := range p.ids {
 		prev := p.cache[id]
 		p.runs[id] = newRun(id, cfg, prev)
+		p.runs[id].routeN = len(targets)
 	}
 	p.focus = p.ids[0]
 	ctx, cancel := context.WithCancel(context.Background())
 	p.cancel = cancel
-	targets := a.routeTargets()
 	ids := append([]string(nil), p.ids...)
 	go func() {
 		defer cancel()
@@ -513,7 +502,7 @@ func (a *App) runOne(ctx context.Context, p *testPanel, id string, cfg testConfi
 						res.Name = t.Name
 					}
 					r.routes = append(r.routes, res)
-					r.routeAt, r.shown = a.fnow, 0
+					r.routeAt = a.fnow
 				}
 			})
 			if stop() {
@@ -525,17 +514,13 @@ func (a *App) runOne(ctx context.Context, p *testPanel, id string, cfg testConfi
 	if cfg.Speed {
 		set(func() { r.begin(kindSpeed, a.fnow) })
 		res, err := b.Speed(ctx, id, cfg.SpeedURL, cfg.SpeedSeconds, cfg.SpeedMaxMB, func(mbps float64) {
-			set(func() {
-				r.live = append(r.live, mbps)
-				r.g.Set(mbps, a.fnow)
-			})
+			set(func() { r.live = append(r.live, mbps) })
 		})
 		m := errText(err)
 		set(func() {
 			r.done[kindSpeed] = true
 			if err == nil {
 				r.speed = &res
-				r.g.Set(res.Mbps, a.fnow)
 			} else if m != "" {
 				r.errs[kindSpeed] = m
 			}
@@ -603,7 +588,7 @@ func (a *App) runOne(ctx context.Context, p *testPanel, id string, cfg testConfi
 			return
 		}
 	}
-	set(func() { r.finish(a.fnow) })
+	set(func() { r.finish() })
 }
 
 // change is a percentage change from old to cur ("+12%"), ok=false when there is nothing to compare.

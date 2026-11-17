@@ -119,7 +119,7 @@ func TestImportFiveKindsThroughTheWindow(t *testing.T) {
 		{"ssh_config", "Host web\n  HostName 10.0.0.1\n", "这是 SSH 配置，导入其中的主机吗？", "导入主机", "导入 2 台，跳过 1 台", fgImpSSH},
 		{"hosts.csv", "name,ip,port,login,password\nhk-1,1.1.1.1,22,root,hunter2\n", "这是主机清单，导入其中的主机吗？", "导入主机", "导入 2 台，跳过 1 台", fgImpHosts},
 		{"backup.vpsm", "{\"version\":1}", "这是备份文件，导入吗？", "确认导入", "导入 2 台，跳过 1 台", fgImpBackup},
-		{"disk.yaml", "spec: 2\nid: disk-usage\n", "这是自定义命令，添加吗？", "保存命令", "导入 2 台，跳过 1 台", fgImpCmd},
+		{"disk.yaml", "spec: 2\nid: disk-usage\n", "这是指令，添加吗？", "保存命令", "导入 2 台，跳过 1 台", fgImpCmd},
 		{"bill.csv", "date,item,amount\n2026-12-01,VPS,5\n", "这是账单，导入费用吗？", "导入勾选的账单项", "导入 2 台，跳过 1 台", fgImpBill},
 	}
 	for _, c := range cases {
@@ -128,7 +128,7 @@ func TestImportFiveKindsThroughTheWindow(t *testing.T) {
 		if !tt.HasText(c.ask) {
 			t.Fatalf("%s: no question: %q", c.name, tt.Texts())
 		}
-		if err := tt.Click(tr(map[fgImport]string{fgImpSSH: "导入主机", fgImpHosts: "导入主机", fgImpBackup: "导入备份", fgImpCmd: "添加命令", fgImpBill: "导入账单"}[c.kind])); err != nil {
+		if err := tt.Click(tr(map[fgImport]string{fgImpSSH: "导入主机", fgImpHosts: "导入主机", fgImpBackup: "导入备份", fgImpCmd: "添加指令", fgImpBill: "导入账单"}[c.kind])); err != nil {
 			t.Fatalf("%s: %v", c.name, err)
 		}
 		pumpUntil(t, a, tt, c.name+" plan", func() bool { return a.ig != nil && a.ig.plan != nil && !a.ig.busy })
@@ -258,7 +258,7 @@ func TestImportCommandWithErrorsCannotBeSaved(t *testing.T) {
 	a, fk, tt, dir := igApp(t, 1100, 720)
 	fk.plans[fgImpCmd] = &igPlan{Risk: risk.Medium, CmdName: "x", Errors: 1, Findings: []igFinding{{Level: "error", Where: "scripts", Message: "语法错误"}}}
 	igDrop(t, a, tt, fgTmp(t, dir, "bad.yaml", "spec: 2\n"))
-	_ = tt.Click("添加命令")
+	_ = tt.Click("添加指令")
 	pumpUntil(t, a, tt, "plan", func() bool { return a.ig != nil && a.ig.plan != nil })
 	settle(tt)
 	if !tt.HasText("有错误，不能保存。请改好文件后重新拖入。") || !tt.HasText("语法错误") {

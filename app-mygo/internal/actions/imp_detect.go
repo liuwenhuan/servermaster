@@ -46,7 +46,7 @@ func ImpPlanFor(kind ImpKind) ImpPlan {
 	case ImpBackup:
 		return ImpPlan{Kind: kind, Action: "data.import", Param: "path", Title: i18n.Tr("这是备份文件，导入吗？"), Confirm: i18n.Tr("导入备份")}
 	case ImpTemplate:
-		return ImpPlan{Kind: kind, Action: "template.create", Param: "manifest_file", Title: i18n.Tr("这是自定义命令，添加吗？"), Confirm: i18n.Tr("添加命令")}
+		return ImpPlan{Kind: kind, Action: "template.create", Param: "manifest_file", Title: i18n.Tr("这是指令，添加吗？"), Confirm: i18n.Tr("添加指令")}
 	case ImpBilling:
 		return ImpPlan{Kind: kind, Action: "billing.import", Param: "file", Title: i18n.Tr("这是账单，导入费用吗？"), Confirm: i18n.Tr("导入费用")}
 	case ImpKey:

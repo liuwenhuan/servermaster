@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -198,6 +199,18 @@ func userTexts(m *Manifest) map[string]string {
 		put("settings."+s.Key+".label", s.Label)
 		put("settings."+s.Key+".help", s.Help)
 	}
+	if h := m.Healthcheck; h != nil {
+		for i, p := range h.Fallback {
+			put("healthcheck.fallback["+strconv.Itoa(i)+"].note", p.Note)
+		}
+		for i, d := range h.Details {
+			put("healthcheck.details["+strconv.Itoa(i)+"].label", d.Label)
+			if d.Filter != nil {
+				put("healthcheck.details["+strconv.Itoa(i)+"].filter.error", d.Filter.Error)
+				put("healthcheck.details["+strconv.Itoa(i)+"].filter.ambiguous", d.Filter.Ambiguous)
+			}
+		}
+	}
 	for _, a := range m.Actions {
 		put("actions."+a.Name+".describe", a.Describe)
 		if a.Preview != nil {
@@ -206,10 +219,15 @@ func userTexts(m *Manifest) map[string]string {
 		}
 		if a.Result != nil {
 			put("actions."+a.Name+".result.summary", a.Result.Summary)
+			put("actions."+a.Name+".result.empty", a.Result.Empty)
 		}
 		for _, s := range a.Steps {
 			if s.WhenNotFound != nil {
 				put("actions."+a.Name+".steps."+s.ID+".when_not_found", s.WhenNotFound.Error)
+			}
+			if s.Filter != nil {
+				put("actions."+a.Name+".steps."+s.ID+".filter.error", s.Filter.Error)
+				put("actions."+a.Name+".steps."+s.ID+".filter.ambiguous", s.Filter.Ambiguous)
 			}
 		}
 	}

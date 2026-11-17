@@ -328,8 +328,9 @@ func (t *Tester) BuildReport(ctx context.Context, serverID string, loc *time.Loc
 		if name == "" {
 			name = rr.Target
 		}
+		kept, omitted := TrimHops(rr.Hops)
 		hops := []map[string]any{}
-		for _, h := range rr.Hops {
+		for _, h := range kept {
 			hop := map[string]any{"ip": h.IP, "asn": h.ASN, "location": h.Loc, "ms": h.RTTms}
 			switch {
 			case h.IP == "":
@@ -339,7 +340,11 @@ func (t *Tester) BuildReport(ctx context.Context, serverID string, loc *time.Loc
 			}
 			hops = append(hops, hop)
 		}
-		routeOut = append(routeOut, map[string]any{"target": name, "verdict": rr.Verdict, "hops": hops})
+		rt := map[string]any{"target": name, "verdict": rr.Verdict, "hops": hops}
+		if omitted > 0 {
+			rt["hops_omitted"] = omitted
+		}
+		routeOut = append(routeOut, rt)
 	}
 	for _, tg := range RouteTargets(ctx, t.Store) {
 		emit(tg.Host)

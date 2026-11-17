@@ -13,14 +13,14 @@ func TestTemplateManagement(t *testing.T) {
 	a := fixture(t)
 	for _, size := range [][2]int{{1100, 720}, {420, 760}} {
 		name := map[bool]string{true: "wide", false: "narrow"}[size[0] > 800]
-		a.openSettings("自定义指令")
+		a.openSettings("指令")
 		tt := ui.NewTester(a.View, size[0], size[1])
 		settle(tt)
-		if !tt.HasText("内置指令") || !tt.HasText("还没有自己的自定义指令") {
+		if !tt.HasText("内置指令") || !tt.HasText("还没有自己的指令") {
 			t.Fatalf("list: %q", tt.Texts())
 		}
 		shot(t, tt, "templates-list-"+name)
-		if err := tt.Click("新建自定义指令"); err != nil {
+		if err := tt.Click("新建指令"); err != nil {
 			t.Fatal(err)
 		}
 		settle(tt)
@@ -64,7 +64,7 @@ func TestTemplateManagement(t *testing.T) {
 		}
 		a.batch = nil
 		// Delete needs two clicks.
-		a.openSettings("自定义指令")
+		a.openSettings("指令")
 		settle(tt)
 		_ = tt.Click("删除")
 		settle(tt)
@@ -81,7 +81,7 @@ func TestTemplateManagement(t *testing.T) {
 // Built-in commands show the same edit and delete buttons as the user's own; deleting one hides it until restored.
 func TestBuiltinCommandsCanBeEditedAndDeletedInTheUI(t *testing.T) {
 	a := fixture(t)
-	a.openSettings("自定义指令")
+	a.openSettings("指令")
 	tt := ui.NewTester(a.View, 1100, 720)
 	settle(tt)
 	ts := a.settings.tplPage()

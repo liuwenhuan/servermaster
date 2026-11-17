@@ -110,8 +110,9 @@ type aiMsg struct {
 // aiPanel is one assistant conversation shown in a sheet or in a terminal window.
 type aiPanel struct {
 	scope  assistant.Scope
-	label  string // "仅 fra-db-01"
-	server string // the single server's alias, for hints
+	label  string  // "仅 fra-db-01"
+	slotW  float32 // shown in the place of the docked terminals: their width, until the user drags it (termswap.go)
+	server string  // the single server's alias, for hints
 	names  []string
 
 	sess     aiSession
@@ -161,6 +162,10 @@ func (a *App) aiScopeFor(sc assistant.Scope) (label string, names []string) {
 		}
 	}
 	switch sc.Kind {
+	case assistant.ScopeAuthorTemplate:
+		return tr("编写指令"), nil
+	case assistant.ScopeAuthorPlugin:
+		return tr("编写插件"), nil
 	case assistant.ScopeServer:
 		if len(names) == 1 {
 			return tr("仅 ") + names[0], names
@@ -505,6 +510,10 @@ func (p *aiPanel) giveSecret(m *aiMsg, ok bool) {
 // suggestions are the starter questions of an empty conversation.
 func (p *aiPanel) suggestions() []string {
 	switch p.scope.Kind {
+	case assistant.ScopeAuthorTemplate:
+		return []string{tr("写一个指令：查看占用空间最大的 10 个目录"), tr("写一个指令：把指定端口加入防火墙放行，端口作为参数"), tr("帮我检查一下我已有的指令写得对不对")}
+	case assistant.ScopeAuthorPlugin:
+		return []string{tr("写一个插件：查询 GitHub 仓库的最新 Release"), tr("写插件之前，我需要准备什么？"), tr("帮我检查已安装插件的写法")}
 	case assistant.ScopeServer:
 		return []string{tr("现在这台机器的负载怎么样？"), tr("磁盘是被什么占满的？"), tr("最近有没有异常登录？")}
 	case assistant.ScopeSelection:

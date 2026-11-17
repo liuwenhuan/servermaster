@@ -24,6 +24,7 @@ import (
 type dndState struct {
 	lead      string   // the host the pointer holds ("" when a section is dragged by its header)
 	head      string   // the section dragged by its header (groupHeader's handle)
+	src       string   // which handle of that section is held (the grip, the column-title row, a column name)
 	group     string   // its group
 	whole     bool     // the whole group is lifted
 	ids       []string // the hosts lifted (lead alone, or all of the group)
@@ -106,14 +107,16 @@ func (a *App) dragStep(el ui.Element, s store.Server) (lifted bool) {
 
 // headDragStep follows a press on the handle of a section's header: dragging it lifts the whole section (all its
 // hosts), which is dropped on another section to take its place, as with a fully selected section.
-func (a *App) headDragStep(el ui.Element, g string) {
+// src names the handle: a section has several (its header's grip, and in the list its column titles), and only the
+// one held ends the drag when the pointer lets go.
+func (a *App) headDragStep(el ui.Element, g, src string) {
 	d := a.dnd
 	if dx, dy, ok := el.Dragged(); ok {
-		if d == nil || d.head != g {
+		if d == nil || d.head != g || d.src != src {
 			if d != nil && d.started {
 				return
 			}
-			d = &dndState{head: g, group: g}
+			d = &dndState{head: g, group: g, src: src}
 			a.dnd = d
 		}
 		if d.started {
@@ -135,7 +138,7 @@ func (a *App) headDragStep(el ui.Element, g string) {
 				d.ids = append(d.ids, o.ID)
 			}
 		}
-	} else if d != nil && d.head == g && !el.Pressed() {
+	} else if d != nil && d.head == g && d.src == src && !el.Pressed() {
 		a.endDrag()
 	}
 }
@@ -178,10 +181,8 @@ func (a *App) dropTarget() (host, group string, after bool) {
 		if hit != "" && a.catOf(sv) != d.group {
 			return hit, a.catOf(sv), slices.Index(cats, a.catOf(sv)) > slices.Index(cats, d.group)
 		}
-		for g, r := range a.headPrev {
-			if g != d.group && inRect(r, d.pos) {
-				return "", g, slices.Index(cats, g) > slices.Index(cats, d.group)
-			}
+		if g, ok := a.sectionAt(d.pos); ok && g != d.group {
+			return "", g, slices.Index(cats, g) > slices.Index(cats, d.group)
 		}
 		return
 	}
@@ -210,12 +211,23 @@ func (a *App) dropBlocked() bool {
 			return ok && a.catOf(sv) != d.group
 		}
 	}
-	for g, r := range a.headPrev {
-		if g != d.group && inRect(r, d.pos) {
-			return true
+	g, ok := a.sectionAt(d.pos)
+	return ok && g != d.group
+}
+
+// sectionAt is the section whose block (its header and, below it, its table or card grid, with the gap after it) is
+// under p: a lifted section can be let go anywhere on another one, not only on its header line or one of its hosts.
+func (a *App) sectionAt(p ui.Point) (string, bool) {
+	for g, h := range a.headPrev {
+		r := h
+		if b, ok := a.bodyPrev[g]; ok && b.H > 0 {
+			r.H = max(h.H, b.Y+b.H-h.Y) + 8 // the gap to the next header counts too
+		}
+		if inRect(r, p) {
+			return g, true
 		}
 	}
-	return false
+	return "", false
 }
 
 // endDrag ends a drag: the pointer let go.

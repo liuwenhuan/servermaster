@@ -8,6 +8,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/vpsmaster/app-mygo/internal/assistant"
 	"github.com/vpsmaster/app-mygo/internal/risk"
 	"github.com/vpsmaster/app-mygo/internal/templates"
 )
@@ -150,7 +151,7 @@ func (e *tplEdit) template() templates.Template {
 func (a *App) saveTemplate(ts *tplState) {
 	e := ts.edit
 	if strings.TrimSpace(e.name) == "" {
-		e.err = tr("请填写自定义指令的名称")
+		e.err = tr("请填写指令的名称")
 		return
 	}
 	if err := templates.Save(context.Background(), a.Core.Store, e.template()); err != nil {
@@ -170,13 +171,15 @@ func (a *App) pageTemplates(c *ui.Context, tk *Tokens) {
 		a.templateEditor(c, tk, ts)
 		return
 	}
-	pageTitle(c, tk, tr("自定义指令"), tr("批量执行里的「常用指令」。内置指令也可以编辑或删除（可以恢复）；自己加的自定义指令按每个系统写一份脚本。"))
+	pageTitle(c, tk, tr("指令"), tr("批量执行里的「常用指令」。内置指令也可以编辑或删除（可以恢复）；自己加的指令按每个系统写一份脚本。"))
+	authorHint(c, tk, tr("不会写脚本？可以让应用自带的 AI 助手帮你写指令：它按规范写好、检查并试运行，你确认后才保存。"))
 	errorBox(c, tk, ts.err)
 	ui.Row(c).Wrap().GapY(8).Children(func() {
-		if accentButton(c, tk, tr("新建自定义指令"), iPlus).Clicked() {
+		if accentButton(c, tk, tr("新建指令"), iPlus).Clicked() {
 			ts.edit = newTplEdit(nil)
 		}
-		if smallButton(c, tk, tr("命令规范"), iInfo).Tooltip(tr("怎样写自定义命令：参数、结果窗口、检查与试运行")).Clicked() {
+		a.authorButton(c, tk, assistant.ScopeAuthorTemplate)
+		if smallButton(c, tk, tr("命令规范"), iInfo).Tooltip(tr("怎样写指令：参数、结果窗口、检查与试运行")).Clicked() {
 			a.openCommandSpec()
 		}
 		if n := len(templates.Hidden(context.Background(), a.Core.Store)); n > 0 {
@@ -195,10 +198,10 @@ func (a *App) pageTemplates(c *ui.Context, tk *Tokens) {
 		}
 		title := tr("内置指令")
 		if user {
-			title = tr("我的自定义指令")
+			title = tr("我的指令")
 			if len(list) == 0 {
 				a.block(c, tk, title, nil, func() {
-					rowi(c, tk, "none", tr("还没有自己的自定义指令"), tr("点「新建自定义指令」，写一次，批量执行时随时选用"), nil)
+					rowi(c, tk, "none", tr("还没有自己的指令"), tr("点「新建指令」，写一次，批量执行时随时选用；也可以让 AI 助手帮你写"), nil)
 				})
 				continue
 			}
@@ -249,9 +252,9 @@ func (a *App) pageTemplates(c *ui.Context, tk *Tokens) {
 
 func (a *App) templateEditor(c *ui.Context, tk *Tokens, ts *tplState) {
 	e := ts.edit
-	title := tr("新建自定义指令")
+	title := tr("新建指令")
 	if !e.isNew {
-		title = tr("编辑自定义指令")
+		title = tr("编辑指令")
 	}
 	back, save := false, false
 	ui.Row(c).Gap(8).Children(func() {

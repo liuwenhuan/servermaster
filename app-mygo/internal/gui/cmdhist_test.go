@@ -99,7 +99,7 @@ func TestCmdHistResultAfterClose(t *testing.T) {
 	}
 	a.openDetail("tokyo-web-01")
 	settle(tt)
-	if err := tt.Click("自定义指令"); err != nil {
+	if err := tt.Click("指令"); err != nil {
 		t.Fatal(err)
 	}
 	settle(tt)

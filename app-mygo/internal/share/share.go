@@ -49,6 +49,7 @@ type Route struct {
 	Target  string `json:"target"`  // 上海电信
 	Verdict string `json:"verdict"` // one-sentence conclusion
 	Hops    []Hop  `json:"hops"`
+	Omitted int    `json:"hops_omitted,omitempty"` // trailing no-reply hops left out of Hops
 }
 
 // SpeedRow is one speed test node.
@@ -179,6 +180,9 @@ func Test(r TestReport, o Options) string {
 				for i, h := range hops(rt) {
 					add(fmt.Sprintf("| %d | %s | %s | %s | %.2f ms |", i+1, h.IP, h.ASN, h.Location, h.Ms))
 				}
+				if rt.Omitted > 0 {
+					add("", fmt.Sprintf(i18n.Tr("之后 %d 跳无响应，已省略"), rt.Omitted))
+				}
 			}
 		}
 		if o.Speed && r.Speed != nil {
@@ -212,6 +216,9 @@ func Test(r TestReport, o Options) string {
 			for j, h := range hops(rt) {
 				add("  " + Pad(strconv.Itoa(j+1), 3, true) + "  " + Pad(h.IP, 16, false) + Pad(h.ASN, 10, false) +
 					Pad(h.Location, 16, false) + Pad(fmt.Sprintf("%.2f ms", h.Ms), 9, true))
+			}
+			if rt.Omitted > 0 {
+				add("  " + fmt.Sprintf(i18n.Tr("之后 %d 跳无响应，已省略"), rt.Omitted))
 			}
 		}
 	}

@@ -33,7 +33,7 @@
     "检查插件文件（只检查，不保存）": "Check plugin files (nothing is saved)",
     "没有配置档「%s」": "There is no profile \"%s\"",
     "系统钥匙串不可用，不能保存密钥": "The system keychain is not available, so secrets cannot be saved",
-    "自定义指令「%s」与内置指令同名，未导入（可选择改名导入）": "Custom command \"%s\" has the id of a built-in command and was not imported (it can be imported under another id)",
+    "指令「%s」与内置指令同名，未导入（可选择改名导入）": "Command \"%s\" has the id of a built-in command and was not imported (it can be imported under another id)",
     "至少要保留一个配置档": "At least one profile must stay",
     "读取插件的编写规范": "Read the plugin specification",
     "还没填写：%s": "Not filled in yet: %s",

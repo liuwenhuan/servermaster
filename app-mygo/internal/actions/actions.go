@@ -786,14 +786,18 @@ func riskNote(a Action) string {
 
 // DomainTools is one tool per domain, for a model that should not be shown dozens of tools: {"op": "<operation>",
 // …that operation's parameters}. The description lists the operations; `describe_action` gives the details.
-func (r *Registry) DomainTools() []ToolDef {
+func (r *Registry) DomainTools() []ToolDef { return r.DomainToolsWhere(nil) }
+
+// DomainToolsWhere is DomainTools with only the actions keep accepts (nil keeps all); a domain left without any
+// action is not offered. The writing assistants use it to see a few operations of a domain and nothing else.
+func (r *Registry) DomainToolsWhere(keep func(Action) bool) []ToolDef {
 	var out []ToolDef
 	for _, d := range r.Domains() {
 		var ops []string
 		var lines []string
 		props := map[string]any{}
 		for _, a := range r.List() {
-			if a.Domain != d {
+			if a.Domain != d || keep != nil && !keep(a) {
 				continue
 			}
 			ops = append(ops, a.Op)
@@ -806,6 +810,9 @@ func (r *Registry) DomainTools() []ToolDef {
 				}
 			}
 			lines = append(lines, fmt.Sprintf("- %s(%s): %s%s", a.Op, strings.Join(names, ", "), a.Summary, riskNote(a)))
+		}
+		if len(ops) == 0 {
+			continue
 		}
 		props["op"] = map[string]any{"type": "string", "enum": ops, "description": "The operation."}
 		schema, _ := json.Marshal(map[string]any{"type": "object", "properties": props, "required": []string{"op"}})

@@ -27,7 +27,7 @@ func impTemplateActions() []Action {
 			},
 			Risk: risk.Medium,
 			Describe: func(a Args) string {
-				return fmt.Sprintf(i18n.Tr("从文件 %s 添加自定义命令"), fileShown(a.Str("manifest_file")))
+				return fmt.Sprintf(i18n.Tr("从文件 %s 添加指令"), fileShown(a.Str("manifest_file")))
 			},
 			Prepare: impTemplatePrepare,
 			Covers:  []string{"template:create"},
@@ -146,7 +146,7 @@ func impTemplatePrepare(ctx context.Context, e *Env, a Args) (*Prepared, error) 
 		lvl = risk.High
 		pi.Notes = append(pi.Notes, i18n.Tr("会用你的版本替换内置命令（可以恢复原样）"))
 	}
-	desc := fmt.Sprintf(i18n.Tr("从文件「%s」（%s）添加自定义命令「%s」：声明风险 %s，试渲染后风险 %s，%d 个错误，%d 个警告"), att.Name, att.Short(), firstNonBlank(c.t.Name, c.t.ID), info.Risk, info.Effective, info.Errors, info.Warnings)
+	desc := fmt.Sprintf(i18n.Tr("从文件「%s」（%s）添加指令「%s」：声明风险 %s，试渲染后风险 %s，%d 个错误，%d 个警告"), att.Name, att.Short(), firstNonBlank(c.t.Name, c.t.ID), info.Risk, info.Effective, info.Errors, info.Warnings)
 	return &Prepared{Level: lvl, Verify: impVerify(set, att), Preview: &Preview{
 		Kind: "import_template", Describe: desc, Files: []PreviewFile{impFileInfo(att)}, Import: pi, External: externalSource(callFrom(ctx).caller),
 	}}, nil

@@ -27,7 +27,16 @@ const (
 	ScopeAll       ScopeKind = iota // every managed server
 	ScopeServer                     // exactly one server (IDs[0])
 	ScopeSelection                  // the listed servers only
+	// ScopeAuthorTemplate is the assistant that only writes and tests commands (templates): the authoring tools of
+	// the template domain, plus list_servers and run_template so a saved command can be tried on a server the user
+	// names (approved as usual). Nothing else of the app or the servers is reachable. See author.go.
+	ScopeAuthorTemplate
+	// ScopeAuthorPlugin is the assistant that only writes plugins: the plugin authoring tools, no server at all.
+	ScopeAuthorPlugin
 )
+
+// Authoring says whether the scope is one of the writing assistants (commands or plugins).
+func (k ScopeKind) Authoring() bool { return k == ScopeAuthorTemplate || k == ScopeAuthorPlugin }
 
 // Scope is the set of servers a session is allowed to act on, by server id.
 type Scope struct {

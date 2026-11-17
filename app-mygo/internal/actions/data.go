@@ -213,7 +213,7 @@ func runDataInspect(_ context.Context, e *Env, a Args) (Result, error) {
 	}
 	out["exported_at"] = cfg.ExportedAt
 	out["credentials"] = cfg.Secrets.Count()
-	return Result{Summary: fmt.Sprintf(i18n.Tr("%d 台服务器，%d 个分组，%d 个自定义指令"), len(cfg.Servers), len(cfg.Groups), len(cfg.Templates)), Data: out}, nil
+	return Result{Summary: fmt.Sprintf(i18n.Tr("%d 台服务器，%d 个分组，%d 个指令"), len(cfg.Servers), len(cfg.Groups), len(cfg.Templates)), Data: out}, nil
 }
 
 // exportOptions bring the installed plugins into an export when the app has a plugin manager.
@@ -362,7 +362,7 @@ func runDataImport(ctx context.Context, e *Env, a Args) (Result, error) {
 		"secrets_restored": rep.SecretsRestored, "warnings": rep.Warnings,
 		"plugins_restored": rep.PluginsRestored, "secrets_pending": len(rep.Pending), "credentials_not_restored": pendingLabels(rep.Pending),
 	}
-	sum := fmt.Sprintf(i18n.Tr("新增 %d 台、更新 %d 台服务器，%d 个自定义指令，%d 个模型。"), len(rep.ServersAdded), len(rep.ServersUpdated), len(rep.TemplatesSaved),
+	sum := fmt.Sprintf(i18n.Tr("新增 %d 台、更新 %d 台服务器，%d 个指令，%d 个模型。"), len(rep.ServersAdded), len(rep.ServersUpdated), len(rep.TemplatesSaved),
 		len(rep.ProvidersAdded)+len(rep.ProvidersUpdated))
 	if rep.SecretsRestored > 0 {
 		sum += fmt.Sprintf(i18n.Tr("已恢复 %d 项密码/密钥。"), rep.SecretsRestored)

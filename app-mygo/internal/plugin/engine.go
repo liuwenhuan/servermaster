@@ -170,6 +170,9 @@ func (e *engine) newCall(profile string) (*call, error) {
 			if err != nil {
 				return nil, fmt.Errorf("%w: %v", ErrNotConfigured, err)
 			}
+			// A key copied from a web page often carries a line break or spaces at its ends; in a header they make
+			// the request invalid ("invalid header field value") or the service rejects the format.
+			v = strings.TrimSpace(v)
 			if ok && v != "" {
 				c.secrets[s.Key] = v
 				c.scrub.add(v)
@@ -179,6 +182,9 @@ func (e *engine) newCall(profile string) (*call, error) {
 			continue
 		}
 		v, ok := raw[s.Key]
+		if sv, isStr := v.(string); isStr {
+			v = strings.TrimSpace(sv)
+		}
 		if !ok || asString(v) == "" {
 			if s.Default != nil {
 				v, ok = s.Default, true
@@ -411,6 +417,13 @@ func queryValues(v any, sc *Scope) ([]string, error) {
 			}
 			return nil, err
 		}
+		// A filter whose value is empty (an optional parameter passed as "", a setting left blank) is left out:
+		// "?name=" or "?account.name=" asks the service for items whose name is empty, which matches nothing.
+		if t.HasHoles() {
+			if s, ok := val.(string); val == nil || ok && strings.TrimSpace(s) == "" {
+				return nil, nil
+			}
+		}
 		if l, ok := val.([]any); ok {
 			return queryValues(l, &Scope{})
 		}
@@ -491,6 +504,10 @@ func (c *call) authFor(u *url.URL) (http.Header, error) {
 				continue // an optional credential that is not set
 			}
 			return nil, err
+		}
+		// A key pasted together with its scheme ("Bearer abc") would be sent as "Bearer Bearer abc".
+		if f := strings.Fields(s); len(f) >= 3 && strings.EqualFold(f[0], "bearer") && strings.EqualFold(f[1], "bearer") {
+			s = f[0] + " " + strings.Join(f[2:], " ")
 		}
 		c.scrub.add(s)
 		h.Set(r.Header, s)
@@ -594,15 +611,13 @@ func (c *call) httpError(status int, data []byte, errPath string) error {
 	v := parseBody(data)
 	msg := ""
 	if errPath != "" {
-		if x, ok := getPath(v, splitPath(errPath)); ok {
-			msg = asString(x)
-		}
+		msg = errorText(v, errPath)
 	}
 	if msg == "" {
 		for _, p := range []string{"errors.0.message", "error.message", "message", "error", "detail", "error_description"} {
 			if x, ok := getPath(v, splitPath(p)); ok {
 				if s, ok := x.(string); ok && s != "" {
-					msg = s
+					msg = errorText(v, p)
 					break
 				}
 			}
@@ -613,10 +628,50 @@ func (c *call) httpError(status int, data []byte, errPath string) error {
 			msg = s
 		}
 	}
-	if len(msg) > 300 {
-		msg = msg[:300] + "…"
+	return &HTTPError{Status: status, Message: c.scrub.str(clipBytes(msg, 300))}
+}
+
+// errorText is the message at path in an error answer, with what services put next to it: the first message of a
+// chain of causes and the error code (Cloudflare: {"code": 6003, "message": "Invalid request headers",
+// "error_chain": [{"code": 6111, "message": "Invalid format for Authorization header"}]}). Without them the user
+// only sees the vague outer message.
+func errorText(body any, path string) string {
+	parts := splitPath(path)
+	x, ok := getPath(body, parts)
+	if !ok {
+		return ""
 	}
-	return &HTTPError{Status: status, Message: c.scrub.str(msg)}
+	msg := asString(x)
+	if msg == "" || len(parts) == 0 {
+		return msg
+	}
+	parent, _ := getPath(body, parts[:len(parts)-1])
+	pm, ok := parent.(map[string]any)
+	if !ok {
+		return msg
+	}
+	if ch, ok := getPath(pm, []string{"error_chain", "0", "message"}); ok {
+		if s := asString(ch); s != "" && s != msg {
+			msg += ": " + s
+		}
+	}
+	if code, ok := pm["code"]; ok {
+		if s := asString(code); s != "" && len(s) <= 20 {
+			msg += " (code " + s + ")"
+		}
+	}
+	return msg
+}
+
+// clipBytes shortens s to at most n bytes without cutting a character.
+func clipBytes(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
+	for n > 0 && !utf8.RuneStart(s[n]) {
+		n--
+	}
+	return s[:n] + "…"
 }
 
 // ---- steps
@@ -685,13 +740,8 @@ func (c *call) runStep(ctx context.Context, s *Step, sc *Scope) error {
 			// GraphQL answers an error with HTTP 200 and the message in the body ("errors"): a step that names its
 			// error path treats a message found there as a failure instead of handing back an empty result.
 			if s.ErrorPath != "" {
-				if x, ok := getPath(val, splitPath(s.ErrorPath)); ok {
-					if msg := asString(x); msg != "" {
-						if len(msg) > 300 {
-							msg = msg[:300] + "…"
-						}
-						return &HTTPError{Status: status, Message: c.scrub.str(msg)}
-					}
+				if msg := errorText(val, s.ErrorPath); msg != "" {
+					return &HTTPError{Status: status, Message: c.scrub.str(clipBytes(msg, 300))}
 				}
 			}
 		}
@@ -700,6 +750,11 @@ func (c *call) runStep(ctx context.Context, s *Step, sc *Scope) error {
 		return err
 	}
 	val = c.scrub.value(val)
+	if s.Filter != nil {
+		if val, err = c.filter(val, s.Filter, sc); err != nil {
+			return err
+		}
+	}
 	if s.Pick != "" {
 		v, ok := getPath(val, splitPath(s.Pick))
 		if !ok {
@@ -779,6 +834,139 @@ func (c *call) paginate(ctx context.Context, br *builtReq, s *Step, p *Paginate)
 	return first, nil
 }
 
+// ---- filter
+
+// filterError is a filter that kept nothing, or kept items of several accounts (or whatever unique names).
+type filterError struct{ msg string }
+
+func (e *filterError) Error() string        { return e.msg }
+func (e *filterError) Is(target error) bool { return target == ErrNotFound }
+
+// filter applies a Filter to the list in an answer (see Filter) and puts the kept items back in place.
+func (c *call) filter(val any, f *Filter, sc *Scope) (any, error) {
+	items := f.Items
+	if items == "" {
+		items = "result"
+	}
+	path := splitPath(items)
+	got, ok := getPath(val, path)
+	list, isList := got.([]any)
+	if !ok || !isList {
+		return val, nil
+	}
+	want := ""
+	if t, err := ParseTemplate(f.Value); err == nil {
+		if s, err := t.Render(sc); err == nil {
+			want = strings.ToLower(strings.TrimSpace(s))
+		} else if !omittable(err) {
+			return nil, err
+		}
+	}
+	render := func(tmpl string) string {
+		t, err := ParseTemplate(c.e.env.tr(tmpl))
+		if err != nil {
+			return tmpl
+		}
+		lc := *sc
+		lc.Lenient = true
+		s, err := t.Render(&lc)
+		if err != nil {
+			return tmpl
+		}
+		return s
+	}
+	kept := list
+	if want != "" && len(list) > 0 {
+		var exact, part []any
+		for _, it := range list {
+			e, p := false, false
+			for _, fp := range f.Paths {
+				x, ok := getPath(it, splitPath(fp))
+				if !ok {
+					continue
+				}
+				v := strings.ToLower(strings.TrimSpace(asString(x)))
+				if v == "" {
+					continue
+				}
+				if v == want {
+					e = true
+				} else if strings.Contains(v, want) {
+					p = true
+				}
+			}
+			if e {
+				exact = append(exact, it)
+			} else if p {
+				part = append(part, it)
+			}
+		}
+		kept = exact
+		if len(kept) == 0 {
+			kept = part
+		}
+		if len(kept) == 0 {
+			msg := render(f.Error)
+			if msg == "" {
+				msg = fmt.Sprintf(i18n.Tr("「%s」没有匹配到任何一项"), strings.TrimSpace(want))
+			}
+			if vals := distinctValues(list, f.Show); len(vals) > 0 {
+				msg += i18n.Tr("。可选：") + strings.Join(vals, "、")
+			}
+			return nil, &filterError{c.scrub.str(msg)}
+		}
+	}
+	if f.Unique != "" && len(kept) > 1 {
+		if u := distinctValues(kept, f.Unique); len(u) > 1 {
+			msg := render(f.Ambiguous)
+			if msg == "" {
+				msg = i18n.Tr("匹配到多项，无法确定用哪一个")
+			}
+			show := f.Show
+			if show == "" {
+				show = f.Unique
+			}
+			msg += i18n.Tr("。可选：") + strings.Join(distinctValues(kept, show), "、")
+			return nil, &filterError{c.scrub.str(msg)}
+		}
+	}
+	if kept == nil {
+		kept = []any{}
+	}
+	if len(path) == 0 {
+		return kept, nil
+	}
+	if !setPath(val, path, kept) {
+		return kept, nil
+	}
+	return val, nil
+}
+
+// distinctValues lists the different values of a field over items, in order of appearance (at most 20).
+func distinctValues(list []any, field string) []string {
+	if field == "" {
+		return nil
+	}
+	var out []string
+	seen := map[string]bool{}
+	for _, it := range list {
+		x, ok := getPath(it, splitPath(field))
+		if !ok {
+			continue
+		}
+		s := asString(x)
+		if s == "" || seen[s] {
+			continue
+		}
+		seen[s] = true
+		out = append(out, s)
+		if len(out) == 20 {
+			break
+		}
+	}
+	return out
+}
+
 // ---- results
 
 const maxResultBytes = 60 << 10
@@ -812,7 +1000,10 @@ func pickFields(obj any, fields []string) any {
 }
 
 // mapResult builds what the caller gets from the result spec.
-func mapResult(spec *ResultSpec, sc *Scope, sc2 *scrubber) (any, string) {
+func mapResult(spec *ResultSpec, sc *Scope, sc2 *scrubber, tr func(string) string) (any, string) {
+	if tr == nil {
+		tr = func(s string) string { return s }
+	}
 	v, _ := lookupFrom(spec.From, sc)
 	var data any
 	summary := ""
@@ -842,6 +1033,18 @@ func mapResult(spec *ResultSpec, sc *Scope, sc2 *scrubber) (any, string) {
 		summary = fmt.Sprintf(i18n.Tr("共 %d 条"), len(x))
 		if truncated {
 			summary += fmt.Sprintf(i18n.Tr("，只返回前 %d 条"), len(items))
+		}
+		if len(x) == 0 && spec.Empty != "" {
+			// An empty list is the answer the user least understands ("it cannot read anything"): the manifest says
+			// why it may be empty and what to check. It goes to the data too, so the assistant reads it.
+			if t, err := ParseTemplate(tr(spec.Empty)); err == nil {
+				lc := *sc
+				lc.Lenient = true
+				if s, err := t.Render(&lc); err == nil && s != "" {
+					data.(map[string]any)["note"] = s
+					return sc2.value(data), sc2.str(s)
+				}
+			}
 		}
 	case nil:
 		data = map[string]any{}
@@ -932,7 +1135,9 @@ func RunHealthcheck(ctx context.Context, m *Manifest, env CompileEnv, profile st
 	return Healthcheck(ctx, m, env, profile)
 }
 
-// Healthcheck runs the connection test of the manifest for one profile.
+// Healthcheck runs the connection test of the manifest for one profile: the request (and its fallbacks, in order,
+// while they are answered with an HTTP error or miss their expectation), then the details of a passing test. The
+// message says what was checked and, on failure, what the service answered (status, message, code).
 func Healthcheck(ctx context.Context, m *Manifest, env CompileEnv, profile string) (HealthResult, error) {
 	h := m.Healthcheck
 	if h == nil {
@@ -944,34 +1149,137 @@ func Healthcheck(ctx context.Context, m *Manifest, env CompileEnv, profile strin
 		return HealthResult{}, err
 	}
 	start := time.Now()
-	br, err := c.build(h.Request, c.scope(nil))
-	if err != nil {
-		return HealthResult{}, err
-	}
-	status, data, _, err := c.do(ctx, br)
-	res := HealthResult{Status: status, Duration: time.Since(start)}
-	if err != nil {
-		res.Message = c.scrub.str(err.Error())
-		return res, err
-	}
-	if status < 200 || status > 299 {
-		he := c.httpError(status, data, "")
-		res.Message = he.Error()
-		return res, he
-	}
-	if h.Expect != nil {
-		body := c.scrub.value(parseBody(data))
-		got, ok := getPath(body, splitPath(h.Expect.Path))
-		switch {
-		case !ok:
-			res.Message = fmt.Sprintf(i18n.Tr("返回内容里没有 %s"), h.Expect.Path)
-			return res, errors.New(res.Message)
-		case h.Expect.Equals != nil && asString(got) != asString(h.Expect.Equals):
-			res.Message = fmt.Sprintf(i18n.Tr("%s 是 %s，应为 %s"), h.Expect.Path, clip(asString(got), 60), asString(h.Expect.Equals))
-			return res, errors.New(res.Message)
+	probes := append([]HealthProbe{{Request: h.Request, Expect: h.Expect}}, h.Fallback...)
+	var res HealthResult
+	var fails []string
+	passed := -1
+	var passNote string
+	for i, p := range probes {
+		status, note, err := c.probe(ctx, p)
+		res.Status = status
+		if err == nil {
+			passed, passNote = i, note
+			break
 		}
+		var he *HTTPError
+		var ex *expectError
+		if !errors.As(err, &he) && !errors.As(err, &ex) { // the network, the guard, the configuration: no fallback helps
+			res.Duration = time.Since(start)
+			res.Message = c.scrub.str(err.Error())
+			return res, &scrubbedError{msg: res.Message, err: err}
+		}
+		fails = append(fails, c.scrub.str(probeLabel(p.Request)+"："+err.Error()))
+	}
+	if passed < 0 {
+		res.Duration = time.Since(start)
+		res.Message = strings.Join(fails, "\n")
+		return res, errors.New(res.Message)
+	}
+	var lines []string
+	if passNote != "" {
+		lines = append(lines, passNote)
+	}
+	if passed > 0 {
+		lines = append(lines, e.env.tr(probes[passed].Note))
+		lines = append(lines, i18n.Tr("前面的检查没有通过：")+strings.Join(fails, "；"))
+	}
+	for _, d := range h.Details {
+		lines = append(lines, c.detail(ctx, d))
 	}
 	res.OK = true
-	res.Message = i18n.Tr("连接正常")
+	res.Duration = time.Since(start)
+	var keep []string
+	for _, l := range lines {
+		if strings.TrimSpace(l) != "" {
+			keep = append(keep, l)
+		}
+	}
+	res.Message = c.scrub.str(strings.Join(keep, "\n"))
+	if res.Message == "" {
+		res.Message = i18n.Tr("连接正常")
+	}
 	return res, nil
+}
+
+// expectError is a test answer that did not meet its expectation.
+type expectError struct{ msg string }
+
+func (e *expectError) Error() string { return e.msg }
+
+// probeLabel names a check by the path of its address (what the user can look up in the service's documentation).
+func probeLabel(r Request) string {
+	u := r.URL
+	if p, err := url.Parse(u); err == nil && p.Path != "" {
+		u = p.Path
+	}
+	return u
+}
+
+// probe runs one check; note describes what a passing answer showed (path = value).
+func (c *call) probe(ctx context.Context, p HealthProbe) (int, string, error) {
+	br, err := c.build(p.Request, c.scope(nil))
+	if err != nil {
+		return 0, "", err
+	}
+	status, data, _, err := c.do(ctx, br)
+	if err != nil {
+		return status, "", err
+	}
+	if status < 200 || status > 299 {
+		return status, "", c.httpError(status, data, "")
+	}
+	if p.Expect == nil {
+		return status, "", nil
+	}
+	body := c.scrub.value(parseBody(data))
+	got, ok := getPath(body, splitPath(p.Expect.Path))
+	switch {
+	case !ok:
+		msg := fmt.Sprintf(i18n.Tr("返回内容里没有 %s"), p.Expect.Path)
+		if he := c.httpError(status, data, ""); he.(*HTTPError).Message != "" {
+			msg += "（" + he.(*HTTPError).Message + "）"
+		}
+		return status, "", &expectError{msg}
+	case p.Expect.Equals != nil && asString(got) != asString(p.Expect.Equals):
+		return status, "", &expectError{fmt.Sprintf(i18n.Tr("%s 是 %s，应为 %s"), p.Expect.Path, clip(asString(got), 60), asString(p.Expect.Equals))}
+	}
+	if p.Expect.Equals != nil {
+		return status, fmt.Sprintf("%s = %s", p.Expect.Path, clip(asString(got), 60)), nil
+	}
+	return status, "", nil
+}
+
+// detail is one line "label: value" of a passing test; a failure is shown in the line, it does not fail the test.
+func (c *call) detail(ctx context.Context, d HealthDetail) string {
+	label := c.e.env.tr(d.Label)
+	br, err := c.build(d.Request, c.scope(nil))
+	if err != nil {
+		return label + "：" + c.scrub.str(err.Error())
+	}
+	status, data, _, err := c.do(ctx, br)
+	if err != nil {
+		return label + "：" + c.scrub.str(err.Error())
+	}
+	if status < 200 || status > 299 {
+		return label + "：" + i18n.Tr("读取失败") + "（" + c.httpError(status, data, "").Error() + "）"
+	}
+	body := c.scrub.value(parseBody(data))
+	if d.Filter != nil {
+		if body, err = c.filter(body, d.Filter, c.scope(nil)); err != nil {
+			return label + "：" + err.Error()
+		}
+	}
+	v, ok := getPath(body, splitPath(d.Path))
+	if !ok {
+		return label + "：" + i18n.Tr("未知")
+	}
+	if d.Distinct != "" {
+		l, _ := v.([]any)
+		vals := distinctValues(l, d.Distinct)
+		if len(vals) == 0 {
+			return label + "：" + i18n.Tr("无")
+		}
+		return label + "：" + clip(strings.Join(vals, "、"), 240)
+	}
+	return label + "：" + clip(asString(v), 120)
 }

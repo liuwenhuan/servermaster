@@ -134,6 +134,27 @@ healthcheck:
 
 The "test connection" button runs this one read-only request (GET or HEAD) for the chosen profile. `expect.path` is a path into the JSON answer; with `equals` the value must be equal, without it the path must exist. A plugin without a healthcheck cannot be tested; always provide one when the API has a harmless "who am I" endpoint.
 
+Optional, for services where one endpoint does not fit every credential, and to tell the user more than "it works":
+
+```yaml
+healthcheck:
+  request: { url: https://api.cloudflare.com/client/v4/user/tokens/verify }
+  expect: { path: result.status, equals: active }
+  fallback:                      # tried in order while the checks before were answered with an HTTP error
+    - request: { url: https://api.cloudflare.com/client/v4/zones, query: { per_page: 1 } }   # or missed expect
+      expect: { path: success, equals: true }
+      note: 用户令牌校验接口不认这个令牌（账户令牌会这样），但用它列出域名成功，令牌可以使用。
+  details:                       # after a passing test, one line "label: value" each
+    - label: 令牌能看到的域名数量
+      request: { url: https://api.cloudflare.com/client/v4/zones, query: { per_page: 1 } }
+      path: result_info.total_count
+```
+
+- `fallback`: read-only checks tried in order when the request (or the previous fallback) was answered with an HTTP error or missed its `expect`. The first that passes makes the test pass and its `note` is shown, with what the earlier checks answered. A network error stops at once (another endpoint of the same host does not help).
+- `details`: read-only requests made after a passing test; each adds the line `label: value at path`. A detail that fails shows the error in its line and does not fail the test.
+- A failing test shows, for each check, the path of its address and the service's answer: status, message, the first message of an `error_chain` and the error `code` when the answer has them.
+- `note` and `label` are user texts: give them an English entry in `i18n/en.json`.
+
 ## 7. Actions
 
 ```yaml
@@ -232,6 +253,24 @@ paginate: { page_param: page, per_page_param: per_page, per_page: 100, max_pages
 
 Only for GET. The engine fetches page 1, 2, ... (query `page_param` = page number, `per_page_param` = `per_page`), takes the list at `items` (default `result`) of each answer, and joins the lists back into the first answer, so `pick`/`result` work as if there were one big answer. It stops after `max_pages` (1 to 20, default 5), at an empty page, at the page given by `total_pages` (a path to the page count in the answer), or, without `total_pages`, at a page shorter than `per_page`. `per_page` is 1 to 1000 (default 100). Results are cut by `result.limit`, so a big list does not fill the model's context.
 
+### 7.3b Filtering a list on this side: `filter`
+
+```yaml
+- id: a
+  request: { url: "https://api.cloudflare.com/client/v4/zones" }
+  paginate: { page_param: page, per_page_param: per_page, per_page: 50, max_pages: 4, total_pages: result_info.total_pages }
+  filter:
+    paths: [account.id, account.name]          # compared with value, case-insensitive
+    value: "{{settings.default_account}}"      # empty: keep everything
+    show: account.name                         # listed when nothing matches
+    error: "默认账户「{{settings.default_account}}」没有匹配到"
+    unique: account.id                         # the kept items must share one value here...
+    ambiguous: "令牌能看到多个账户，请填默认账户"  # ...or the step fails with this
+  pick: result.0.account.id
+```
+
+Use it for a choice the user types in the settings (an account name, part of it, an id) that the service would only match exactly and case-sensitively: such a server-side filter returns an empty list without a word when the user's text differs in case or is only part of the name. The list at `items` (default `result`) is filtered after pagination and before `pick`: items where a field of `paths` equals the value (ignoring case) win; without one, items where the value is contained are kept. When the list is not empty and nothing matches, the step fails with `error` followed by the distinct values of `show` ("。可选：a、b"), so the user can correct the setting. With `unique`, kept items with more than one value there fail with `ambiguous` and the choices. An empty list passes through (explain it with `when_not_found` or `result.empty`). `error` and `ambiguous` are user texts (English in `i18n/en.json`). A healthcheck `details` entry may have the same `filter`, and `distinct: field` shows the distinct values of a list at `path` instead of the value itself.
+
 ### 7.4 Results
 
 ```yaml
@@ -240,12 +279,14 @@ result:
   fields: [id, name, plan=plan.name, account=account.name]
   limit: 100
   summary: "共找到记录"
+  empty: "令牌能看到 0 个域名：请检查令牌的资源范围"
 ```
 
 - `from`: where the result comes from. **Keep only what the model needs**: the answer of an API is large, and everything returned goes into the context.
 - `fields`: the fields to keep, each a path (`id`, `plan.name`) or `name=path` to rename (`plan=plan.name`). A list item or the object is reduced to them; a path that is not there is left out. Without `fields` everything under `from` is returned.
 - A **list** comes back as `{"count": n, "truncated": bool, "items": [...]}`, cut at `limit` (default 200, at most 1000) and at about 60 KB. An **object** comes back as the object. A missing value gives `{}`. An action without `result` returns `{"ok": true}`: acceptable for a change, not for a read.
 - `summary`: optional one-line template for the user ("共 12 条" is generated if you give none).
+- `empty`: optional template used instead of the summary when the list is empty; it also goes into the data as `note`, so the assistant reads it. Say why the list may be empty and what to check (permissions of the key, a filter setting) — an empty list is otherwise read as "the plugin cannot read anything".
 - The result and every error are scrubbed: any secret value of the profile that appears in them is replaced by `***`.
 
 ## 8. Risk levels (enforced by the app)
@@ -304,7 +345,7 @@ Templates appear in `url` (after the host), `query`, `headers`, `body` strings, 
 
 Filters, with `|`: `urlencode` (percent-encode, for text you put in the middle of a value), `json` (the value as JSON text: needed to put a list or object into text), `lower`, `upper`, `default:"text"`, and for `now`/`today` `add_days(N)` / `add_hours(N)`, where `N` is an integer constant, or `params.x` / `settings.x` (an integer; negative with `-params.x`), with a fallback `params.x ?? 7` (range +-3650 days / +-87600 hours). The filter `epoch_ms` (alias `unix_ms`) turns a time or date into Unix milliseconds, a number when the hole is a whole body value: `{{now|add_hours(-params.hours ?? 1)|epoch_ms}}`. Example: `{{today|add_days(-params.days ?? 7)}}`; declare `days` as an optional `int` parameter with `min`/`max`. Example: `{{params.type|lower}}`, `{{params.hosts|json|default:"none"}}`.
 
-A hole that has no value (an optional parameter not given, an unset setting) is an error in a URL path or in text, **except** where it is a whole `query` value or a whole `body` value: there the key is left out. To give a fallback use `default:"x"`. A list or object cannot be put into text without `|json`.
+A hole that has no value (an optional parameter not given, an unset setting) is an error in a URL path or in text, **except** where it is a whole `query` value or a whole `body` value: there the key is left out. A `query` value that renders to an empty or blank string (a parameter passed as `""`, a setting left blank) is left out too, so `?name=` is never sent. To give a fallback use `default:"x"`. A list or object cannot be put into text without `|json`.
 
 ## 11. Process plugins (`runtime: process`)
 

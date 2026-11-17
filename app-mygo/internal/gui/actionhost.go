@@ -119,6 +119,7 @@ func (a *App) Record(ev actions.Event) {
 	b, _ := json.Marshal(e.log)
 	e.mu.Unlock()
 	a.saveSetting(keyActionLog, string(b))
+	a.templatesChanged(ev)
 }
 
 // actionLog returns the audit trail, oldest first (read from the settings on first use).

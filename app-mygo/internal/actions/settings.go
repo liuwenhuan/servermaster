@@ -30,6 +30,7 @@ func init() {
 		Type: Enum, Enum: []string{"system", "light", "dark"}, Default: "system", AIWritable: true})
 	RegisterSetting(Setting{Key: "ui.glass", Label: i18n.Tr("液态玻璃"), Desc: "Liquid Glass look: off, regular (frosted panes) or clear (barely frosted).",
 		Type: Enum, Enum: []string{"off", "regular", "clear"}, Default: "off", AIWritable: true})
+	RegisterNotOpen("ui.glass_last", "only remembers the glass level (regular or clear) the title bar's appearance button turns the glass back on at; it follows ui.glass, which is the setting to change")
 	RegisterSetting(Setting{Key: "ui.text_scale", Label: i18n.Tr("字体大小"), Desc: "Size of all text and the interface with it, as a multiplier: 1 is the default, 0.9 small, 1.1 medium, 1.2 large, 1.3 extra large (the maximum; the minimum is 0.85).",
 		Type: Number, Min: bsNum(0.85), Max: bsNum(1.3), Default: "1", AIWritable: true})
 	RegisterSetting(Setting{Key: "ui.font", Label: i18n.Tr("界面字体"), Desc: "Font family of the interface; empty is the system default. Must be an installed family (CJK text falls back to the default fonts).",

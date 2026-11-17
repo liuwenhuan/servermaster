@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 
@@ -144,5 +145,113 @@ func TestListDragClearsColumnSort(t *testing.T) {
 	mouseDrag(t, tt, "hk-cn2-gia", "fra-db-01", 0)
 	if got := hostsIn(a, "生产"); !slices.Equal(got, []string{"hk-cn2-gia", "fra-db-01", "tokyo-web-01"}) {
 		t.Fatalf("group 生产 after the drag in the sorted list: %v", got)
+	}
+}
+
+// mouseDragTo is mouseDrag to a point.
+func mouseDragTo(tt *ui.Tester, x0, y0, x1, y1 float32) {
+	tt.Press(x0, y0)
+	tt.Frame()
+	for i := 1; i <= 12; i++ {
+		k := float32(i) / 12
+		tt.Move(x0+(x1-x0)*k, y0+(y1-y0)*k)
+		tt.Frame()
+	}
+	tt.Release(x1, y1)
+	settle(tt)
+}
+
+// A lifted section is dropped anywhere on another section: its column titles in the list, the blank room beside its
+// cards, not only its heading line or one of its hosts. (Found in the real app: drops on the list's column titles and
+// beside the cards did nothing.)
+func TestSectionDropsAnywhereOnTheSection(t *testing.T) {
+	for _, list := range []bool{true, false} {
+		for _, viaHandle := range []bool{true, false} {
+			a := fixture(t)
+			a.listView = list
+			tt := ui.NewTester(a.View, 1300, 1700)
+			settle(tt)
+			// 备份 is lifted, and let go on 生产 away from its heading and its hosts
+			from := "拖动调整「备份」的位置"
+			if !viaHandle {
+				for _, s := range a.servers {
+					if groupOf(s) == "备份" {
+						a.sel[s.ID] = true
+					}
+				}
+				settle(tt)
+				from = "la-backup"
+			}
+			f, _ := tt.Find(from)
+			h := a.heads["生产"]
+			var x1, y1 float32
+			if list {
+				x1, y1 = h.X+h.W/2, h.Y+h.H+16 // the column titles of 生产's table
+			} else {
+				x1, y1 = h.X+h.W-60, h.Y+h.H+120 // the blank room right of 生产's cards
+			}
+			mouseDragTo(tt, f.X+f.W/2, f.Y+f.H/2, x1, y1)
+			if got := sections(a); len(got) < 2 || got[0] != "备份" {
+				t.Fatalf("list=%v handle=%v: 备份 was not moved before 生产: %v", list, viaHandle, got)
+			}
+		}
+	}
+}
+
+// In the list view a section's column-title row (服务器 · CPU · 内存 …) is a handle too: pressing it, on a column
+// name or beside, and moving past the drag threshold moves the whole section and does not sort; a click on a column
+// name still sorts. 不分组 has no section to move.
+func TestListColumnTitlesDragTheSection(t *testing.T) {
+	for _, by := range []groupby.By{groupby.Group, groupby.Country, groupby.None} {
+		for _, at := range []string{"blank", "name"} {
+			a := dragFixture(t)
+			a.listView = true
+			a.setGroupBy(by, true)
+			tt := ui.NewTester(a.View, 1300, 1700)
+			settle(tt)
+			secs := sections(a)
+			last, first := secs[len(secs)-1], secs[0]
+			body := a.bodies[last]
+			x0, y0 := body.X+body.W*0.35, body.Y+14 // inside the 服务器 title, away from its text
+			if at == "name" {
+				x0 = body.X + 60 // on the text 服务器
+			}
+			h := a.heads[first]
+			x1, y1 := h.X+h.W/2, h.Y+h.H/2+30
+			tt.Press(x0, y0)
+			tt.Frame()
+			for i := 1; i <= 12; i++ {
+				k := float32(i) / 12
+				tt.Move(x0+(x1-x0)*k, y0+(y1-y0)*k)
+				tt.Frame()
+				// held: nothing is dropped before the pointer lets go (the header's grip once ended it early)
+				if by != groupby.None && i > 2 && (!a.dragging() || !slices.Equal(sections(a), secs)) {
+					t.Fatalf("%s/%s: step %d: dragging %v, sections %v", by, at, i, a.dragging(), sections(a))
+				}
+			}
+			tt.Release(x1, y1)
+			settle(tt)
+			if len(a.listSort) != 0 {
+				t.Fatalf("%s/%s: the drag sorted the list: %v", by, at, a.listSort)
+			}
+			got := sections(a)
+			if by == groupby.None {
+				if !slices.Equal(got, secs) || a.dnd != nil {
+					t.Fatalf("不分组: something moved %v -> %v", secs, got)
+				}
+				continue
+			}
+			if got[0] != last {
+				t.Fatalf("%s/%s: %q was not moved first by its column titles: %v -> %v", by, at, last, secs, got)
+			}
+			// a click on a column name still sorts
+			b := a.bodies[got[0]]
+			tt.Advance(time.Second)
+			tt.ClickAt(b.X+60, b.Y+14)
+			settle(tt)
+			if ls := a.listSort[got[0]]; ls.col != "name" {
+				t.Fatalf("%s/%s: a click on 服务器 did not sort: %+v", by, at, a.listSort)
+			}
+		}
 	}
 }

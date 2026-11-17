@@ -109,7 +109,8 @@ func (c *Core) RunTest(ctx context.Context, serverID, kind string) (any, error) 
 			Name    string `json:"name"`
 			Tool    string `json:"tool"`
 			Verdict string `json:"verdict"`
-			Hops    int    `json:"hops"`
+			Hops    int    `json:"hops"`                   // hops up to the last one that answered
+			Omitted int    `json:"hops_omitted,omitempty"` // trailing no-reply hops ("* * *") not counted
 		}
 		var out []entry
 		done := map[string]bool{}
@@ -122,7 +123,8 @@ func (c *Core) RunTest(ctx context.Context, serverID, kind string) (any, error) 
 			if err != nil {
 				return out, err
 			}
-			out = append(out, entry{t.Name, r.Tool, r.Verdict, len(r.Hops)})
+			cut := r.Trimmed()
+			out = append(out, entry{t.Name, r.Tool, r.Verdict, len(cut.Hops), cut.HopsOmitted})
 		}
 		return out, nil
 	case nettest.KindSpeed:

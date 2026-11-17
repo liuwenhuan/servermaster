@@ -277,48 +277,19 @@ func (a *App) queueList(c *ui.Context, tk *Tokens, p *testPanel) {
 	})
 }
 
-// liveCard is one server's running test: steps, dial, pings, throughput, numbers and hops.
+// liveCard is one server's running test: steps, the running step's line, pings, throughput, numbers and hops.
 func (a *App) liveCard(c *ui.Context, tk *Tokens, p *testPanel, r *serverRun) {
 	now := c.Now()
 	card := ui.Column(c.Key("live-"+r.id)).Gap(12).Padding(12).Radius(12).Border(1, tk.Line).Background(tk.Panel)
 	card.Children(func() {
 		a.stepsRow(c, tk, r)
-		unit, caption, needle, numText := "ms", kindLabel[r.stage], false, ""
-		switch r.stage {
-		case kindSpeed:
-			unit, caption, needle = "Mbps", tr("下载"), true
-		case kindRoute:
-			caption = tr("回程路由")
-			if n := r.hopsShown(now); n > 0 {
-				last := r.routes[len(r.routes)-1].Hops[n-1]
-				if n != r.shown {
-					r.shown = n
-					r.g.Set(last.RTT, now)
-				}
-			}
-		case kindBench:
-			unit, caption, numText = "", tr("性能基准 · 约 1–2 分钟"), "···"
-		case kindRep:
-			unit, caption, numText = "", tr("IP 纯净度 · 正在查询各来源"), "···"
-		case kindMedia:
-			unit, caption, numText = "", tr("流媒体解锁"), "···"
-			if r.mprog[1] > 0 {
-				caption = fmt.Sprintf(tr("流媒体解锁 · %d/%d"), r.mprog[0], r.mprog[1])
-			}
-		case "done":
-			if r.speed != nil {
-				unit, caption, needle = "Mbps", tr("完成"), true
-			} else {
-				caption = tr("完成")
-			}
-		}
 		switch r.stage {
 		case kindRep:
 			a.repRunBlock(c, tk, r)
 		case kindMedia:
 			a.mediaRunBlock(c, tk, p, r)
 		default:
-			gaugeView(c, tk, &r.g, unit, caption, needle, numText)
+			a.liveStatus(c, tk, p, r, now)
 		}
 		if len(r.pings) > 0 && r.stage != kindSpeed {
 			pingBars(c, tk, r.pings)
@@ -334,6 +305,62 @@ func (a *App) liveCard(c *ui.Context, tk *Tokens, p *testPanel, r *serverRun) {
 		}
 		for k, m := range r.errs {
 			errorBox(c, tk, kindLabel[k]+tr("：")+m)
+		}
+	})
+}
+
+// liveStatus is the running step in one line (spinner, what and how far, elapsed time) over a thin bar when the
+// step's progress is known. It replaced a speedometer dial that repeated the numbers of the summary below.
+func (a *App) liveStatus(c *ui.Context, tk *Tokens, p *testPanel, r *serverRun, now time.Time) {
+	caption, frac := kindLabel[r.stage], float32(-1) // frac < 0: no bar
+	switch r.stage {
+	case kindLatency:
+		n, total := len(r.pings)+r.lost, max(p.runCfg.Count, 1)
+		caption, frac = fmt.Sprintf(tr("延迟 · %d/%d"), n, total), float32(n)/float32(total)
+	case kindRoute:
+		total := max(r.routeN, len(r.routes), 1)
+		caption, frac = fmt.Sprintf(tr("回程路由 · %d/%d"), len(r.routes), total), float32(len(r.routes))/float32(total)
+	case kindSpeed:
+		caption = tr("下载")
+		if n := len(r.live); n > 0 {
+			caption = fmt.Sprintf(tr("下载 · %.0f Mbps"), r.live[n-1])
+		}
+		if secs := p.runCfg.SpeedSeconds; secs > 0 {
+			frac = min(float32(now.Sub(r.stageAt).Seconds())/float32(secs), 0.98)
+		}
+	case kindBench:
+		caption = tr("性能基准 · 约 1–2 分钟")
+	case "queued":
+		caption = tr("排队中")
+	case "done":
+		caption = tr("完成")
+	case "cancelled":
+		caption = tr("已取消")
+	}
+	running := r.stage != "done" && r.stage != "cancelled" && r.stage != "queued"
+	ui.Column(c.Key("lstatus")).Gap(7).Children(func() {
+		ui.Row(c.Key("lstatus-row")).Gap(8).AlignItems(ui.Center).Label(caption).Children(func() {
+			switch {
+			case running:
+				ui.Spinner(c).Size(13, 13).Shrink(0)
+			case r.stage == "done":
+				ui.Icon(c, iCheck).FontSize(13).TextColor(tk.OK).Shrink(0)
+			}
+			ui.Text(c.Key("lstatus-t"), caption).FontSize(12.5).FontWeight(600).FontFeatures("tnum").
+				Grow(1).MinWidth(0).SingleLine()
+			if running && !r.stageAt.IsZero() {
+				secs := int(now.Sub(r.stageAt).Seconds())
+				ui.Text(c.Key("lstatus-s"), fmt.Sprintf(tr("%d 秒"), secs)).FontSize(11.5).Font(fontMono).FontFeatures("tnum").
+					TextColor(tk.Faint).Shrink(0)
+				c.After(time.Second - now.Sub(r.stageAt)%time.Second)
+			}
+		})
+		if running && frac >= 0 {
+			box := ui.Box(c.Key("lstatus-bar-" + r.stage)).Height(3).FillWidth().Radius(2).Background(tk.Sunken)
+			v := box.AnimateTo("v", min(max(frac, 0), 1), ui.Animation{Duration: motion.ms("progress"), Ease: ease()})
+			box.Draw(func(pt *ui.Painter, rc ui.Rect) {
+				pt.Clip(rc, 2, func() { pt.Fill(ui.Rect{X: rc.X, Y: rc.Y, W: rc.W * v, H: rc.H}, tk.Accent, 0) })
+			})
 		}
 	})
 }
@@ -429,18 +456,34 @@ func (a *App) liveHops(c *ui.Context, tk *Tokens, r *serverRun, now time.Time) {
 			})
 		}
 		rt := r.routes[len(r.routes)-1]
+		hops, omitted := trimHops(rt.Hops)
 		shown := r.hopsShown(now)
-		if shown < len(rt.Hops) {
+		if shown < len(hops) {
 			c.After(hopStep)
 		}
 		ui.Text(c.Key("hl"), rt.Name).FontSize(11.5).FontWeight(650).TextColor(tk.Faint).Padding(2, 0)
 		for i := 0; i < shown; i++ {
-			hopRow(c, tk, rt.Hops[i], i == shown-1 && shown < len(rt.Hops))
+			hopRow(c, tk, hops[i], i == shown-1 && shown < len(hops))
 		}
-		if shown >= len(rt.Hops) && rt.Verdict != "" {
-			verdictBox(c, tk, rt)
+		if shown >= len(hops) {
+			omittedNote(c, tk, len(hops), omitted)
+			if rt.Verdict != "" {
+				verdictBox(c, tk, rt)
+			}
 		}
 	})
+}
+
+// omittedNote is the faint line under a trace whose trailing no-reply hops were cut by trimHops.
+func omittedNote(c *ui.Context, tk *Tokens, kept, omitted int) {
+	if omitted == 0 {
+		return
+	}
+	msg := fmt.Sprintf(tr("之后 %d 跳无响应，已省略"), omitted)
+	if kept == 0 {
+		msg = fmt.Sprintf(tr("%d 跳都无响应"), omitted)
+	}
+	ui.Text(c.Key("hops-omitted"), msg).FontSize(11.5).TextColor(tk.Faint).Padding(5, 2).BorderWidth(1, 0, 0, 0).BorderColor(tk.Line)
 }
 
 func verdictBox(c *ui.Context, tk *Tokens, rt routeRes) {
@@ -472,8 +515,11 @@ func hopRow(c *ui.Context, tk *Tokens, h hopRes, last bool) {
 				ip = "*"
 			}
 			ui.Text(c, ip).Font(fontMono).FontSize(12).SingleLine()
-			if h.Loc != "" {
+			switch {
+			case h.Loc != "":
 				ui.Text(c, h.Loc).FontSize(11).TextColor(tk.Faint).SingleLine()
+			case h.IP == "" && h.RTT <= 0:
+				ui.Text(c, tr("无响应")).FontSize(11).TextColor(tk.Faint).SingleLine()
 			}
 		})
 		tagChip(c, tk, h)
@@ -634,9 +680,6 @@ func (a *App) testResults(c *ui.Context, tk *Tokens, p *testPanel, id string) {
 		}
 		section(c, tk, name+" · "+clock(at), body)
 	}
-	if len(rs.Routes) > 0 || (p.runCfg.Route && done) {
-		a.routeResult(c, tk, p, rs, done && !p.runCfg.Route)
-	}
 	if rs.Lat != nil {
 		block(kindLatency, p.runCfg.Latency, tr("延迟与丢包"), rs.Lat.At, func() {
 			kvList(c, tk, [][2]string{
@@ -646,6 +689,10 @@ func (a *App) testResults(c *ui.Context, tk *Tokens, p *testPanel, id string) {
 				{tr("丢包"), fmt.Sprintf("%d / %d", rs.Lat.Lost, rs.Lat.Sent)},
 			})
 		})
+	}
+	// Fixed order, the one of the setup list: 延迟, 回程路由, 测速, 基准, IP 纯净度, 流媒体.
+	if len(rs.Routes) > 0 || (p.runCfg.Route && done) {
+		a.routeResult(c, tk, p, rs, done && !p.runCfg.Route)
 	}
 	if rs.Speed != nil {
 		block(kindSpeed, p.runCfg.Speed, tr("测速"), rs.Speed.At, func() {
@@ -762,9 +809,11 @@ func (a *App) routeResult(c *ui.Context, tk *Tokens, p *testPanel, rs *resultSet
 				verdictBox(c, tk, *rt)
 			}
 			ui.Column(c.Key("hops-" + cur)).Children(func() {
-				for _, h := range rt.Hops {
+				hops, omitted := trimHops(rt.Hops)
+				for _, h := range hops {
 					hopRow(c, tk, h, false)
 				}
+				omittedNote(c, tk, len(hops), omitted)
 			})
 		}
 	})

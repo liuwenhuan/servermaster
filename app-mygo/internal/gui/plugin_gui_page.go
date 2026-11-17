@@ -7,6 +7,8 @@ import (
 	"unicode"
 
 	"github.com/egoist/mygo/ui"
+
+	"github.com/vpsmaster/app-mygo/internal/assistant"
 )
 
 // pguiPage is the state of the 插件 page of the settings.
@@ -194,6 +196,8 @@ func (a *App) pguiAvatar(c *ui.Context, tk *Tokens, name string, size float32) {
 func (a *App) pguiListPage(c *ui.Context, tk *Tokens, pg *pguiPage) {
 	b := a.plugAPI()
 	pageTitle(c, tk, tr("插件"), tr("插件给助手增加一组受管控的动作（比如管理 Cloudflare），走和内置功能同一套审批和审计。安装不等于启用，启用由你来开。"))
+	authorHint(c, tk, tr("想接入别的服务？可以让应用自带的 AI 助手帮你写插件：它按规范写好并检查，交给你确认后导入，启用仍由你来开。"))
+	ui.Row(c).Wrap().GapY(8).Children(func() { a.authorButton(c, tk, assistant.ScopeAuthorPlugin) })
 	errorBox(c, tk, pg.err)
 	if pg.msg != "" {
 		note(c, tk, pg.msg)

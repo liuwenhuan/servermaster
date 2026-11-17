@@ -61,8 +61,11 @@ type TermWindow struct {
 	dockW  float32
 	// waiting: the terminals were opened with no host chosen; the next host clicked in the overview connects.
 	waiting bool
-	docking bool        // a move of the window into the main window is queued
-	grew    *dockGrowth // the main window was widened for the docked terminals (termdock_grow.go)
+	docking bool // a move of the window into the main window is queued
+	// hidden: the docked terminals gave their place to an assistant (termswap.go). The sessions stay connected; the
+	// status bar's 终端 list brings them back. Only the UI thread reads and writes it.
+	hidden bool
+	grew   *dockGrowth // the main window was widened for the docked terminals (termdock_grow.go)
 
 	// mu guards win and docked against the goroutines of assistant turns and sessions (update, ensureAI's upd), which
 	// read them while the UI thread closes or docks the window. Every write goes through setWin/setDocked; the UI
@@ -101,8 +104,9 @@ func (a *App) isMaximized() bool {
 var newWindow = mygo.NewWindow
 
 func (a *App) showTerminals() {
-	if a.terms != nil && a.terms.docked && (len(a.terms.tabs) > 0 || a.terms.waiting) {
-		return // already beside the overview
+	if tw := a.terms; tw != nil && tw.docked && (len(tw.tabs) > 0 || tw.waiting) {
+		a.terminalsTakeDock(true) // beside the overview (or set aside there): shown, in the assistant's place
+		return
 	}
 	if a.terms != nil && a.terms.win != nil && !a.terms.win.IsDestroyed() {
 		a.terms.win.Show()
@@ -122,6 +126,7 @@ func (a *App) showTerminals() {
 	tw.waiting = true
 	if tw.docked || a.isMaximized() {
 		tw.setDocked(true)
+		a.terminalsTakeDock(true)
 		if a.Win != nil {
 			a.Win.Invalidate()
 		}
@@ -154,6 +159,9 @@ func (a *App) openTerminal(serverID string) {
 		tw.ensureWindow()
 	}
 	tw.waiting = false
+	if tw.docked {
+		a.terminalsTakeDock(true) // not beside a docked assistant: in its place
+	}
 	tw.nextID++
 	tab := &termTab{id: tw.nextID, serverID: serverID, title: s.Alias, started: time.Now()}
 	tw.tabs = append(tw.tabs, tab)
@@ -209,6 +217,7 @@ func (tw *TermWindow) windowClosed(win *mygo.Window) {
 // are in a window of their own: the sessions stay connected, only where they are shown changes.
 func (tw *TermWindow) dockWindow() {
 	tw.docking = false
+	tw.app.terminalsTakeDock(false)
 	w := tw.win
 	tw.mu.Lock()
 	tw.docked, tw.win = true, nil
@@ -233,11 +242,13 @@ func (tw *TermWindow) dockFromWindow() {
 		float = float32(cw) / app.zoom()
 	}
 	if app.Win == nil {
+		app.terminalsTakeDock(false)
 		app.growForDock(app.sizes().winW, float)
 		tw.dockWindow()
 		return
 	}
 	app.Win.Update(func() {
+		app.terminalsTakeDock(false)             // a docked assistant makes room first: the growth need not count it
 		app.growForDock(app.sizes().winW, float) // before they dock: the overview keeps its width
 		tw.dockWindow()
 		app.Win.Show()
@@ -334,7 +345,7 @@ func (tw *TermWindow) closeTab(i int) {
 		tw.active = len(tw.tabs) - 1
 	}
 	if len(tw.tabs) == 0 {
-		tw.waiting = false
+		tw.waiting, tw.hidden = false, false
 		if tw.docked {
 			tw.leaveDock()
 		} else if tw.win != nil {

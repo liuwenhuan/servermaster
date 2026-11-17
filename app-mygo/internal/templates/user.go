@@ -51,10 +51,10 @@ func (t Template) Classify(rules *risk.Rules, script string) risk.Level {
 func Validate(t Template, rules *risk.Rules) error {
 	ve := &ValidationError{}
 	if strings.TrimSpace(t.ID) == "" {
-		ve.Problems = append(ve.Problems, i18n.Tr("自定义指令的 ID 不能为空"))
+		ve.Problems = append(ve.Problems, i18n.Tr("指令的 ID 不能为空"))
 	}
 	if strings.TrimSpace(t.Name) == "" {
-		ve.Problems = append(ve.Problems, i18n.Tr("自定义指令的名称不能为空"))
+		ve.Problems = append(ve.Problems, i18n.Tr("指令的名称不能为空"))
 	}
 	declared, err := risk.ParseLevel(t.Risk)
 	if err != nil {

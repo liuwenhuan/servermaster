@@ -237,7 +237,7 @@ func (a *App) pguiBackupBlock(c *ui.Context, tk *Tokens, x *xferState) {
 		return
 	}
 	a.block(c, tk, fmt.Sprintf(tr("选择要导入的内容 · %s"), bk.name), nil, func() {
-		rowi(c, tk, "pg-bk-note", "", tr("服务器、分组、模型和设置照常按别名合并。下面是备份里的插件和自定义指令，只导入你勾选的。"), nil)
+		rowi(c, tk, "pg-bk-note", "", tr("服务器、分组、模型和设置照常按别名合并。下面是备份里的插件和指令，只导入你勾选的。"), nil)
 		if len(bk.prev.Plugins) > 0 {
 			rowCustom(c, tk, "pg-bk-ph", func() {
 				ui.Text(c, tr("插件")).FontSize(12).FontWeight(650).TextColor(tk.Muted)
@@ -291,7 +291,7 @@ func (a *App) pguiBackupBlock(c *ui.Context, tk *Tokens, x *xferState) {
 		}
 		if len(bk.prev.Commands) > 0 {
 			rowCustom(c, tk, "pg-bk-ch", func() {
-				ui.Text(c, tr("自定义指令")).FontSize(12).FontWeight(650).TextColor(tk.Muted)
+				ui.Text(c, tr("指令")).FontSize(12).FontWeight(650).TextColor(tk.Muted)
 			}, nil)
 		}
 		for _, cm := range bk.prev.Commands {

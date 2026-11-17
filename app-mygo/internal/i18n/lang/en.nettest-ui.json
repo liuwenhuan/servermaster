@@ -1,0 +1,11 @@
+{
+  "code": "en",
+  "name": "English",
+  "strings": {
+    "延迟 · %d/%d": "Latency · %d/%d",
+    "回程路由 · %d/%d": "Return route · %d/%d",
+    "下载 · %.0f Mbps": "Download · %.0f Mbps",
+    "之后 %d 跳无响应，已省略": "%d more hops did not reply (omitted)",
+    "%d 跳都无响应": "None of the %d hops replied"
+  }
+}

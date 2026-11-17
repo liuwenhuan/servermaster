@@ -2,7 +2,6 @@ package gui
 
 import (
 	"crypto/sha256"
-	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -40,58 +39,6 @@ func onlyTarget(a *App, carrier string) {
 	for _, t := range a.svc.tests.Targets() {
 		if t.Carrier == carrier {
 			a.svc.tests.SaveTargets([]routeTarget{t})
-		}
-	}
-}
-
-func TestGaugeSpring(t *testing.T) {
-	t0 := time.Unix(1000, 0)
-	g := &gaugeState{}
-	g.Snap(0, t0)
-	g.Set(941, t0)
-	if v := g.At(t0); v != 0 {
-		t.Fatalf("starts at %v", v)
-	}
-	var peak float64
-	prev := 0.0
-	rising := true
-	for ms := 10; ms < 1500; ms += 10 {
-		v := g.At(t0.Add(time.Duration(ms) * time.Millisecond))
-		peak = math.Max(peak, v)
-		if rising && v < prev-1e-9 {
-			rising = false
-		}
-		prev = v
-	}
-	if peak <= 941 {
-		t.Errorf("the needle should overshoot a little, peak %v", peak)
-	}
-	if peak > 941*1.2 {
-		t.Errorf("overshoot too large: %v", peak)
-	}
-	if v := g.At(t0.Add(3 * time.Second)); v != 941 {
-		t.Errorf("settles at %v", v)
-	}
-	if g.Moving(t0.Add(3 * time.Second)) {
-		t.Error("still moving after settling")
-	}
-	// Retargeting continues from the current position.
-	mid := t0.Add(200 * time.Millisecond)
-	cur := g.At(mid)
-	g.Set(100, mid)
-	if d := math.Abs(g.At(mid) - cur); d > 1e-6 {
-		t.Errorf("retarget jumped by %v", d)
-	}
-	// Scale: the angle is monotonic and spans 270 degrees.
-	if a0, a1 := gaugeAngle(0), gaugeAngle(1000); math.Abs(a0+135) > 1e-6 || math.Abs(a1-135) > 1e-6 {
-		t.Errorf("angles %v..%v, want -135..135", a0, a1)
-	}
-	last := -200.0
-	for _, v := range []float64{0, 3, 5, 8, 10, 30, 50, 80, 100, 200, 250, 400, 500, 700, 750, 900, 1000} {
-		if a := gaugeAngle(v); a < last {
-			t.Errorf("angle not monotonic at %v", v)
-		} else {
-			last = a
 		}
 	}
 }
@@ -151,7 +98,7 @@ func TestTestSidebarJumpHostNote(t *testing.T) {
 	wantTexts(t, tt, "hk-cn2-gia 设了跳板机：延迟是本机直连的结果，未经跳板机。")
 }
 
-func TestTestRunHopsAndGauge(t *testing.T) {
+func TestTestRunHops(t *testing.T) {
 	a, ft, _, _ := m34App(t)
 	onlyTarget(a, "ct")
 	ft.block = true // the speed step keeps running so the live view stays up
@@ -208,39 +155,10 @@ func TestTestRunHopsAndGauge(t *testing.T) {
 	}
 	wantTexts(t, tt, fakeVerdict["ct"])
 
-	// The dial: the needle moves toward the target between frames and arrives at the right angle.
-	now := tt.Now()
-	if !r.g.Moving(now) && r.g.At(now) != 941 {
-		t.Logf("gauge idle at %v", r.g.At(now))
-	}
-	// Make a fresh movement and compare two frames.
-	r.g.Set(250, tt.Now())
+	// The running step is one line with its live number (the speedometer dial is gone).
 	tt.Frame()
-	s1 := imgSum(tt)
-	tt.Advance(120 * time.Millisecond)
-	tt.Frame()
-	s2 := imgSum(tt)
-	if s1 == s2 {
-		t.Error("the dial did not repaint while the needle moved")
-	}
+	wantTexts(t, tt, "下载 · 941 Mbps")
 	shot(t, tt, "m3-run-mid")
-	tt.Advance(3 * time.Second)
-	tt.Frame()
-	if v := r.g.At(tt.Now()); math.Abs(v-250) > 1e-6 {
-		t.Errorf("needle value %v, want 250", v)
-	}
-	r.g.Set(941, tt.Now())
-	tt.Advance(3 * time.Second)
-	tt.Frame()
-	if got, want := gaugeAngle(r.g.At(tt.Now())), gaugeAngle(941); math.Abs(got-want) > 0.01 {
-		t.Errorf("needle angle %v, want %v", got, want)
-	}
-	s3 := imgSum(tt)
-	tt.Advance(500 * time.Millisecond)
-	tt.Frame()
-	if imgSum(tt) != s3 {
-		t.Error("a settled dial should not keep changing")
-	}
 	shot(t, tt, "m3-run-speed")
 
 	// Cancel.

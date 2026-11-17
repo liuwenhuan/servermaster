@@ -779,7 +779,7 @@ func (a *App) hostOpen(id string) bool {
 	if t := a.test; t != nil && slices.Contains(t.ids, id) {
 		return true
 	}
-	if tw := a.terms; tw != nil && tw.docked && tw.active >= 0 && tw.active < len(tw.tabs) && tw.tabs[tw.active].serverID == id {
+	if tw := a.terms; tw != nil && tw.docked && !tw.hidden && tw.active >= 0 && tw.active < len(tw.tabs) && tw.tabs[tw.active].serverID == id {
 		return true
 	}
 	return false

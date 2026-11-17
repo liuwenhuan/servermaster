@@ -6,29 +6,20 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-func TestGlassQuickToggleAndSettings(t *testing.T) {
+// The glass comes back at the level last on (the appearance button turns it on at that level).
+func TestGlassToggleRemembersLevel(t *testing.T) {
 	a := fixture(t)
-	tt := ui.NewTester(a.View, 1100, 720)
-	settle(tt)
 	if a.glassOn() {
 		t.Fatal("the glass look starts off")
 	}
-	if err := tt.Click("液态玻璃"); err != nil { // the title bar's quick toggle
-		t.Fatal(err)
-	}
-	settle(tt)
+	a.toggleGlass()
 	if a.glass != glassRegular || a.setting(keyGlass, "") != "regular" {
 		t.Fatalf("glass %d saved %q", a.glass, a.setting(keyGlass, ""))
 	}
-	shot(t, tt, "glass-regular-light")
-	if err := tt.Click("液态玻璃"); err != nil {
-		t.Fatal(err)
-	}
-	settle(tt)
+	a.toggleGlass()
 	if a.glassOn() || a.setting(keyGlass, "") != "off" {
 		t.Fatalf("glass %d saved %q", a.glass, a.setting(keyGlass, ""))
 	}
-	a.toggleGlass() // comes back at the level that was last on
 	a.setGlass(glassClear)
 	a.toggleGlass()
 	a.toggleGlass()

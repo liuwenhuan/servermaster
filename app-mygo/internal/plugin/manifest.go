@@ -77,6 +77,29 @@ type AuthRule struct {
 type HealthSpec struct {
 	Request Request `yaml:"request" json:"request"`
 	Expect  *Expect `yaml:"expect,omitempty" json:"expect,omitempty"`
+	// Fallback checks are tried in order when the request above is answered with an HTTP error or does not meet its
+	// expectation (for example a token check endpoint that only knows one kind of token). The first one that passes
+	// makes the test pass; its note is shown with the result. A network error stops at once.
+	Fallback []HealthProbe `yaml:"fallback,omitempty" json:"fallback,omitempty" desc:"Further read-only checks tried in order when the request fails with an HTTP error or its expectation is not met; the first that passes makes the test pass."`
+	// Details are read-only requests made after a passing test; each adds one line (label: value) to the result,
+	// for example how many items the credential can see.
+	Details []HealthDetail `yaml:"details,omitempty" json:"details,omitempty" desc:"Facts shown after a passing test: label and the value at path in the answer of a read-only request."`
+}
+
+// HealthProbe is one fallback check of the connection test.
+type HealthProbe struct {
+	Request Request `yaml:"request" json:"request"`
+	Expect  *Expect `yaml:"expect,omitempty" json:"expect,omitempty"`
+	Note    string  `yaml:"note,omitempty" json:"note,omitempty" desc:"Shown when this check is the one that passed."`
+}
+
+// HealthDetail is one fact of a passing connection test.
+type HealthDetail struct {
+	Label    string  `yaml:"label" json:"label"`
+	Request  Request `yaml:"request" json:"request"`
+	Path     string  `yaml:"path" json:"path" desc:"Path of the value in the answer."`
+	Filter   *Filter `yaml:"filter,omitempty" json:"filter,omitempty" desc:"Applied to the answer first; a failure is shown as the value."`
+	Distinct string  `yaml:"distinct,omitempty" json:"distinct,omitempty" desc:"When path is a list: show the distinct values of this field of its items."`
 }
 
 // Expect is a condition on a response body: the value at Path equals Equals (or exists when Equals is not given).
@@ -133,6 +156,23 @@ type Step struct {
 	WhenNotFound *WhenNotFound `yaml:"when_not_found,omitempty" json:"when_not_found,omitempty"`
 	Paginate     *Paginate     `yaml:"paginate,omitempty" json:"paginate,omitempty"`
 	ErrorPath    string        `yaml:"error_path,omitempty" json:"error_path,omitempty" desc:"Path of the error message in an error response."`
+	Filter       *Filter       `yaml:"filter,omitempty" json:"filter,omitempty" desc:"Keep only the items of a list in the answer that match a value (case-insensitive), before pick."`
+}
+
+// Filter keeps the items of a list whose fields match a value, on this side: for a choice the user types in the
+// settings (an account name, part of it, or its id) that the service would only match exactly and case-sensitively.
+// The value is compared case-insensitively with each of Paths: items with an exact match win; without one, items
+// where the value is contained are kept. An empty value keeps everything. When the list is not empty but nothing
+// matches, the step fails with Error and the distinct values at Show; when Unique is given and the kept items have
+// more than one value there, the step fails with Ambiguous and those values.
+type Filter struct {
+	Items     string   `yaml:"items,omitempty" json:"items,omitempty" desc:"Path of the list in the answer; default result."`
+	Paths     []string `yaml:"paths" json:"paths" desc:"Fields of an item compared with value (exact first, then contains; case-insensitive)."`
+	Value     string   `yaml:"value" json:"value" desc:"Template of the value, usually a setting; empty keeps every item."`
+	Show      string   `yaml:"show,omitempty" json:"show,omitempty" desc:"Field whose distinct values are listed when nothing matches."`
+	Error     string   `yaml:"error,omitempty" json:"error,omitempty" desc:"Message (template) when nothing matches; the values of show are added."`
+	Unique    string   `yaml:"unique,omitempty" json:"unique,omitempty" desc:"Field that must have one value over the kept items (for example the account id)."`
+	Ambiguous string   `yaml:"ambiguous,omitempty" json:"ambiguous,omitempty" desc:"Message (template) when unique has several values; the values of show are added."`
 }
 
 // WhenNotFound turns an empty pick into this error (a template).
@@ -163,6 +203,7 @@ type ResultSpec struct {
 	Fields  []string `yaml:"fields,omitempty" json:"fields,omitempty" desc:"Fields to keep (path, or name=path). Without it everything under from is returned."`
 	Limit   int      `yaml:"limit,omitempty" json:"limit,omitempty"`
 	Summary string   `yaml:"summary,omitempty" json:"summary,omitempty" desc:"One-line template for the user."`
+	Empty   string   `yaml:"empty,omitempty" json:"empty,omitempty" desc:"Template of the summary when the list is empty (why it may be empty, what to check)."`
 }
 
 // ProcessSpec describes how a run: process action starts its program.
@@ -213,6 +254,12 @@ func Normalize(m *Manifest) {
 	}
 	if m.Healthcheck != nil {
 		norm(&m.Healthcheck.Request)
+		for i := range m.Healthcheck.Fallback {
+			norm(&m.Healthcheck.Fallback[i].Request)
+		}
+		for i := range m.Healthcheck.Details {
+			norm(&m.Healthcheck.Details[i].Request)
+		}
 	}
 	for i := range m.Actions {
 		a := &m.Actions[i]

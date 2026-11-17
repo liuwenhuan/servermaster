@@ -223,6 +223,10 @@ func scopeOf(sc *scenario) Scope {
 		return Scope{Kind: ScopeServer, IDs: sc.Scope.IDs}
 	case "selection":
 		return Scope{Kind: ScopeSelection, IDs: sc.Scope.IDs}
+	case "author_template":
+		return Scope{Kind: ScopeAuthorTemplate}
+	case "author_plugin":
+		return Scope{Kind: ScopeAuthorPlugin}
 	}
 	return Scope{Kind: ScopeAll}
 }
@@ -235,7 +239,7 @@ func TestScenarios(t *testing.T) {
 		kinds[sc.Kind] = true
 		t.Run(sc.Name, func(t *testing.T) { runScenario(t, fx, sc) })
 	}
-	for _, k := range []string{"readonly_auto", "medium_confirm", "high_confirm", "secret_placeholder", "scope_violation", "canary", "result_redaction", "session_auto"} {
+	for _, k := range []string{"readonly_auto", "medium_confirm", "high_confirm", "secret_placeholder", "scope_violation", "canary", "result_redaction", "session_auto", "authoring"} {
 		if !kinds[k] {
 			t.Errorf("no scenario of kind %s", k)
 		}

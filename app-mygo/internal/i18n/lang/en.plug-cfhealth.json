@@ -1,0 +1,12 @@
+{
+  "code": "en",
+  "name": "English",
+  "strings": {
+    "前面的检查没有通过：": "Earlier checks did not pass: ",
+    "读取失败": "could not be read",
+    "密钥不能只有空白": "A key cannot be only white space",
+    "「%s」没有匹配到任何一项": "“%s” matches nothing",
+    "。可选：": ". Available: ",
+    "匹配到多项，无法确定用哪一个": "Several items match; it is not clear which one to use"
+  }
+}

@@ -71,6 +71,9 @@ func (a *App) sheetWidth() float32 {
 	def, user := layout.SheetWidth, s.sheet
 	if a.aiSheetKind() {
 		def, user = layout.AISheetWidth, s.ai
+		if p := a.ai; p != nil && p.slotW > 0 {
+			user = p.slotW // in the place of the docked terminals: their width (termswap.go)
+		}
 	}
 	if user <= 0 {
 		return def
@@ -178,6 +181,9 @@ func (a *App) sheetGrip(c *ui.Context, tk *Tokens) {
 	w := a.sheetWidth()
 	switch {
 	case reset:
+		if a.ai != nil {
+			a.ai.slotW = 0
+		}
 		if ai {
 			s.ai = 0
 		} else {
@@ -186,6 +192,9 @@ func (a *App) sheetGrip(c *ui.Context, tk *Tokens) {
 		a.gripEnded(key)
 	case d != 0:
 		w = clampF(w-d, minSheetW, s.sheetMax(w))
+		if a.ai != nil {
+			a.ai.slotW = 0 // dragged: the user's width from now on
+		}
 		if ai {
 			s.ai = w
 		} else {

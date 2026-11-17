@@ -17,6 +17,7 @@ import (
 func (a *App) overview(c *ui.Context, tk *Tokens, w float32) {
 	a.rectsPrev, a.rects = a.rects, map[string]ui.Rect{} // where the cards were last frame, for the drop
 	a.headPrev, a.heads = a.heads, map[string]ui.Rect{}
+	a.bodyPrev, a.bodies = a.bodies, map[string]ui.Rect{}
 	vis := a.visible()
 	groups := a.sortedGroups(vis)
 	ui.Column(c).Shrink(0).Children(func() {
@@ -53,7 +54,7 @@ func (a *App) overview(c *ui.Context, tk *Tokens, w float32) {
 	case len(a.sel) > 0 && (!a.panelOpen() || w >= layout.DockBreakpoint):
 		// With a panel beside the list (detail, assistant, forms …) the list stays usable: so does its batch bar. Only a
 		// panel that covers the whole window hides it.
-		a.selectionBar(c, tk)
+		a.selectionBar(c, tk, a.mainWidth(w))
 	}
 }
 
@@ -137,7 +138,7 @@ func (a *App) mainWidth(w float32) float32 {
 	if a.panelOpen() && w >= layout.DockBreakpoint {
 		out -= a.sheetWidth()
 	}
-	if t := a.terms; t != nil && t.docked && (len(t.tabs) > 0 || t.waiting) {
+	if t := a.terms; a.termsDocked() {
 		out -= t.dockWidth(w) + 7
 	}
 	return out
@@ -151,8 +152,12 @@ func (a *App) toolRow(c *ui.Context, tk *Tokens, mw float32) {
 		}
 	}
 	// One line at any width: the group picker (with the online count of each group) shrinks, the buttons do not.
-	ui.Row(c).Padding(10, 14, 6, 14).Gap(10).AlignItems(ui.Center).Children(func() {
-		compact := mw < groupByCompactWidth
+	compact := mw < groupByCompactWidth
+	gap := float32(10)
+	if compact { // a narrow window: the picker keeps its name in full down to the minimum width
+		gap = 6
+	}
+	ui.Row(c).Padding(10, 14, 6, 14).Gap(gap).AlignItems(ui.Center).Children(func() {
 		a.groupByPicker(c, tk, compact)
 		a.groupPicker(c, tk, compact)
 		ui.Spacer(c)
@@ -217,7 +222,7 @@ func (a *App) groupHeader(c *ui.Context, tk *Tokens, g string, rows []store.Serv
 			grip.Cursor(ui.CursorGrabbing)
 		}
 		a.tipBelow(c, tk, grip, tr("拖动可调整顺序"))
-		a.headDragStep(grip, g)
+		a.headDragStep(grip, g, "grip")
 		grip.Children(func() {
 			col := tk.Faint
 			if grip.Hovered() {
@@ -692,6 +697,10 @@ func (a *App) moreMenu(c *ui.Context, tk *Tokens, s store.Server) {
 // selbarCompactWidth is the window width under which the batch bar shows icons instead of labelled buttons.
 const selbarCompactWidth = 760
 
+// selbarTightWidth is the width under which select all, the last labelled button, shrinks to its icon too: in English
+// the compact bar needs about 380.
+const selbarTightWidth = 420
+
 // selbarReserve is the height the batch bar takes at the bottom of a window w wide: the bar (30 high buttons, 6 padding
 // above and below) and its bottom margin. A panel that covers the window leaves this much free while the bar floats.
 func selbarReserve(w float32) float32 {
@@ -701,11 +710,14 @@ func selbarReserve(w float32) float32 {
 	return 42 + 12
 }
 
-func (a *App) selectionBar(c *ui.Context, tk *Tokens) {
-	// In a narrow window the labelled buttons would run off its edge (and take the clear button with them): the
+// selectionBar is the batch bar of the selection, avail wide: the main area beside a docked panel or terminal, not the
+// window (measuring the window left the labelled buttons running under the docked assistant).
+func (a *App) selectionBar(c *ui.Context, tk *Tokens, avail float32) {
+	// In a narrow area the labelled buttons would run off its edge (and take the clear button with them): the
 	// buttons that have an icon shrink to the icon, with the label as tooltip and accessible name.
-	w, _ := c.Size()
-	compact := w < selbarCompactWidth
+	compact := avail < selbarCompactWidth
+	// At the narrowest (the main area beside a docked sheet keeps only minMainW) even select all gives up its label.
+	tight := avail < selbarTightWidth
 	bar := ui.Row(c).Shrink(0).Margin(0, 14, 12, 14).Padding(6, 6, 6, 14).Gap(4).Radius(12).
 		Background(tk.Fg).TextColor(tk.Win).Shadow(0, 8, 24, -6, ui.RGBA(0, 0, 0, 0.3)).
 		Transition(riseIn())
@@ -756,12 +768,25 @@ func (a *App) selectionBar(c *ui.Context, tk *Tokens) {
 				}
 			}
 		}
-		if act(nil, tr("全选")) {
+		var all *ui.SVG
+		if tight {
+			all = iCheck
+		}
+		if act(all, tr("全选")) {
 			for _, s := range a.servers {
 				a.sel[s.ID] = true
 			}
 		}
-		if act(iX, "") {
+		cl := ui.ButtonBase(c.Key("selbar-clear")).Height(30).Padding(0, 10).Radius(8).Row().AlignItems(ui.Center).
+			Cursor(ui.CursorPointer).Label(tr("清除选择")).Tooltip(tr("清除选择"))
+		if compact {
+			cl.Padding(0, 7)
+		}
+		if cl.Hovered() {
+			cl.Background(tk.Win.Alpha(0.12))
+		}
+		cl.Children(func() { ui.Icon(c, iX).FontSize(15) })
+		if cl.Clicked() {
 			clear(a.sel)
 		}
 	})

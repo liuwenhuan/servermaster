@@ -272,7 +272,7 @@ func importCommands(ctx context.Context, st *store.Store, list []templates.Templ
 	if sel == nil {
 		for _, t := range list {
 			if err := templates.Save(ctx, st, t); err != nil {
-				rep.Warnings = append(rep.Warnings, fmt.Sprintf(i18n.Tr("自定义指令「%s」未导入：%v"), t.Name, err))
+				rep.Warnings = append(rep.Warnings, fmt.Sprintf(i18n.Tr("指令「%s」未导入：%v"), t.Name, err))
 				continue
 			}
 			rep.TemplatesSaved = append(rep.TemplatesSaved, t.ID)
@@ -297,7 +297,7 @@ func importCommands(ctx context.Context, st *store.Store, list []templates.Templ
 			// a built-in command is never overwritten: it can only come back under another id
 			if ch.OnConflict != "rename" {
 				rep.CommandsSkipped = append(rep.CommandsSkipped, oldID)
-				rep.Warnings = append(rep.Warnings, fmt.Sprintf(i18n.Tr("自定义指令「%s」与内置指令同名，未导入（可选择改名导入）"), t.Name))
+				rep.Warnings = append(rep.Warnings, fmt.Sprintf(i18n.Tr("指令「%s」与内置指令同名，未导入（可选择改名导入）"), t.Name))
 				continue
 			}
 			t.ID, t.Name = freeID(t.ID, t.Name, taken, list)
@@ -312,7 +312,7 @@ func importCommands(ctx context.Context, st *store.Store, list []templates.Templ
 			}
 		}
 		if err := templates.Save(ctx, st, t); err != nil {
-			rep.Warnings = append(rep.Warnings, fmt.Sprintf(i18n.Tr("自定义指令「%s」未导入：%v"), t.Name, err))
+			rep.Warnings = append(rep.Warnings, fmt.Sprintf(i18n.Tr("指令「%s」未导入：%v"), t.Name, err))
 			continue
 		}
 		user[t.ID] = true

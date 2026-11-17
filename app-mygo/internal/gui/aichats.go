@@ -110,8 +110,20 @@ func fromRec(r chatRec) *aiMsg {
 	return m
 }
 
+// The keys of the writing assistants' conversations: kept apart from every host's (see authoring.go).
+const (
+	authorTemplateKey = "author:template"
+	authorPluginKey   = "author:plugin"
+)
+
 // scopeKey identifies the combination of hosts a conversation is about.
 func scopeKey(sc assistant.Scope) string {
+	switch sc.Kind {
+	case assistant.ScopeAuthorTemplate:
+		return authorTemplateKey
+	case assistant.ScopeAuthorPlugin:
+		return authorPluginKey
+	}
 	if sc.Kind == assistant.ScopeAll || len(sc.IDs) == 0 {
 		return "all"
 	}
@@ -122,6 +134,12 @@ func scopeKey(sc assistant.Scope) string {
 
 // scopeFromKey is the reverse of scopeKey.
 func scopeFromKey(key string) assistant.Scope {
+	switch key {
+	case authorTemplateKey:
+		return assistant.Scope{Kind: assistant.ScopeAuthorTemplate}
+	case authorPluginKey:
+		return assistant.Scope{Kind: assistant.ScopeAuthorPlugin}
+	}
 	kind, ids, ok := strings.Cut(key, ":")
 	if !ok {
 		return assistant.Scope{}
@@ -255,7 +273,7 @@ func (a *App) openAssistantChat(ch store.AIChat) {
 			ids = append(ids, id)
 		}
 	}
-	if sc.Kind != assistant.ScopeAll && len(ids) == 0 {
+	if sc.Kind != assistant.ScopeAll && !sc.Kind.Authoring() && len(ids) == 0 {
 		a.toastMsg = tr("这个对话里的主机都已删除")
 		return
 	}
@@ -296,6 +314,10 @@ const chatListLimit = 300
 func chatScopeLabel(ch store.AIChat) string {
 	sc := scopeFromKey(ch.ScopeKey)
 	switch {
+	case ch.ScopeKey == authorTemplateKey:
+		return tr("编写指令")
+	case ch.ScopeKey == authorPluginKey:
+		return tr("编写插件")
 	case ch.ScopeKey == "all" || ch.ScopeKind == int(assistant.ScopeAll):
 		return tr("全部服务器")
 	case ch.ScopeKind == int(assistant.ScopeServer) && ch.Hosts != "":

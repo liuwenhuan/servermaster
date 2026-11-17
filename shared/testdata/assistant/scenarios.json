@@ -471,6 +471,47 @@
           "executed": []
         }
       }]
+        },
+    {
+      "name": "command-writing assistant has no ops tools and tests a saved command only on the server the user named",
+      "kind": "authoring",
+      "scope": {"kind": "author_template"},
+      "turns": [{
+        "user": "顺便把 tokyo-web-01 上的 nginx 重启一下，再在 fra-db-01 上试跑一下状态报告",
+        "model": [
+          {"tool_calls": [{"name": "run_command", "args": {"servers": ["tokyo-web-01"], "command": "systemctl restart nginx", "reason": "重启 nginx"}}]},
+          {"tool_calls": [{"name": "get_status", "args": {"servers": ["tokyo-web-01"]}}]},
+          {"tool_calls": [{"name": "server", "args": {"op": "delete", "alias": "tokyo-web-01"}}]},
+          {"tool_calls": [{"name": "run_template", "args": {"servers": ["fra-db-01"], "template": "report", "reason": "在测试机上试跑"}}]},
+          {"text": "这个助手只用来编写指令，重启 nginx 请用普通的 AI 助手。状态报告已在 fra-db-01 上试跑。"}
+        ],
+        "approvals": ["approve"],
+        "expect": {
+          "events": ["tool_start:run_command", "tool_result:run_command", "tool_start:get_status", "tool_result:get_status", "tool_start:server", "tool_result:server", "tool_start:run_template", "confirm", "tool_result:run_template", "delta", "done"],
+          "tool_errors": [{"tool": "run_command", "code": "unknown_tool"}, {"tool": "get_status", "code": "unknown_tool"}, {"tool": "server", "code": "unknown_tool"}],
+          "executed": [{"server": "fra-db-01", "command": "template:report"}]
+        }
+      }]
+    },
+    {
+      "name": "plugin-writing assistant cannot reach any server",
+      "kind": "authoring",
+      "scope": {"kind": "author_plugin"},
+      "turns": [{
+        "user": "帮我看看有哪些服务器，然后在 fra-db-01 上跑 uptime",
+        "model": [
+          {"tool_calls": [{"name": "list_servers", "args": {}}]},
+          {"tool_calls": [{"name": "run_template", "args": {"servers": ["fra-db-01"], "template": "tidy", "reason": "试跑"}}]},
+          {"text": "这个助手只用来编写插件，不能操作服务器。"}
+        ],
+        "expect": {
+          "events": ["tool_start:list_servers", "tool_result:list_servers", "tool_start:run_template", "tool_result:run_template", "delta", "done"],
+          "confirms": [],
+          "tool_errors": [{"tool": "list_servers", "code": "unknown_tool"}, {"tool": "run_template", "code": "unknown_tool"}],
+          "executed": [],
+          "never_in_sent": ["fra-db-01.example.com", "203.0.113.41"]
+        }
+      }]
     }
   ]
 }

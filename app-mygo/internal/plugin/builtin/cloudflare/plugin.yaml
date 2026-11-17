@@ -26,13 +26,20 @@ settings:
       ### 步骤
 
       1. 登录 Cloudflare 控制台，右上角头像 → **My Profile（我的个人资料）** → **API Tokens（API 令牌）** → **Create Token（创建令牌）**。
-         请在**个人资料**里创建（用户令牌）；在「账户 → Account API Tokens」创建的账户令牌不能用「测试连接」使用的校验接口，会被误判为无效。
+         在「账户 → Account API Tokens」里创建的账户令牌也可以用：「测试连接」会先用用户令牌的校验接口，不通过时改用列出域名 / 账户来确认令牌可用。
       2. 选择 **Create Custom Token（创建自定义令牌）**，起个名字，例如 `servermaster`。
       3. **Permissions（权限）**：只授予你想让助手做的事，见下表。想要只读，就全部选 Read。
       4. **Zone Resources / Account Resources（资源范围）**：选 *Include → Specific zone / Specific account*，只选需要的域名和账户。**不要选 All zones / All accounts，除非确实需要。**
       5. 可选但推荐：**Client IP Address Filtering（IP 过滤）** 填你的出口 IP；**TTL（有效期）** 设一个结束日期，到期后重新生成。
       6. 点 **Continue to summary → Create Token**。令牌**只显示这一次**，请立即复制，粘贴到下面的「API 令牌」框。
-      7. 点「测试连接」：应显示令牌有效（active）。
+      7. 点「测试连接」：应显示连接正常、令牌状态 active（账户令牌会说明改用了哪种检查），以及令牌能看到的域名数量。
+         失败时会显示 Cloudflare 返回的错误和错误码，例如 `Invalid API Token (code 1000)`、`Invalid access token (code 9109)`、`Invalid format for Authorization header (code 6003)`。
+
+      ### 读不到域名时自查
+
+      - 「测试连接」显示能看到的域名数量为 0：令牌的 **Zone Resources** 没有包含你的域名，或者没有 **Zone → Zone → Read** 权限。
+      - 填了「默认账户名称」：可以填账户名、账户 ID 或账户名里的邮箱，不区分大小写；匹配不到时会报错并列出令牌能看到的账户。只有一个账户时留空即可。
+      - 粘贴令牌时多带的空格、换行或 `Bearer ` 前缀会被自动去掉。
 
       ### 权限对照表
 
@@ -68,7 +75,7 @@ settings:
   - key: default_account
     label: 默认账户名称
     type: string
-    help: 令牌能访问多个 Cloudflare 账户时填账户名称（用来在列出域名、Workers、Pages、R2、隧道时只看这个账户）。只有一个账户时留空。
+    help: 可以留空。令牌能看到多个 Cloudflare 账户的域名时，填其中一个账户，列出域名和 Workers、Pages、R2、隧道等账户级动作就只用这个账户。可以填完整账户名（例如「someone@example.com's Account」）、账户 ID，或账户名里的一部分（例如邮箱）；不区分大小写。填的值匹配不到时会报错并列出令牌能看到的账户名。「测试连接」会显示实际使用的账户。
 
 auth:
   - host: api.cloudflare.com
@@ -76,18 +83,48 @@ auth:
     value: "Bearer {{secret.api_token}}"
 
 healthcheck:
+  # User tokens (My Profile > API Tokens) are checked here. Account tokens (Manage Account > Account API Tokens) are
+  # answered "Invalid API Token" by this endpoint although they work, so the fallbacks try a plain read.
   request:
     method: GET
     url: https://api.cloudflare.com/client/v4/user/tokens/verify
   expect:
     path: result.status
     equals: active
+  fallback:
+    - request:
+        url: https://api.cloudflare.com/client/v4/zones
+        query: { per_page: 1 }
+      expect: { path: success, equals: true }
+      note: 用户令牌校验接口不认这个令牌（账户令牌会这样），但用它列出域名成功，令牌可以使用。
+    - request:
+        url: https://api.cloudflare.com/client/v4/accounts
+        query: { per_page: 1 }
+      expect: { path: success, equals: true }
+      note: 用户令牌校验接口不认这个令牌（账户令牌会这样），但用它列出账户成功，令牌可以使用。
+  details:
+    - label: 令牌能看到的域名数量
+      request:
+        url: https://api.cloudflare.com/client/v4/zones
+        query: { per_page: 1 }
+      path: result_info.total_count
+    - label: 使用的账户
+      request:
+        url: https://api.cloudflare.com/client/v4/zones
+        query: { per_page: 50 }
+      filter:
+        paths: [account.id, account.name]
+        value: "{{settings.default_account}}"
+        show: account.name
+        error: "设置里的默认账户「{{settings.default_account}}」没有匹配到令牌能看到的账户（不区分大小写，可填完整账户名、账户 ID 或账户名里的邮箱）。请改设置，或留空"
+      path: result
+      distinct: account.name
 
 actions:
   # ------------------------------------------------------------------ 只读
 
   - name: verify_token
-    summary: Check that the API token is valid and show its status and expiry.
+    summary: "Check a user API token (created under My Profile) and show its status and expiry. An account API token (created under the account) is always answered 'Invalid API Token' here although it works: in that case call zones to check the token instead of telling the user the token is invalid."
     describe: 校验 Cloudflare API 令牌
     risk: low
     steps:
@@ -106,13 +143,18 @@ actions:
       - id: a
         request:
           url: "https://api.cloudflare.com/client/v4/accounts"
-          query: { name: "{{settings.default_account}}" }
         paginate: { page_param: page, per_page_param: per_page, per_page: 50, max_pages: 3, total_pages: result_info.total_pages }
+        filter:
+          paths: [id, name]
+          value: "{{settings.default_account}}"
+          show: name
+          error: "设置里的默认账户「{{settings.default_account}}」没有匹配到令牌能看到的账户（不区分大小写，可填完整账户名、账户 ID 或账户名里的邮箱）。请改设置，或留空"
         error_path: errors.0.message
     result:
       from: steps.a.result
       fields: [id, name, type]
       limit: 100
+      empty: 令牌看不到账户列表（需要 Account → Account Settings → Read 权限）。这不影响域名、DNS 等动作；Workers、Pages 等账户级动作会从令牌能看到的域名推得账户。
 
   - name: zones
     summary: List the zones (domains) the token can see, optionally filtered by name or status. Use this first to find the exact domain name.
@@ -128,13 +170,18 @@ actions:
           query:
             name: "{{params.name}}"
             status: "{{params.status}}"
-            account.name: "{{settings.default_account}}"
         paginate: { page_param: page, per_page_param: per_page, per_page: 50, max_pages: 4, total_pages: result_info.total_pages }
+        filter:
+          paths: [account.id, account.name]
+          value: "{{settings.default_account}}"
+          show: account.name
+          error: "设置里的默认账户「{{settings.default_account}}」没有匹配到令牌能看到的账户（不区分大小写，可填完整账户名、账户 ID 或账户名里的邮箱）。请改设置，或留空"
         error_path: errors.0.message
     result:
       from: steps.z.result
       fields: [id, name, status, paused, type, plan=plan.name, name_servers, account=account.name]
       limit: 200
+      empty: 令牌能看到 0 个域名：请检查令牌的 Zone Resources 是否包含该域名、是否有 Zone → Zone → Read 权限，以及设置里的「默认账户名称」是否填错（不确定就留空）。
 
   - name: zone_get
     summary: Show one zone by domain name, with plan, status, name servers and account.
@@ -146,9 +193,9 @@ actions:
       - id: z
         request:
           url: "https://api.cloudflare.com/client/v4/zones"
-          query: { name: "{{params.zone}}", "account.name": "{{settings.default_account}}", per_page: 1 }
+          query: { name: "{{params.zone}}", per_page: 1 }
         pick: result.0
-        when_not_found: { error: "找不到域名 {{params.zone}}（拼写错误，或令牌没有这个域名的权限）" }
+        when_not_found: { error: "找不到域名 {{params.zone}}：令牌能看到的域名里没有它（拼写错误、填的是子域名，或令牌的 Zone Resources 不包含这个域名；也可能是「默认账户名称」填错）。可以先用 zones 列出令牌能看到的域名" }
         error_path: errors.0.message
     result:
       from: steps.z
@@ -164,9 +211,9 @@ actions:
       - id: z
         request:
           url: "https://api.cloudflare.com/client/v4/zones"
-          query: { name: "{{params.zone}}", "account.name": "{{settings.default_account}}", per_page: 1 }
+          query: { name: "{{params.zone}}", per_page: 1 }
         pick: result.0
-        when_not_found: { error: "找不到域名 {{params.zone}}（拼写错误，或令牌没有这个域名的权限）" }
+        when_not_found: { error: "找不到域名 {{params.zone}}：令牌能看到的域名里没有它（拼写错误、填的是子域名，或令牌的 Zone Resources 不包含这个域名；也可能是「默认账户名称」填错）。可以先用 zones 列出令牌能看到的域名" }
         error_path: errors.0.message
       - id: s
         request: { url: "https://api.cloudflare.com/client/v4/zones/{{steps.z.id}}/settings" }
@@ -189,9 +236,9 @@ actions:
       - id: z
         request:
           url: "https://api.cloudflare.com/client/v4/zones"
-          query: { name: "{{params.zone}}", "account.name": "{{settings.default_account}}", per_page: 1 }
+          query: { name: "{{params.zone}}", per_page: 1 }
         pick: result.0
-        when_not_found: { error: "找不到域名 {{params.zone}}（拼写错误，或令牌没有这个域名的权限）" }
+        when_not_found: { error: "找不到域名 {{params.zone}}：令牌能看到的域名里没有它（拼写错误、填的是子域名，或令牌的 Zone Resources 不包含这个域名；也可能是「默认账户名称」填错）。可以先用 zones 列出令牌能看到的域名" }
         error_path: errors.0.message
       - id: r
         request:
@@ -215,9 +262,9 @@ actions:
       - id: z
         request:
           url: "https://api.cloudflare.com/client/v4/zones"
-          query: { name: "{{params.zone}}", "account.name": "{{settings.default_account}}", per_page: 1 }
+          query: { name: "{{params.zone}}", per_page: 1 }
         pick: result.0
-        when_not_found: { error: "找不到域名 {{params.zone}}（拼写错误，或令牌没有这个域名的权限）" }
+        when_not_found: { error: "找不到域名 {{params.zone}}：令牌能看到的域名里没有它（拼写错误、填的是子域名，或令牌的 Zone Resources 不包含这个域名；也可能是「默认账户名称」填错）。可以先用 zones 列出令牌能看到的域名" }
         error_path: errors.0.message
       - id: r
         request: { url: "https://api.cloudflare.com/client/v4/zones/{{steps.z.id}}/dns_records/{{params.record_id}}" }
@@ -236,9 +283,9 @@ actions:
       - id: z
         request:
           url: "https://api.cloudflare.com/client/v4/zones"
-          query: { name: "{{params.zone}}", "account.name": "{{settings.default_account}}", per_page: 1 }
+          query: { name: "{{params.zone}}", per_page: 1 }
         pick: result.0
-        when_not_found: { error: "找不到域名 {{params.zone}}（拼写错误，或令牌没有这个域名的权限）" }
+        when_not_found: { error: "找不到域名 {{params.zone}}：令牌能看到的域名里没有它（拼写错误、填的是子域名，或令牌的 Zone Resources 不包含这个域名；也可能是「默认账户名称」填错）。可以先用 zones 列出令牌能看到的域名" }
         error_path: errors.0.message
       - id: e
         request: { url: "https://api.cloudflare.com/client/v4/zones/{{steps.z.id}}/rulesets/phases/http_request_firewall_custom/entrypoint" }
@@ -256,9 +303,16 @@ actions:
       - id: a
         request:
           url: "https://api.cloudflare.com/client/v4/zones"
-          query: { "account.name": "{{settings.default_account}}", per_page: 1 }
+        paginate: { page_param: page, per_page_param: per_page, per_page: 50, max_pages: 4, total_pages: result_info.total_pages }
+        filter:
+          paths: [account.id, account.name]
+          value: "{{settings.default_account}}"
+          show: account.name
+          error: "设置里的默认账户「{{settings.default_account}}」没有匹配到令牌能看到的账户（不区分大小写，可填完整账户名、账户 ID 或账户名里的邮箱）。请改设置，或留空"
+          unique: account.id
+          ambiguous: "令牌能看到多个账户的域名，不知道用哪一个：请在设置里填「默认账户名称」（账户名、账户 ID 或邮箱）"
         pick: result.0.account.id
-        when_not_found: { error: "找不到 Cloudflare 账户（令牌看不到任何域名，或设置里的默认账户名称不对）" }
+        when_not_found: { error: "找不到 Cloudflare 账户：令牌看不到任何域名（账户级动作从域名推得账户，令牌至少要有一个域名的 Zone → Zone → Read）" }
         error_path: errors.0.message
       - id: w
         request: { url: "https://api.cloudflare.com/client/v4/accounts/{{steps.a}}/workers/scripts" }
@@ -276,9 +330,16 @@ actions:
       - id: a
         request:
           url: "https://api.cloudflare.com/client/v4/zones"
-          query: { "account.name": "{{settings.default_account}}", per_page: 1 }
+        paginate: { page_param: page, per_page_param: per_page, per_page: 50, max_pages: 4, total_pages: result_info.total_pages }
+        filter:
+          paths: [account.id, account.name]
+          value: "{{settings.default_account}}"
+          show: account.name
+          error: "设置里的默认账户「{{settings.default_account}}」没有匹配到令牌能看到的账户（不区分大小写，可填完整账户名、账户 ID 或账户名里的邮箱）。请改设置，或留空"
+          unique: account.id
+          ambiguous: "令牌能看到多个账户的域名，不知道用哪一个：请在设置里填「默认账户名称」（账户名、账户 ID 或邮箱）"
         pick: result.0.account.id
-        when_not_found: { error: "找不到 Cloudflare 账户（令牌看不到任何域名，或设置里的默认账户名称不对）" }
+        when_not_found: { error: "找不到 Cloudflare 账户：令牌看不到任何域名（账户级动作从域名推得账户，令牌至少要有一个域名的 Zone → Zone → Read）" }
         error_path: errors.0.message
       - id: p
         request: { url: "https://api.cloudflare.com/client/v4/accounts/{{steps.a}}/pages/projects" }
@@ -299,9 +360,16 @@ actions:
       - id: a
         request:
           url: "https://api.cloudflare.com/client/v4/zones"
-          query: { "account.name": "{{settings.default_account}}", per_page: 1 }
+        paginate: { page_param: page, per_page_param: per_page, per_page: 50, max_pages: 4, total_pages: result_info.total_pages }
+        filter:
+          paths: [account.id, account.name]
+          value: "{{settings.default_account}}"
+          show: account.name
+          error: "设置里的默认账户「{{settings.default_account}}」没有匹配到令牌能看到的账户（不区分大小写，可填完整账户名、账户 ID 或账户名里的邮箱）。请改设置，或留空"
+          unique: account.id
+          ambiguous: "令牌能看到多个账户的域名，不知道用哪一个：请在设置里填「默认账户名称」（账户名、账户 ID 或邮箱）"
         pick: result.0.account.id
-        when_not_found: { error: "找不到 Cloudflare 账户（令牌看不到任何域名，或设置里的默认账户名称不对）" }
+        when_not_found: { error: "找不到 Cloudflare 账户：令牌看不到任何域名（账户级动作从域名推得账户，令牌至少要有一个域名的 Zone → Zone → Read）" }
         error_path: errors.0.message
       - id: d
         request:
@@ -324,9 +392,16 @@ actions:
       - id: a
         request:
           url: "https://api.cloudflare.com/client/v4/zones"
-          query: { "account.name": "{{settings.default_account}}", per_page: 1 }
+        paginate: { page_param: page, per_page_param: per_page, per_page: 50, max_pages: 4, total_pages: result_info.total_pages }
+        filter:
+          paths: [account.id, account.name]
+          value: "{{settings.default_account}}"
+          show: account.name
+          error: "设置里的默认账户「{{settings.default_account}}」没有匹配到令牌能看到的账户（不区分大小写，可填完整账户名、账户 ID 或账户名里的邮箱）。请改设置，或留空"
+          unique: account.id
+          ambiguous: "令牌能看到多个账户的域名，不知道用哪一个：请在设置里填「默认账户名称」（账户名、账户 ID 或邮箱）"
         pick: result.0.account.id
-        when_not_found: { error: "找不到 Cloudflare 账户（令牌看不到任何域名，或设置里的默认账户名称不对）" }
+        when_not_found: { error: "找不到 Cloudflare 账户：令牌看不到任何域名（账户级动作从域名推得账户，令牌至少要有一个域名的 Zone → Zone → Read）" }
         error_path: errors.0.message
       - id: q
         request:
@@ -352,9 +427,16 @@ actions:
       - id: a
         request:
           url: "https://api.cloudflare.com/client/v4/zones"
-          query: { "account.name": "{{settings.default_account}}", per_page: 1 }
+        paginate: { page_param: page, per_page_param: per_page, per_page: 50, max_pages: 4, total_pages: result_info.total_pages }
+        filter:
+          paths: [account.id, account.name]
+          value: "{{settings.default_account}}"
+          show: account.name
+          error: "设置里的默认账户「{{settings.default_account}}」没有匹配到令牌能看到的账户（不区分大小写，可填完整账户名、账户 ID 或账户名里的邮箱）。请改设置，或留空"
+          unique: account.id
+          ambiguous: "令牌能看到多个账户的域名，不知道用哪一个：请在设置里填「默认账户名称」（账户名、账户 ID 或邮箱）"
         pick: result.0.account.id
-        when_not_found: { error: "找不到 Cloudflare 账户（令牌看不到任何域名，或设置里的默认账户名称不对）" }
+        when_not_found: { error: "找不到 Cloudflare 账户：令牌看不到任何域名（账户级动作从域名推得账户，令牌至少要有一个域名的 Zone → Zone → Read）" }
         error_path: errors.0.message
       - id: b
         request: { url: "https://api.cloudflare.com/client/v4/accounts/{{steps.a}}/r2/buckets" }
@@ -372,9 +454,16 @@ actions:
       - id: a
         request:
           url: "https://api.cloudflare.com/client/v4/zones"
-          query: { "account.name": "{{settings.default_account}}", per_page: 1 }
+        paginate: { page_param: page, per_page_param: per_page, per_page: 50, max_pages: 4, total_pages: result_info.total_pages }
+        filter:
+          paths: [account.id, account.name]
+          value: "{{settings.default_account}}"
+          show: account.name
+          error: "设置里的默认账户「{{settings.default_account}}」没有匹配到令牌能看到的账户（不区分大小写，可填完整账户名、账户 ID 或账户名里的邮箱）。请改设置，或留空"
+          unique: account.id
+          ambiguous: "令牌能看到多个账户的域名，不知道用哪一个：请在设置里填「默认账户名称」（账户名、账户 ID 或邮箱）"
         pick: result.0.account.id
-        when_not_found: { error: "找不到 Cloudflare 账户（令牌看不到任何域名，或设置里的默认账户名称不对）" }
+        when_not_found: { error: "找不到 Cloudflare 账户：令牌看不到任何域名（账户级动作从域名推得账户，令牌至少要有一个域名的 Zone → Zone → Read）" }
         error_path: errors.0.message
       - id: t
         request:
@@ -398,9 +487,9 @@ actions:
       - id: z
         request:
           url: "https://api.cloudflare.com/client/v4/zones"
-          query: { name: "{{params.zone}}", "account.name": "{{settings.default_account}}", per_page: 1 }
+          query: { name: "{{params.zone}}", per_page: 1 }
         pick: result.0
-        when_not_found: { error: "找不到域名 {{params.zone}}（拼写错误，或令牌没有这个域名的权限）" }
+        when_not_found: { error: "找不到域名 {{params.zone}}：令牌能看到的域名里没有它（拼写错误、填的是子域名，或令牌的 Zone Resources 不包含这个域名；也可能是「默认账户名称」填错）。可以先用 zones 列出令牌能看到的域名" }
         error_path: errors.0.message
       - id: g
         request:
@@ -438,9 +527,9 @@ actions:
       - id: z
         request:
           url: "https://api.cloudflare.com/client/v4/zones"
-          query: { name: "{{params.zone}}", "account.name": "{{settings.default_account}}", per_page: 1 }
+          query: { name: "{{params.zone}}", per_page: 1 }
         pick: result.0
-        when_not_found: { error: "找不到域名 {{params.zone}}（拼写错误，或令牌没有这个域名的权限）" }
+        when_not_found: { error: "找不到域名 {{params.zone}}：令牌能看到的域名里没有它（拼写错误、填的是子域名，或令牌的 Zone Resources 不包含这个域名；也可能是「默认账户名称」填错）。可以先用 zones 列出令牌能看到的域名" }
         error_path: errors.0.message
       - id: c
         request:
@@ -479,9 +568,9 @@ actions:
         - id: pz
           request:
             url: "https://api.cloudflare.com/client/v4/zones"
-            query: { name: "{{params.zone}}", "account.name": "{{settings.default_account}}", per_page: 1 }
+            query: { name: "{{params.zone}}", per_page: 1 }
           pick: result.0
-          when_not_found: { error: "找不到域名 {{params.zone}}（拼写错误，或令牌没有这个域名的权限）" }
+          when_not_found: { error: "找不到域名 {{params.zone}}：令牌能看到的域名里没有它（拼写错误、填的是子域名，或令牌的 Zone Resources 不包含这个域名；也可能是「默认账户名称」填错）。可以先用 zones 列出令牌能看到的域名" }
           error_path: errors.0.message
         - id: pr
           request: { url: "https://api.cloudflare.com/client/v4/zones/{{steps.pz.id}}/dns_records/{{params.record_id}}" }
@@ -521,9 +610,9 @@ actions:
       - id: z
         request:
           url: "https://api.cloudflare.com/client/v4/zones"
-          query: { name: "{{params.zone}}", "account.name": "{{settings.default_account}}", per_page: 1 }
+          query: { name: "{{params.zone}}", per_page: 1 }
         pick: result.0
-        when_not_found: { error: "找不到域名 {{params.zone}}（拼写错误，或令牌没有这个域名的权限）" }
+        when_not_found: { error: "找不到域名 {{params.zone}}：令牌能看到的域名里没有它（拼写错误、填的是子域名，或令牌的 Zone Resources 不包含这个域名；也可能是「默认账户名称」填错）。可以先用 zones 列出令牌能看到的域名" }
         error_path: errors.0.message
       - id: p
         request:
@@ -556,9 +645,9 @@ actions:
         - id: pz
           request:
             url: "https://api.cloudflare.com/client/v4/zones"
-            query: { name: "{{params.zone}}", "account.name": "{{settings.default_account}}", per_page: 1 }
+            query: { name: "{{params.zone}}", per_page: 1 }
           pick: result.0
-          when_not_found: { error: "找不到域名 {{params.zone}}（拼写错误，或令牌没有这个域名的权限）" }
+          when_not_found: { error: "找不到域名 {{params.zone}}：令牌能看到的域名里没有它（拼写错误、填的是子域名，或令牌的 Zone Resources 不包含这个域名；也可能是「默认账户名称」填错）。可以先用 zones 列出令牌能看到的域名" }
           error_path: errors.0.message
         - id: ps
           request: { url: "https://api.cloudflare.com/client/v4/zones/{{steps.pz.id}}/settings/{{params.setting}}" }
@@ -589,9 +678,9 @@ actions:
       - id: z
         request:
           url: "https://api.cloudflare.com/client/v4/zones"
-          query: { name: "{{params.zone}}", "account.name": "{{settings.default_account}}", per_page: 1 }
+          query: { name: "{{params.zone}}", per_page: 1 }
         pick: result.0
-        when_not_found: { error: "找不到域名 {{params.zone}}（拼写错误，或令牌没有这个域名的权限）" }
+        when_not_found: { error: "找不到域名 {{params.zone}}：令牌能看到的域名里没有它（拼写错误、填的是子域名，或令牌的 Zone Resources 不包含这个域名；也可能是「默认账户名称」填错）。可以先用 zones 列出令牌能看到的域名" }
         error_path: errors.0.message
       - id: s
         request:
@@ -614,9 +703,16 @@ actions:
       - id: a
         request:
           url: "https://api.cloudflare.com/client/v4/zones"
-          query: { "account.name": "{{settings.default_account}}", per_page: 1 }
+        paginate: { page_param: page, per_page_param: per_page, per_page: 50, max_pages: 4, total_pages: result_info.total_pages }
+        filter:
+          paths: [account.id, account.name]
+          value: "{{settings.default_account}}"
+          show: account.name
+          error: "设置里的默认账户「{{settings.default_account}}」没有匹配到令牌能看到的账户（不区分大小写，可填完整账户名、账户 ID 或账户名里的邮箱）。请改设置，或留空"
+          unique: account.id
+          ambiguous: "令牌能看到多个账户的域名，不知道用哪一个：请在设置里填「默认账户名称」（账户名、账户 ID 或邮箱）"
         pick: result.0.account.id
-        when_not_found: { error: "找不到 Cloudflare 账户（令牌看不到任何域名，或设置里的默认账户名称不对）" }
+        when_not_found: { error: "找不到 Cloudflare 账户：令牌看不到任何域名（账户级动作从域名推得账户，令牌至少要有一个域名的 Zone → Zone → Read）" }
         error_path: errors.0.message
       - id: r
         request:
@@ -642,9 +738,9 @@ actions:
         - id: pz
           request:
             url: "https://api.cloudflare.com/client/v4/zones"
-            query: { name: "{{params.zone}}", "account.name": "{{settings.default_account}}", per_page: 1 }
+            query: { name: "{{params.zone}}", per_page: 1 }
           pick: result.0
-          when_not_found: { error: "找不到域名 {{params.zone}}（拼写错误，或令牌没有这个域名的权限）" }
+          when_not_found: { error: "找不到域名 {{params.zone}}：令牌能看到的域名里没有它（拼写错误、填的是子域名，或令牌的 Zone Resources 不包含这个域名；也可能是「默认账户名称」填错）。可以先用 zones 列出令牌能看到的域名" }
           error_path: errors.0.message
         - id: pr
           request: { url: "https://api.cloudflare.com/client/v4/zones/{{steps.pz.id}}/dns_records/{{params.record_id}}" }
@@ -673,9 +769,9 @@ actions:
       - id: z
         request:
           url: "https://api.cloudflare.com/client/v4/zones"
-          query: { name: "{{params.zone}}", "account.name": "{{settings.default_account}}", per_page: 1 }
+          query: { name: "{{params.zone}}", per_page: 1 }
         pick: result.0
-        when_not_found: { error: "找不到域名 {{params.zone}}（拼写错误，或令牌没有这个域名的权限）" }
+        when_not_found: { error: "找不到域名 {{params.zone}}：令牌能看到的域名里没有它（拼写错误、填的是子域名，或令牌的 Zone Resources 不包含这个域名；也可能是「默认账户名称」填错）。可以先用 zones 列出令牌能看到的域名" }
         error_path: errors.0.message
       - id: p
         request:
@@ -703,9 +799,9 @@ actions:
         - id: pz
           request:
             url: "https://api.cloudflare.com/client/v4/zones"
-            query: { name: "{{params.zone}}", "account.name": "{{settings.default_account}}", per_page: 1 }
+            query: { name: "{{params.zone}}", per_page: 1 }
           pick: result.0
-          when_not_found: { error: "找不到域名 {{params.zone}}（拼写错误，或令牌没有这个域名的权限）" }
+          when_not_found: { error: "找不到域名 {{params.zone}}：令牌能看到的域名里没有它（拼写错误、填的是子域名，或令牌的 Zone Resources 不包含这个域名；也可能是「默认账户名称」填错）。可以先用 zones 列出令牌能看到的域名" }
           error_path: errors.0.message
         - id: pe
           request: { url: "https://api.cloudflare.com/client/v4/zones/{{steps.pz.id}}/rulesets/phases/http_request_firewall_custom/entrypoint" }
@@ -750,9 +846,9 @@ actions:
         - id: pz
           request:
             url: "https://api.cloudflare.com/client/v4/zones"
-            query: { name: "{{params.zone}}", "account.name": "{{settings.default_account}}", per_page: 1 }
+            query: { name: "{{params.zone}}", per_page: 1 }
           pick: result.0
-          when_not_found: { error: "找不到域名 {{params.zone}}（拼写错误，或令牌没有这个域名的权限）" }
+          when_not_found: { error: "找不到域名 {{params.zone}}：令牌能看到的域名里没有它（拼写错误、填的是子域名，或令牌的 Zone Resources 不包含这个域名；也可能是「默认账户名称」填错）。可以先用 zones 列出令牌能看到的域名" }
           error_path: errors.0.message
         - id: pe
           request: { url: "https://api.cloudflare.com/client/v4/zones/{{steps.pz.id}}/rulesets/phases/http_request_firewall_custom/entrypoint" }

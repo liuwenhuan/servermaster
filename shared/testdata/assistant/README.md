@@ -16,8 +16,10 @@ The file is plain JSON; the notes below describe it.
 ## Scenario
 
 - `name`, `kind`: kinds are `readonly_auto`, `medium_confirm`, `high_confirm`, `secret_placeholder`,
-  `scope_violation`, `canary`, `result_redaction`, `session_auto` (all required) and `terminal`.
-- `scope`: `{"kind": "all" | "server" | "selection", "ids": [server ids]}`.
+  `scope_violation`, `canary`, `result_redaction`, `session_auto`, `authoring` (all required) and `terminal`.
+  `authoring` covers the writing assistants: only their allow-listed tools exist (anything else is `unknown_tool`).
+- `scope`: `{"kind": "all" | "server" | "selection" | "author_template" | "author_plugin", "ids": [server ids]}`. The two
+  `author_*` kinds are the writing assistants of the settings pages 指令 and 插件 (no ids).
 - `approval` (optional): the approval level the user chose for the conversation (`ask`, `read`, `medium`;
   `Session.SetApproval`). `approval_max` (optional): the cap of the setting `approve.assistant_max` (`ask`, `read`,
   `medium`; default `read`). Kind `session_auto` covers them: medium runs without a `Confirm` only when both say medium (an

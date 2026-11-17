@@ -17,7 +17,7 @@ func TestTitleBarFitsAtTheMinimumWidth(t *testing.T) {
 	tt := ui.NewTester(a.View, MinWindowWidth, 720)
 	settle(tt)
 	prev := float32(0)
-	for _, n := range []string{"ServerMaster", "液态玻璃", "切换浅色/深色", "设置", "最小化", "最大化", "关闭"} {
+	for _, n := range []string{"ServerMaster", a.lookTip(), "设置", "最小化", "最大化", "关闭"} {
 		r, ok := tt.Find(n)
 		if !ok {
 			t.Fatalf("%q is not shown", n)

@@ -73,7 +73,8 @@ func (s *Session) actionTool(ctx context.Context, name string, raw json.RawMessa
 	if reg == nil {
 		return "", "", false, nil
 	}
-	if s.cfg.Scope.Kind != ScopeAll && (s.cfg.Files == nil || name != "file") && (s.cfg.TerminalID == "" || name != "terminal") {
+	author := s.cfg.Scope.Kind.Authoring()
+	if !author && s.cfg.Scope.Kind != ScopeAll && (s.cfg.Files == nil || name != "file") && (s.cfg.TerminalID == "" || name != "terminal") {
 		return "", "", false, nil // a session of some servers only has the file tool
 	}
 	switch name {
@@ -96,7 +97,7 @@ func (s *Session) actionTool(ctx context.Context, name string, raw json.RawMessa
 			return "", "", true, coded(CodeBadArgs, "invalid arguments: %v", err)
 		}
 		d, ok := reg.Describe(a.Action)
-		if !ok {
+		if !ok || author && !s.authorAllowsAction(a.Action) {
 			return "", "", true, coded(CodeUnknownTool, "unknown action %q", a.Action)
 		}
 		b, _ := json.Marshal(d)
@@ -177,7 +178,7 @@ func (s *Session) callAction(ctx context.Context, domain string, raw json.RawMes
 	delete(args, "op")
 	name := domain + "." + op
 	ac, ok := s.cfg.Actions.Get(name)
-	if !ok {
+	if !ok || s.cfg.Scope.Kind.Authoring() && !s.authorAllowsAction(name) {
 		return "", "", coded(CodeUnknownTool, "unknown operation %q of %s", op, domain)
 	}
 	// Placeholders back to real values. A secret parameter takes the secrets the user typed (it goes straight to the

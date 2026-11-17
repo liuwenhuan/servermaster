@@ -37,7 +37,7 @@
     "分支/标签：": "Branch/tag: ",
     "分支、标签或提交": "Branch, tag or commit",
     "风险升高：": "Risk raised: ",
-    "服务器、分组、模型和设置照常按别名合并。下面是备份里的插件和自定义指令，只导入你勾选的。": "Servers, groups, models and settings are merged by alias as usual. Below are the plug-ins and custom commands in the backup; only what you tick is imported.",
+    "服务器、分组、模型和设置照常按别名合并。下面是备份里的插件和指令，只导入你勾选的。": "Servers, groups, models and settings are merged by alias as usual. Below are the plug-ins and commands in the backup; only what you tick is imported.",
     "改名导入": "Import renamed",
     "更新…": "Update…",
     "更新插件": "Update plug-in",

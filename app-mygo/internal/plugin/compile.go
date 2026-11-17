@@ -303,7 +303,7 @@ func (e *engine) run(ctx context.Context, a *ActionSpec, args actions.Args) (act
 	if a.Result == nil {
 		return actions.Result{Summary: i18n.Tr("已完成"), Data: map[string]any{"ok": true}}, nil
 	}
-	data, summary := mapResult(a.Result, sc, c.scrub)
+	data, summary := mapResult(a.Result, sc, c.scrub, e.env.tr)
 	return actions.Result{Summary: summary, Data: data}, nil
 }
 

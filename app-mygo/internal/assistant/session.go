@@ -147,7 +147,7 @@ func New(ctx context.Context, cfg Config) (*Session, error) {
 	}
 	s.red, s.redRules = rr.NewSession(known), rr
 	switch cfg.Scope.Kind {
-	case ScopeAll:
+	case ScopeAll, ScopeAuthorTemplate: // a command may be tried on any server the user names
 		for _, sv := range s.servers {
 			s.inScope[sv.ID] = true
 		}
@@ -158,6 +158,15 @@ func New(ctx context.Context, cfg Config) (*Session, error) {
 		if cfg.Scope.Kind == ScopeServer && len(cfg.Scope.IDs) != 1 {
 			return nil, errors.New("assistant: single-server scope needs exactly one id")
 		}
+	}
+	if cfg.Scope.Kind.Authoring() {
+		// a writing assistant: its own allow-list of tools and its own prompt (author.go)
+		if s.tools, err = authorTools(cfg); err != nil {
+			return nil, err
+		}
+		s.vars = map[string]string{"lang": cfg.Lang}
+		s.system = authorPrompt(cfg)
+		return s.start(ctx)
 	}
 	terminal := cfg.Terminal != nil && cfg.Scope.Kind == ScopeServer
 	if s.tools, err = llm.SharedTools(terminal); err != nil {
@@ -201,6 +210,12 @@ func New(ctx context.Context, cfg Config) (*Session, error) {
 	}
 	s.vars, s.terminal = vars, terminal
 	s.system = systemPrompt(vars)
+	return s.start(ctx)
+}
+
+// start gives the session its id and registers it in the audit trail, with the system prompt.
+func (s *Session) start(ctx context.Context) (*Session, error) {
+	cfg := s.cfg
 	var b [8]byte
 	_, _ = rand.Read(b[:])
 	s.id = hex.EncodeToString(b[:])

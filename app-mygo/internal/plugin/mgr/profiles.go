@@ -367,7 +367,13 @@ func (m *Manager) SetSecret(ctx context.Context, id, profile, key, value string)
 	if kc == nil {
 		return errors.New(i18n.Tr("系统钥匙串不可用，不能保存密钥"))
 	}
-	if value == "" {
+	// A key copied from a web page often ends with a line break or a space; sent in a header it makes the request
+	// invalid. API keys never begin or end with white space.
+	remove := value == ""
+	if value = strings.TrimSpace(value); value == "" && !remove {
+		return errors.New(i18n.Tr("密钥不能只有空白"))
+	}
+	if remove {
 		if err := kc.Delete(secretKey(id, profile, key)); err != nil && !errors.Is(err, core.ErrNoSecret) {
 			return errors.New(i18n.Tr("钥匙串里的密钥未能删除"))
 		}

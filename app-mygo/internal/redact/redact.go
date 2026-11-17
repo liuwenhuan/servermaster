@@ -210,7 +210,7 @@ func (s *Session) Redact(text string) (string, int) {
 			if r.Kind == "HOST" && s.rules.isPublicDomain(v) {
 				continue
 			}
-			if r.MinEntropy > 0 && entropy(v) < r.MinEntropy {
+			if r.MinEntropy > 0 && (entropy(v) < r.MinEntropy || wordy(v)) {
 				continue
 			}
 			b.WriteString(text[pos:st])
@@ -382,6 +382,27 @@ func (r *Rules) isPrivate(v string) bool {
 	return false
 }
 
+// wordy reports whether a long run the entropy rule caught is made of words - a file path
+// (/home/user/app-mygo/build/linux-amd64/servermaster_0), a snake_case or kebab-case name - rather than a random key.
+// Mixed characters make a path's entropy as high as a key's, so the entropy alone flagged every long path. A key
+// split on / _ - gives random-looking parts; a path gives mostly lowercase words. It needs at least three parts, and
+// two thirds of them words (letters, optionally followed by digits: amd64, v2).
+func wordy(v string) bool {
+	parts := strings.FieldsFunc(v, func(r rune) bool { return r == '/' || r == '_' || r == '-' })
+	if len(parts) < 3 {
+		return false
+	}
+	words := 0
+	for _, p := range parts {
+		if wordRx.MatchString(p) {
+			words++
+		}
+	}
+	return words*3 >= len(parts)*2
+}
+
+var wordRx = regexp.MustCompile(`^[A-Za-z][a-z]+[0-9]*$|^[0-9]{1,4}$`)
+
 func entropy(s string) float64 {
 	counts := map[rune]int{}
 	n := 0
@@ -451,7 +472,7 @@ func (r *Rules) MaskSecrets(text string) (string, int) {
 				continue
 			}
 			v := text[st:en]
-			if ru.MinEntropy > 0 && entropy(v) < ru.MinEntropy {
+			if ru.MinEntropy > 0 && (entropy(v) < ru.MinEntropy || wordy(v)) {
 				continue
 			}
 			if placeholderRx.MatchString(v) && placeholderRx.FindString(v) == v {

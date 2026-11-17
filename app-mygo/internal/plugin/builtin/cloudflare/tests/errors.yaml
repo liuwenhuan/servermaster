@@ -60,38 +60,142 @@ cases:
     expect:
       error: "HTTP 400"
 
-  - name: default_account limits the zone list to that account
+  - name: default_account is matched here, not by Cloudflare (full name in another case)
     action: zones
-    settings: { default_account: Acme }
+    settings: { default_account: "FIRST@EXAMPLE.COM'S ACCOUNT" }
     secrets: { api_token: *tok }
     http:
-      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones, query: { account.name: Acme } }
-        respond: { status: 200, body: { result: [ { id: z1, name: example.com, account: { name: Acme } } ], result_info: { total_pages: 1 } } }
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones, query: { page: 1 } }
+        respond:
+          status: 200
+          body:
+            result:
+              - { id: z1, name: example.com, account: { id: acc1, name: "first@example.com's Account" } }
+              - { id: z2, name: example.org, account: { id: acc2, name: "Second Team" } }
+              - { id: z3, name: example.net, account: { id: acc2, name: "Second Team" } }
+            result_info: { page: 1, total_pages: 1, total_count: 3 }
     expect:
-      result: { count: 1 }
+      result: { count: 1, items: [ { id: z1 } ] }
 
-  - name: account-level actions use default_account to choose the account
-    action: tunnels
-    settings: { default_account: Second }
+  - name: default_account may be only the e-mail address in the account name
+    action: zones
+    settings: { default_account: first@example.com }
     secrets: { api_token: *tok }
     http:
-      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones, query: { account.name: Second } }
-        respond: { status: 200, body: { result: [ { id: z1, account: { id: acc2 } } ] } }
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones }
+        respond:
+          status: 200
+          body:
+            result:
+              - { id: z1, name: example.com, account: { id: acc1, name: "first@example.com's Account" } }
+              - { id: z2, name: example.org, account: { id: acc2, name: "Second Team" } }
+              - { id: z3, name: example.net, account: { id: acc2, name: "Second Team" } }
+            result_info: { page: 1, total_pages: 1, total_count: 3 }
+    expect:
+      result: { count: 1, items: [ { id: z1 } ] }
+
+  - name: default_account may be the account id
+    action: zones
+    settings: { default_account: ACC2 }
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones }
+        respond:
+          status: 200
+          body:
+            result:
+              - { id: z1, name: example.com, account: { id: acc1, name: "first@example.com's Account" } }
+              - { id: z2, name: example.org, account: { id: acc2, name: "Second Team" } }
+              - { id: z3, name: example.net, account: { id: acc2, name: "Second Team" } }
+            result_info: { page: 1, total_pages: 1, total_count: 3 }
+    expect:
+      result: { count: 2, items: [ { id: z2 }, { id: z3 } ] }
+
+  - name: a default_account that matches nothing says so and lists the accounts the token sees
+    action: zones
+    settings: { default_account: Nobody }
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones }
+        respond:
+          status: 200
+          body:
+            result:
+              - { id: z1, name: example.com, account: { id: acc1, name: "first@example.com's Account" } }
+              - { id: z2, name: example.org, account: { id: acc2, name: "Second Team" } }
+              - { id: z3, name: example.net, account: { id: acc2, name: "Second Team" } }
+            result_info: { page: 1, total_pages: 1, total_count: 3 }
+    expect:
+      error: "可选：first@example.com's Account、Second Team"
+
+  - name: account-level actions find the account from the zones (no /accounts permission needed)
+    action: tunnels
+    settings: { default_account: second }
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones }
+        respond:
+          status: 200
+          body:
+            result:
+              - { id: z1, name: example.com, account: { id: acc1, name: "first@example.com's Account" } }
+              - { id: z2, name: example.org, account: { id: acc2, name: "Second Team" } }
+              - { id: z3, name: example.net, account: { id: acc2, name: "Second Team" } }
+            result_info: { page: 1, total_pages: 1, total_count: 3 }
       - request: { method: GET, url: https://api.cloudflare.com/client/v4/accounts/acc2/cfd_tunnel }
         respond: { status: 200, body: { result: [], result_info: { total_pages: 1 } } }
     expect:
       result: { count: 0 }
+
+  - name: an account-level action with zones of several accounts and no default asks which one
+    action: workers_list
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones }
+        respond:
+          status: 200
+          body:
+            result:
+              - { id: z1, name: example.com, account: { id: acc1, name: "first@example.com's Account" } }
+              - { id: z2, name: example.org, account: { id: acc2, name: "Second Team" } }
+              - { id: z3, name: example.net, account: { id: acc2, name: "Second Team" } }
+            result_info: { page: 1, total_pages: 1, total_count: 3 }
+    expect:
+      requests: 1
+      error: "令牌能看到多个账户的域名"
+
+  - name: an account-level action with a single account needs no default
+    action: r2_buckets
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones }
+        respond: { status: 200, body: { result: [ { id: z1, account: { id: acc1, name: A } }, { id: z2, account: { id: acc1, name: A } } ], result_info: { total_pages: 1 } } }
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/accounts/acc1/r2/buckets }
+        respond: { status: 200, body: { result: { buckets: [ { name: b1 } ] } } }
+    expect:
+      result: { count: 1 }
 
   - name: an account that cannot be found stops the action
     action: r2_buckets
     settings: { default_account: Missing }
     secrets: { api_token: *tok }
     http:
-      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones, query: { account.name: Missing } }
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones }
         respond: { status: 200, body: { result: [] } }
     expect:
       requests: 1
       error: "找不到 Cloudflare 账户"
+
+  - name: zone actions do not depend on default_account
+    action: zone_get
+    params: { zone: example.org }
+    settings: { default_account: Nobody }
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones, query: { name: example.org } }
+        respond: { status: 200, body: { result: [ { id: z2, name: example.org, account: { id: acc2, name: Second Team } } ] } }
+    expect:
+      result: { id: z2 }
 
   - name: the approval text names the profile that is used
     action: dns_delete
@@ -108,3 +212,31 @@ cases:
         respond: { status: 200, body: { result: { id: 0123456789abcdef0123456789abcdef } } }
     expect:
       describe: "配置档：work"
+
+  - name: the error code and the cause in error_chain reach the user
+    action: zones
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones }
+        respond: { status: 400, body: { success: false, errors: [ { code: 6003, message: "Invalid request headers", error_chain: [ { code: 6111, message: "Invalid format for Authorization header" } ] } ] } }
+    expect:
+      error: "HTTP 400: Invalid request headers: Invalid format for Authorization header (code 6003)"
+
+  - name: no zone visible says what to check instead of a bare count
+    action: zones
+    secrets: { api_token: *tok }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones }
+        respond: { status: 200, body: { success: true, errors: [], result: [], result_info: { page: 1, per_page: 50, count: 0, total_count: 0, total_pages: 0 } } }
+    expect:
+      result: { count: 0 }
+      summary: "Zone Resources"
+
+  - name: a token pasted with a line break and a Bearer prefix is sent clean
+    action: zones
+    secrets: { api_token: "Bearer tok_cf_test_0123456789\n" }
+    http:
+      - request: { method: GET, url: https://api.cloudflare.com/client/v4/zones, headers: { Authorization: "Bearer tok_cf_test_0123456789" } }
+        respond: { status: 200, body: { result: [ { id: z1, name: example.com } ], result_info: { total_pages: 1 } } }
+    expect:
+      result: { count: 1 }

@@ -697,6 +697,16 @@ func opsTestHistory(ctx context.Context, e *Env, a Args) (Result, error) {
 			if !json.Valid(js) {
 				js, _ = json.Marshal(r.JSON)
 			}
+			if r.Kind == nettest.KindRoute { // the trailing "* * *" hops say nothing and cost tokens
+				var rr nettest.RouteResult
+				if json.Unmarshal(js, &rr) == nil {
+					if rr = rr.Trimmed(); rr.HopsOmitted > 0 {
+						if b, err := json.Marshal(rr); err == nil {
+							js = b
+						}
+					}
+				}
+			}
 			out = append(out, row{r.Kind, time.Unix(r.TS, 0).Format(time.RFC3339), js})
 		}
 		return Result{Summary: fmt.Sprintf(i18n.Tr("%d 条记录"), len(out)), Data: out}, nil

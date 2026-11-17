@@ -84,9 +84,9 @@ func (s *barState) clicked(b ui.Element) bool {
 
 // windowControls draws minimize, maximize/restore and close in the app's own style.
 func windowControls(c *ui.Context, tk *Tokens, win *mygo.Window, fg, hover ui.Color) {
-	ui.Box(c).Size(1, 16).Shrink(0).Background(tk.Line).Margin(0, 6)
+	ui.Box(c).Size(1, 16).Shrink(0).Background(tk.Line).Margin(0, 4)
 	btn := func(svg *ui.SVG, tip string, danger bool) bool {
-		b := ui.ButtonBase(c).Size(34, 28).Radius(7).Shrink(0).Tooltip(tip).Cursor(ui.CursorPointer).Center()
+		b := ui.ButtonBase(c).Size(titleBtnSize, titleBtnSize).Radius(7).Shrink(0).Tooltip(tip).Cursor(ui.CursorPointer).Center()
 		col := fg
 		if b.Hovered() {
 			if danger {

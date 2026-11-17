@@ -127,12 +127,30 @@ func (a *App) clickSort(g, col string) {
 }
 
 func (a *App) listTitle(c *ui.Context, tk *Tokens, g, key, label string, w float32) {
+	if w <= 0 && a.sectioned() {
+		// The growing first column: its name alone is the sort button, the room after it belongs to the row, which
+		// is the section's drag handle (grab cursor).
+		ui.Row(c.Key("thw-" + key)).Grow(1).Basis(0).MinWidth(0).Children(func() { a.listTitleButton(c, tk, g, key, label, -1) })
+		return
+	}
+	a.listTitleButton(c, tk, g, key, label, w)
+}
+
+// listTitleButton is a column name that sorts on a click: w wide, growing (w = 0), or as wide as its text (w < 0).
+func (a *App) listTitleButton(c *ui.Context, tk *Tokens, g, key, label string, w float32) {
 	ls := a.listSort[g]
 	b := ui.ButtonBase(c.Key("th-" + key)).Row().AlignItems(ui.Center).Justify(ui.Start).Gap(3).Cursor(ui.CursorPointer).Label(label).MinWidth(0)
-	if w > 0 {
+	if a.sectioned() {
+		// pressed and moved past the drag threshold, a title moves the whole section; a click still sorts
+		a.headDragStep(b, g, "th-"+key)
+	}
+	switch {
+	case w > 0:
 		b.Width(w).Shrink(0)
-	} else {
+	case w == 0:
 		b.Grow(1).Basis(0)
+	default:
+		b.Shrink(1)
 	}
 	b.Children(func() {
 		col := tk.Faint
@@ -150,7 +168,7 @@ func (a *App) listTitle(c *ui.Context, tk *Tokens, g, key, label string, w float
 			ui.Icon(c, ic).FontSize(10).TextColor(tk.Accent).Shrink(0)
 		}
 	})
-	if b.Clicked() {
+	if b.Clicked() && a.clickOK() { // not the release of a drag
 		a.clickSort(g, key)
 	}
 }
@@ -169,8 +187,18 @@ func (a *App) table(c *ui.Context, tk *Tokens, g string, rows []store.Server, w 
 	}
 	cols := shownColumns(a.mainWidth(w), extra)
 	rows = a.sortRows(g, rows)
-	a.surface(ui.Column(c).Radius(11), tk).Border(1, tk.Line).Clip().Children(func() {
-		ui.Row(c).Padding(6, 12).Gap(listGap).Background(tk.Sunken.Alpha(0.5)).Children(func() {
+	body := a.surface(ui.Column(c).Radius(11), tk).Border(1, tk.Line).Clip()
+	if a.bodies != nil {
+		a.bodies[g] = body.Bounds() // a lifted section is dropped anywhere on it
+	}
+	body.Children(func() {
+		titles := ui.Row(c.Key("titles")).Padding(6, 12).Gap(listGap).Background(tk.Sunken.Alpha(0.5))
+		if a.sectioned() { // the row is a handle of the section too (the column names sort on a click)
+			titles.Cursor(ui.CursorGrab)
+			a.headDragStep(titles, g, "titles")
+			a.tipBelow(c, tk, titles, tr("拖动可调整顺序，点列名排序"))
+		}
+		titles.Children(func() {
 			ui.Box(c).Width(18).Shrink(0)
 			a.listTitle(c, tk, g, "name", tr("服务器"), 0)
 			for _, col := range cols {

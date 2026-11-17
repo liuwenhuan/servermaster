@@ -13,6 +13,7 @@
     "不能拖到其他服务商": "Can't move to another provider",
     "统计全部主机": "Count all servers",
     "拖动调整「%s」的位置": "Drag to move “%s”",
-    "拖动可调整顺序": "Drag to reorder"
+    "拖动可调整顺序": "Drag to reorder",
+    "拖动可调整顺序，点列名排序": "Drag to reorder; click a column name to sort"
   }
 }

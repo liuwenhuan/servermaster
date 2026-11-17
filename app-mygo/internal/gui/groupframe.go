@@ -21,7 +21,11 @@ func (a *App) cardFlow(c *ui.Context, tk *Tokens, groups []string, vis map[strin
 			ui.Text(c.Key("empty-"+g), tr("空分组")).FontSize(12).TextColor(tk.Faint).Padding(6, 2)
 			continue
 		}
-		ui.Grid(c.Key("grid-" + g)).Columns(cols).Gap(layout.CardGap).Children(func() {
+		grid := ui.Grid(c.Key("grid-" + g)).Columns(cols).Gap(layout.CardGap)
+		if a.bodies != nil {
+			a.bodies[g] = grid.Bounds() // a lifted section is dropped anywhere on it, beside its cards too
+		}
+		grid.Children(func() {
 			for _, s := range rows {
 				a.card(c.Key(s.ID), tk, s, idx)
 				idx++

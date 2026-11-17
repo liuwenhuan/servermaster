@@ -47,11 +47,11 @@ func TestDockedTerminalWidthSurvivesMinimize(t *testing.T) {
 			t.Fatalf("after a %dx%d frame the divider moved from %v to %v", size[0], size[1], x0, x)
 		}
 	}
-	// A narrower window still clamps what is shown (the overview keeps its minimum, 380) …
+	// A narrower window still clamps what is shown (the overview keeps its minimum, MinWindowWidth) …
 	tt.SetSize(900, 900)
 	settle(tt)
-	if x := split(); x < 380-1 || x > 381 { // 900 - (900-387) - the divider's 7
-		t.Fatalf("in a 900 wide window the divider is at %v, want 380", x)
+	if x := split(); x < MinWindowWidth-1 || x > MinWindowWidth+1 { // 900 - (900-dockMainW) - the divider's 7
+		t.Fatalf("in a 900 wide window the divider is at %v, want %d", x, MinWindowWidth)
 	}
 	// … and the terminals are as wide as they were once the window is again.
 	tt.SetSize(1600, 900)
@@ -72,9 +72,10 @@ func TestDockedTerminalDefaultWaitsForARealSize(t *testing.T) {
 	}
 }
 
-// With the assistant docked beside the overview the terminals take their width from what is left, not from the whole
+// With a panel docked beside the overview the terminals take their width from what is left, not from the whole
 // window: at 150% on Windows (a 1067 wide window, the terminals dragged wide before) the tab bar ran past the right
-// edge and its buttons were cut off.
+// edge and its buttons were cut off. (It was the assistant then; an assistant now takes the terminals' place instead
+// (termswap.go), but a host's details still dock beside them.)
 func TestDockedTerminalFitsBesideTheAssistant(t *testing.T) {
 	a := fixture(t)
 	a.maximized = func() bool { return true }
@@ -89,12 +90,10 @@ func TestDockedTerminalFitsBesideTheAssistant(t *testing.T) {
 	settle(tt)
 	a.terms.dockW = 720 // dragged wide earlier, in a bigger window
 	settle(tt)
-	if err := tt.Click("AI助手"); err != nil {
-		t.Fatal(err)
-	}
+	a.openDetail("fra-db-01")
 	settle(tt)
-	if !a.panelOpen() {
-		t.Fatal("assistant not open")
+	if !a.panelOpen() || !a.termsDocked() {
+		t.Fatal("details and terminals not both open")
 	}
 	for _, label := range []string{"弹出为独立窗口", "关闭全部终端"} {
 		r, ok := tt.Find(label)

@@ -41,7 +41,6 @@ var (
 	iFolder   = icon(`<path d="M2 4.5h4l1.5 1.5H14v7H2z"/>`, ``)
 	iTrash    = icon(`<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 9h5.6l.7-9"/>`, ``)
 	iBell     = icon(`<path d="M4 11V7a4 4 0 0 1 8 0v4l1 1.5H3z"/><path d="M6.5 14h3"/>`, ``)
-	iGlass    = icon(`<path d="M8 2c2.6 3 4.2 5 4.2 7.2a4.2 4.2 0 0 1-8.4 0C3.8 7 5.4 5 8 2z"/><path d="M6 9.6a2.2 2.2 0 0 0 1.6 2"/>`, ``)
 	iTheme    = icon(`<circle cx="8" cy="8" r="5.5"/><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/>`, ``)
 	iType     = icon(`<rect x="1.5" y="4" width="13" height="8" rx="1.5"/><path d="M4 7h.01M6.5 7h.01M9 7h.01M11.5 7h.01M5 9.5h6"/>`, ``)
 	iBolt     = icon(`<path d="M9 1.5 3.5 9H8l-1 5.5L12.5 7H8z"/>`, ``)

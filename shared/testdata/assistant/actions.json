@@ -286,14 +286,14 @@
   },
   {
    "action": "template.list",
-   "prompt": "有哪些自定义命令",
+   "prompt": "有哪些指令",
    "args": {},
    "run": true,
    "expect": "ok"
   },
   {
    "action": "template.schema",
-   "prompt": "自定义命令怎么写",
+   "prompt": "指令怎么写",
    "args": {},
    "run": true,
    "expect": "ok"
@@ -309,7 +309,7 @@
   },
   {
    "action": "template.validate",
-   "prompt": "帮我检查这个自定义命令写得对不对",
+   "prompt": "帮我检查这个指令写得对不对",
    "args": {
     "manifest": "@file:docs/examples/disk-usage.yaml"
    },
@@ -886,7 +886,7 @@
   },
   {
    "action": "template.create",
-   "prompt": "我写好了一个自定义命令的 YAML（附件 f3），帮我加进去",
+   "prompt": "我写好了一个指令的 YAML（附件 f3），帮我加进去",
    "args": {
     "manifest_file": "f3"
    },

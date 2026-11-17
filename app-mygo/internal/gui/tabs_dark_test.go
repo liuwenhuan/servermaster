@@ -13,7 +13,7 @@ func TestNewTabsRenderDark(t *testing.T) {
 	a.isDark = func() bool { return true }
 	for _, size := range [][2]int{{1100, 720}, {420, 760}} {
 		w := map[bool]string{true: "wide", false: "narrow"}[size[0] > 800]
-		for _, tab := range []string{"执行记录", "自定义指令", "导入与导出", "模型"} {
+		for _, tab := range []string{"执行记录", "指令", "导入与导出", "模型"} {
 			a.openSettings(tab)
 			tt := ui.NewTester(a.View, size[0], size[1])
 			settle(tt)

@@ -182,6 +182,22 @@ func (g *guard) ipAllowed(ip net.IP) bool {
 	return publicIP(ip)
 }
 
+// fakeIPRange is the benchmarking range (RFC 2544) that Clash / mihomo / sing-box / Surge hand out as "fake IPs"
+// in their TUN or fake-ip DNS mode: every name resolves to an address there, and a connection to it is carried by the
+// proxy to the name that was looked up. No real service lives in it, so for a declared host that resolves into it
+// the connection goes where the plugin asked; refusing it made every plugin request fail on such computers.
+var fakeIPRange = netip.MustParsePrefix("198.18.0.0/15")
+
+// resolvedAllowed judges an address a declared host name resolved to: ipAllowed, plus the fake-IP range. An address
+// written in the URL never gets this exception (checkURL refuses IP literals anyway).
+func (g *guard) resolvedAllowed(ip net.IP) bool {
+	if g.ipAllowed(ip) {
+		return true
+	}
+	a, ok := netip.AddrFromSlice(ip)
+	return ok && fakeIPRange.Contains(a.Unmap())
+}
+
 // checkURL applies the rules that need no network: https, declared host, no IP literal, no user info, port.
 func (g *guard) checkURL(u *url.URL) error {
 	if u.Scheme != "https" {
@@ -227,8 +243,8 @@ func (g *guard) checkResolved(ctx context.Context, host string) error {
 		return fmt.Errorf("no address for %s", host)
 	}
 	for _, ip := range ips {
-		if !g.ipAllowed(ip) {
-			return denied("%s resolves to a non-public address", host)
+		if !g.resolvedAllowed(ip) {
+			return denied("%s resolves to a non-public address (%s)", host, ip)
 		}
 	}
 	return nil
@@ -250,9 +266,10 @@ func (g *guard) dial(ctx context.Context, network, addr string) (net.Conn, error
 	if len(ips) == 0 {
 		return nil, fmt.Errorf("no address for %s", host)
 	}
+	literal := net.ParseIP(host) != nil
 	for _, ip := range ips {
-		if !g.ipAllowed(ip) {
-			return nil, denied("%s resolves to a non-public address", host)
+		if literal && !g.ipAllowed(ip) || !literal && !g.resolvedAllowed(ip) {
+			return nil, denied("%s resolves to a non-public address (%s)", host, ip)
 		}
 	}
 	d := g.opt.DialForTests
@@ -260,15 +277,60 @@ func (g *guard) dial(ctx context.Context, network, addr string) (net.Conn, error
 		nd := &net.Dialer{Timeout: 10 * time.Second}
 		d = nd.DialContext
 	}
+	// The checked addresses are dialled one by one (a second lookup could answer differently), so the dual-stack
+	// fallback of net.Dialer does not happen: alternate the families and give each attempt but the last a short
+	// time, or a computer whose IPv6 is broken waits 10 s for each of a dozen IPv6 addresses and times out.
+	ips = interleaveFamilies(ips)
 	var last error
-	for _, ip := range ips {
-		c, err := d(ctx, network, net.JoinHostPort(ip.String(), port))
+	for i, ip := range ips {
+		actx, cancel := ctx, context.CancelFunc(func() {})
+		if i < len(ips)-1 {
+			actx, cancel = context.WithTimeout(ctx, dialAttemptTimeout)
+		}
+		c, err := d(actx, network, net.JoinHostPort(ip.String(), port))
+		cancel()
 		if err == nil {
 			return c, nil
 		}
 		last = err
+		if ctx.Err() != nil {
+			break
+		}
 	}
 	return nil, last
+}
+
+// dialAttemptTimeout bounds each connection attempt but the last (a variable for tests).
+var dialAttemptTimeout = 3 * time.Second
+
+// interleaveFamilies orders addresses IPv6, IPv4, IPv6, ... (or starting with IPv4 when the list does), keeping the
+// order within each family.
+func interleaveFamilies(ips []net.IP) []net.IP {
+	if len(ips) < 2 {
+		return ips
+	}
+	var v4, v6 []net.IP
+	for _, ip := range ips {
+		if ip.To4() != nil {
+			v4 = append(v4, ip)
+		} else {
+			v6 = append(v6, ip)
+		}
+	}
+	first, second := v6, v4
+	if ips[0].To4() != nil {
+		first, second = v4, v6
+	}
+	out := make([]net.IP, 0, len(ips))
+	for i := 0; i < len(first) || i < len(second); i++ {
+		if i < len(first) {
+			out = append(out, first[i])
+		}
+		if i < len(second) {
+			out = append(out, second[i])
+		}
+	}
+	return out
 }
 
 // client builds the HTTP client of a plugin: the guarded dialer, redirects only inside the same host.

@@ -44,7 +44,7 @@ func (a *App) detailSheet(c *ui.Context, tk *Tokens, width float32, docked bool)
 			if a.iconButton(c, tk, iEdit, "", tr("编辑连接信息"), false, 0).Clicked() {
 				a.openForm(s.ID)
 			}
-			if a.iconButton(c, tk, iCmd, "", tr("自定义指令"), false, 0).Clicked() {
+			if a.iconButton(c, tk, iCmd, "", tr("指令"), false, 0).Clicked() {
 				a.openBatch([]string{s.ID})
 			}
 			if a.iconButton(c, tk, iRoute, "", tr("网络测试"), false, 0).Clicked() {

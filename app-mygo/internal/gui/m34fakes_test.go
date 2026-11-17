@@ -24,6 +24,7 @@ type fakeTests struct {
 	routeErr  error
 	failSpeed error
 	targets   []routeTarget
+	hops      map[string][]hopRes // replaces fakeHops for a carrier
 }
 
 func newFakeTests() *fakeTests {
@@ -123,7 +124,13 @@ func (f *fakeTests) Route(ctx context.Context, id string, t routeTarget, allowDo
 	if err := ctx.Err(); err != nil {
 		return routeRes{}, err
 	}
-	r := routeRes{Carrier: t.Carrier, Name: t.Name, Tool: "mtr", Verdict: fakeVerdict[t.Carrier], Hops: fakeHops[t.Carrier], At: time.Now()}
+	hops := fakeHops[t.Carrier]
+	f.mu.Lock()
+	if h, ok := f.hops[t.Carrier]; ok {
+		hops = h
+	}
+	f.mu.Unlock()
+	r := routeRes{Carrier: t.Carrier, Name: t.Name, Tool: "mtr", Verdict: fakeVerdict[t.Carrier], Hops: hops, At: time.Now()}
 	if allowDownload {
 		r.Tool = "nexttrace"
 	}

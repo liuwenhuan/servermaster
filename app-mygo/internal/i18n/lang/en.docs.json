@@ -2,7 +2,6 @@
   "code": "en",
   "name": "English",
   "strings": {
-    "命令规范": "Command specification",
-    "怎样写自定义命令：参数、结果窗口、检查与试运行": "How to write a custom command: parameters, result window, lint and dry run"
+    "命令规范": "Command specification"
   }
 }

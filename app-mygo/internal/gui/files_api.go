@@ -272,7 +272,7 @@ func fgSuggest(att fgAttachment, host string) []fgAction {
 	case fgBackup:
 		return []fgAction{{ID: "import-backup", Label: tr("导入备份"), Prompt: fmt.Sprintf(tr("用附件 %s 导入备份"), ref)}}
 	case fgCmdYAML:
-		return []fgAction{{ID: "import-cmd", Label: tr("导入为命令"), Prompt: fmt.Sprintf(tr("把附件 %s 导入为自定义命令，先检查再让我确认"), ref)}}
+		return []fgAction{{ID: "import-cmd", Label: tr("导入为指令"), Prompt: fmt.Sprintf(tr("把附件 %s 导入为指令，先检查再让我确认"), ref)}}
 	case fgBill:
 		return []fgAction{{ID: "import-bill", Label: tr("导入账单"), Prompt: fmt.Sprintf(tr("把附件 %s 作为账单导入，先给我看预览"), ref)}}
 	case fgImage:

@@ -41,7 +41,7 @@ func settingsTabs() []settingsTab {
 		{tabMonitor, "监控与告警", "通用", iBell, (*App).pageMonitor},
 		{tabGroups, "分组", "通用", iFolder, (*App).pageGroups},
 		{tabModels, "模型", "助手与指令", iChat, (*App).pageModels},
-		{tabTemplates, "自定义指令", "助手与指令", iSnip, (*App).pageTemplates},
+		{tabTemplates, "指令", "助手与指令", iSnip, (*App).pageTemplates},
 		{tabPlugins, "插件", "助手与指令", iPlug, (*App).pagePlugins},
 		{tabExternal, "AI 与自动化", "助手与指令", iShield, (*App).pageExternal},
 		{tabHistory, "执行记录", "助手与指令", iList, (*App).pageHistory},
@@ -215,7 +215,7 @@ func (a *App) pageLook(c *ui.Context, tk *Tokens) {
 		})
 	})
 	a.block(c, tk, tr("液态玻璃"), nil, func() {
-		rowi(c, tk, "glass", tr("玻璃效果"), tr("标题栏、侧栏、卡片和对话框变成半透明的玻璃，透出后面的柔和色彩；也可以用标题栏上的按钮快速开关"), func() {
+		rowi(c, tk, "glass", tr("玻璃效果"), tr("标题栏、侧栏、卡片和对话框变成半透明的玻璃，透出后面的柔和色彩；标题栏上的外观按钮会在浅色、浅色·玻璃、深色、深色·玻璃之间轮换"), func() {
 			s.glassIdx = a.glass
 			ui.Segmented(c, &s.glassIdx, tr("关"), tr("标准"), tr("清透"))
 			if s.glassIdx != a.glass {

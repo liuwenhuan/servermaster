@@ -256,7 +256,7 @@ func igTitle(k fgImport) string {
 	case fgImpBackup:
 		return tr("导入备份")
 	case fgImpCmd:
-		return tr("添加自定义命令")
+		return tr("添加指令")
 	case fgImpBill:
 		return tr("导入账单")
 	}
@@ -473,7 +473,7 @@ func (a *App) igCmdBody(c *ui.Context, tk *Tokens, f *igFlow) {
 	case "builtin":
 		ui.Text(c, tr("和内置命令同名：保存会替换它的内容（可以恢复）")).FontSize(11.5).TextColor(tk.Warn)
 	case "user":
-		ui.Text(c, tr("已有同名的自定义命令：保存会更新它")).FontSize(11.5).TextColor(tk.Warn)
+		ui.Text(c, tr("已有同名的指令：保存会更新它")).FontSize(11.5).TextColor(tk.Warn)
 	}
 	ui.Text(c, fmt.Sprintf(tr("检查结果：%d 个错误，%d 个警告"), p.Errors, p.Warnings)).FontSize(12.5).TextColor(map[bool]ui.Color{true: tk.Bad, false: tk.OK}[p.Errors > 0])
 	for i, fi := range p.Findings {

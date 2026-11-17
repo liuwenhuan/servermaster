@@ -33,7 +33,7 @@ func TestEnglishInterfaceHasNoChinese(t *testing.T) {
 		{"assistant", func(a *App) { a.openAssistant(assistant.Scope{Kind: assistant.ScopeAll}) }},
 		{"settings-look", func(a *App) { a.openSettings("Appearance") }},
 	}
-	for _, tab := range []string{"监控与告警", "分组", "执行记录", "自定义指令", "模型", "测试", "费用", "导入与导出"} {
+	for _, tab := range []string{"监控与告警", "分组", "执行记录", "指令", "模型", "测试", "费用", "导入与导出"} {
 		tab := tab
 		screens = append(screens, struct {
 			name string

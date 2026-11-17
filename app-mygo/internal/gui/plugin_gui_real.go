@@ -412,7 +412,7 @@ func (g *pguiMgr) PluginBackupApply(data []byte, pw string, sel pguiBackupSel) (
 	if err != nil {
 		return pguiBackupResult{}, err
 	}
-	msg := fmt.Sprintf(tr("新增 %d 台、更新 %d 台服务器，%d 个自定义指令，%d 个模型。"), len(rep.ServersAdded), len(rep.ServersUpdated), len(rep.TemplatesSaved),
+	msg := fmt.Sprintf(tr("新增 %d 台、更新 %d 台服务器，%d 个指令，%d 个模型。"), len(rep.ServersAdded), len(rep.ServersUpdated), len(rep.TemplatesSaved),
 		len(rep.ProvidersAdded)+len(rep.ProvidersUpdated))
 	if len(rep.PluginsRestored) > 0 {
 		msg += fmt.Sprintf(tr("已恢复 %d 个插件（待启用）。"), len(rep.PluginsRestored))

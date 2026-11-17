@@ -33,11 +33,16 @@ func (a *App) runAssistantTest(ctx context.Context, id, kind string) (any, error
 				out = append(out, map[string]any{"target": t.Name, "error": shortErr(err.Error())})
 				continue
 			}
-			hops := make([]map[string]any, 0, len(r.Hops))
-			for _, h := range r.Hops {
+			kept, omitted := trimHops(r.Hops) // the trailing "* * *" hops say nothing and cost tokens
+			hops := make([]map[string]any, 0, len(kept))
+			for _, h := range kept {
 				hops = append(hops, map[string]any{"n": h.N, "asn": h.ASN, "tag": h.Tag, "location": h.Loc, "rtt_ms": h.RTT, "private": h.Private})
 			}
-			out = append(out, map[string]any{"target": t.Name, "tool": r.Tool, "verdict": r.Verdict, "hops": hops})
+			rt := map[string]any{"target": t.Name, "tool": r.Tool, "verdict": r.Verdict, "hops": hops}
+			if omitted > 0 {
+				rt["hops_omitted"] = omitted
+			}
+			out = append(out, rt)
 		}
 		return map[string]any{"kind": kind, "routes": out}, nil
 	case kindSpeed:

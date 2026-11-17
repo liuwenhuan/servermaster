@@ -26,19 +26,28 @@ func (a *App) statusBar(c *ui.Context, tk *Tokens) {
 			if tb.Clicked() {
 				a.showTerminals()
 			}
-		} else { // open terminals: a vertical list to pick one from
+		} else { // open terminals: a vertical list to pick one from; a tab's assistant is listed under it
 			tb.PopoverMenuButton(func(m *ui.Menu) {
+				hidden := a.terms.hidden
 				for i, t := range a.terms.tabs {
-					if m.Item(t.title).Checked(i == a.terms.active).Chosen() {
+					it := m.Item(t.title).Checked(i == a.terms.active && !hidden)
+					if hidden && i == a.terms.active {
+						it = it.Subtitle(tr("已收起"))
+					}
+					if it.Chosen() {
 						a.terms.active = i
 						a.showTerminals()
+					}
+					if t.ai != nil && m.Item("    "+termAILabel(t, true)).Tooltip(tr("打开这个终端和它的助手")).Chosen() {
+						a.showTermAI(i)
 					}
 				}
 			}, a.menuLook(tk))
 		}
 		ss := a.aiSessions()
-		ab := a.iconButton(c, tk, iChat, tr("AI助手"), tr("AI助手 · 全部服务器"), a.ai != nil, len(ss))
-		if len(ss) == 0 {
+		tas := a.termAIs()
+		ab := a.iconButton(c, tk, iChat, tr("AI助手"), tr("AI助手 · 全部服务器"), a.ai != nil, len(ss)+len(tas))
+		if len(ss)+len(tas) == 0 {
 			if ab.Clicked() {
 				a.openAssistant(assistant.Scope{Kind: assistant.ScopeAll})
 			}
@@ -55,6 +64,12 @@ func (a *App) statusBar(c *ui.Context, tk *Tokens) {
 						a.openAssistant(p.scope)
 					}
 				}
+				// The assistants inside terminal tabs: picking one brings back its terminal with it open.
+				for _, ta := range tas {
+					if m.Item(termAILabel(ta.tab, false)).Chosen() {
+						a.showTermAI(ta.i)
+					}
+				}
 				if !hasAll && m.Item(tr("全部服务器")).Chosen() {
 					a.openAssistant(assistant.Scope{Kind: assistant.ScopeAll})
 				}
@@ -65,4 +80,4 @@ func (a *App) statusBar(c *ui.Context, tk *Tokens) {
 
 // MinWindowWidth is the narrowest the main window can be made: every button of the title bar, the close button
 // included, shows in full. It is the windowMinWidth of the design tokens (tested).
-const MinWindowWidth = 380
+const MinWindowWidth = 340

@@ -81,7 +81,7 @@ func fgImportQuestion(kind fgImport) (ask, yes string) {
 	case fgImpBackup:
 		return tr("这是备份文件，导入吗？"), tr("导入备份")
 	case fgImpCmd:
-		return tr("这是自定义命令，添加吗？"), tr("添加命令")
+		return tr("这是指令，添加吗？"), tr("添加指令")
 	case fgImpBill:
 		return tr("这是账单，导入费用吗？"), tr("导入账单")
 	}
