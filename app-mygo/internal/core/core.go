@@ -73,6 +73,10 @@ type Core struct {
 	ReadRunner func(serverID string) remote.Runner
 	agent      agentRuntime
 
+	// TestRunner, set by tests, replaces the SSH runner of the carrier tests (carrier.go).
+	TestRunner func(serverID string) remote.Runner
+	carrier    carrierState
+
 	mu          sync.RWMutex
 	servers     map[string]store.Server
 	secretCache map[string]cachedSecret

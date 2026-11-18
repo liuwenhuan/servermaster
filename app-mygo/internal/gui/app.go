@@ -120,6 +120,10 @@ type App struct {
 	billByID map[string]billRow
 
 	trafficCache map[string]trafficInfo // usage for the cards; refreshed when snapshots arrive
+	netCache     map[string]netEntry    // the 三网 rows of the cards (see cardnet.go)
+	netRun       map[string]bool        // hosts whose three-carrier tests are running (started from a card)
+	cardNet      bool                   // the 三网 table is on (off until the user confirms it in the settings)
+	netConfirm   bool                   // the dialog that asks before the 三网 switch is turned on
 	cal          *calState
 	shr          *shareState // the share dialog, above everything
 	ext          *extState   // external access: action registry, audit trail, control channel, questions (see extS)
@@ -474,6 +478,9 @@ func (a *App) View(c *ui.Context) {
 	}
 	if a.rdpHelp != nil {
 		a.rdpHelpWindow(c, tk, w)
+	}
+	if a.netConfirm {
+		a.cardNetDialog(c, tk, w)
 	}
 	if a.delHost != nil {
 		a.delHostWindow(c, tk, w)

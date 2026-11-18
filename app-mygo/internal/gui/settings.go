@@ -1,11 +1,15 @@
 package gui
 
 import (
+	"log"
+	"slices"
+	"strconv"
+
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vpsmaster/app-mygo/internal/i18n"
-
 	"github.com/vpsmaster/app-mygo/internal/monitor"
+	"github.com/vpsmaster/app-mygo/internal/nettest"
 )
 
 // Settings tabs, in display order.
@@ -225,6 +229,26 @@ func (a *App) pageLook(c *ui.Context, tk *Tokens) {
 			}
 		})
 	})
+	a.block(c, tk, tr("主机卡片"), nil, func() {
+		rowi(c, tk, "cardnet", tr("主机卡片显示三网信息"), tr("在卡片底部显示电信、联通、移动的回程线路、延迟和丢包。打开后，应用会定时从每台主机测试到三网的情况；在这个区域右键可以立即测试"), func() {
+			on := a.cardNetOn()
+			v := on
+			ui.Switch(c.Key("on"), &v).Label(tr("显示三网信息"))
+			if v && !on {
+				a.netConfirm = true // turning it on logs in to the hosts and installs a tool: ask first
+			} else if !v && on {
+				a.setCardNet(false)
+			}
+		})
+		if a.cardNetOn() {
+			a.cardNetInterval(c, tk, "cardnet-route", tr("回程线路测试间隔"), tr("多久追踪一次从主机到三网的回程路由"),
+				nettest.KeyCardNetRouteHours, nettest.DefaultRouteHours,
+				[]intervalChoice{{6, tr("6 小时")}, {12, tr("12 小时")}, {24, tr("每天")}, {168, tr("每周")}})
+			a.cardNetInterval(c, tk, "cardnet-ping", tr("延迟和丢包测试间隔"), tr("多久测一次从主机到三网的延迟和丢包"),
+				nettest.KeyCardNetPingMinutes, nettest.DefaultPingMinutes,
+				[]intervalChoice{{15, tr("15 分钟")}, {30, tr("30 分钟")}, {60, tr("1 小时")}, {360, tr("6 小时")}})
+		}
+	})
 	a.fontBlock(c, tk)
 	a.block(c, tk, tr("语言"), nil, func() {
 		rowi(c, tk, "lang", tr("界面语言"), tr("跟随系统会按系统语言选择；助手也会用这里的语言回答"), func() {
@@ -381,4 +405,28 @@ func (a *App) doRename(s *settingsSheet) {
 		return
 	}
 	s.renaming, s.groupErr = "", ""
+}
+
+// intervalChoice is one stop of a test interval picker (the value in the unit of its setting).
+type intervalChoice struct {
+	v     int
+	label string
+}
+
+// cardNetInterval is a row of chips that sets how often one of the three-carrier tests runs. A value the assistant set
+// that is not one of the stops is shown as a chip of its own, so the page always says what is in force.
+func (a *App) cardNetInterval(c *ui.Context, tk *Tokens, key, title, hint, setting string, def int, choices []intervalChoice) {
+	cur := int(a.settingFloat(setting, float64(def)))
+	if !slices.ContainsFunc(choices, func(x intervalChoice) bool { return x.v == cur }) {
+		choices = append(slices.Clone(choices), intervalChoice{cur, strconv.Itoa(cur)})
+	}
+	rowi(c, tk, key, title, hint, func() {
+		for _, x := range choices {
+			if chip(c, tk, key+strconv.Itoa(x.v), x.label, cur == x.v).Clicked() && cur != x.v {
+				if _, err := a.formAction("settings.set", map[string]any{"key": setting, "value": strconv.Itoa(x.v)}); err != nil {
+					log.Printf("save %s: %v", setting, err)
+				}
+			}
+		}
+	})
 }

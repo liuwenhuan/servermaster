@@ -1158,6 +1158,16 @@
    },
    "run": false,
    "expect": "ok"
+  },
+  {
+   "action": "nettest.carrier",
+   "prompt": "web-1 到电信、联通、移动的延迟和丢包现在怎么样？马上测一下",
+   "args": {
+    "server": "web-1",
+    "what": "ping"
+   },
+   "run": false,
+   "expect": "ok"
   }
  ]
 }

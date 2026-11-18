@@ -610,7 +610,8 @@ func TestQhisInterruptedStateAndEnglish(t *testing.T) {
 	if !tb.HasText("Interrupted") {
 		t.Errorf("interrupted not shown: %q", tb.Texts())
 	}
-	allowed := map[string]bool{"东京 · Linux": true, "法兰克福 · Linux": true, "香港 · Linux": true, "洛杉矶 · Linux": true, "新加坡 · Windows": true, "CPU 偏高": true, "离线": true, "生产": true, "备份": true, "Drag to move “生产”": true, "Drag to move “备份”": true, "东京": true, "法兰克福": true, "香港": true, "洛杉矶": true, "新加坡": true}
+	allowed := map[string]bool{"东京 · Linux": true, "法兰克福 · Linux": true, "香港 · Linux": true, "洛杉矶 · Linux": true, "新加坡 · Windows": true, "CPU 偏高": true, "离线": true, "生产": true, "备份": true, "Drag to move “生产”": true, "Drag to move “备份”": true, "东京": true, "法兰克福": true, "香港": true, "洛杉矶": true, "新加坡": true,
+		"JP · 东京": true, "DE · 法兰克福": true, "HK · 香港": true, "US · 洛杉矶": true, "SG · 新加坡": true}
 	for _, s := range tb.Texts() {
 		if qhisCJK.MatchString(s) && !allowed[s] {
 			t.Errorf("Chinese left in the English interface: %q", s)

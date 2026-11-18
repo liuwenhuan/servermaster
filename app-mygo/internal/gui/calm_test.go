@@ -27,8 +27,10 @@ func TestSmallRefreshesDoNotKeepTheWindowAnimating(t *testing.T) {
 		a.apply(map[string]monitor.Snapshot{"tokyo-web-01": s})
 		tt.Frame()
 	}
+	cpu := a.snaps["tokyo-web-01"].CPU
 	for i := 1; i <= 6; i++ {
-		push(func(s *monitor.Snapshot) { s.CPU += float64(i % 2 * 2); s.MemUsed += 8 << 20; s.DiskUsed += 1 << 20 })
+		// the CPU jitters around where it was (its meter would follow a real drift), memory and disk creep
+		push(func(s *monitor.Snapshot) { s.CPU = cpu + float64(i%2*2); s.MemUsed += 8 << 20; s.DiskUsed += 1 << 20 })
 		if tt.FramePending() {
 			t.Fatalf("a small refresh (#%d) leaves the window asking for frames: it would never rest at a 1 s poll", i)
 		}

@@ -25,6 +25,7 @@ type SchedulerConfig struct {
 	TrafficEvery time.Duration // traffic threshold check (default 5 min)
 	VnstatEvery  time.Duration // vnstat reading per server (default 1 h)
 	VnstatDelay  time.Duration // wait before the first vnstat pass so connections are up (default 30 s)
+	CarrierEvery time.Duration // how often the hosts are checked for due three-carrier tests (default 1 min)
 }
 
 func (s SchedulerConfig) withDefaults() SchedulerConfig {
@@ -39,6 +40,9 @@ func (s SchedulerConfig) withDefaults() SchedulerConfig {
 	}
 	if s.VnstatDelay <= 0 {
 		s.VnstatDelay = 30 * time.Second
+	}
+	if s.CarrierEvery <= 0 {
+		s.CarrierEvery = time.Minute
 	}
 	return s
 }
@@ -70,6 +74,8 @@ func (c *Core) StartSchedulerWith(cfg SchedulerConfig, notify func(Notice)) {
 		defer billingT.Stop()
 		defer trafficT.Stop()
 		defer vnstatT.Stop()
+		carrierT := time.NewTicker(cfg.CarrierEvery)
+		defer carrierT.Stop()
 		first := time.NewTimer(cfg.VnstatDelay)
 		defer first.Stop()
 		for {
@@ -80,6 +86,8 @@ func (c *Core) StartSchedulerWith(cfg SchedulerConfig, notify func(Notice)) {
 				c.billingPass(ctx, notify)
 			case <-trafficT.C:
 				c.trafficPass(ctx, notify)
+			case <-carrierT.C:
+				go c.carrierPass(ctx) // a pass can outlast the tick; carrierPass lets only one run
 			case <-first.C:
 				c.agentPass(ctx)
 				c.vnstatPass(ctx)

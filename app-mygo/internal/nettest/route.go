@@ -443,6 +443,13 @@ func RunRoute(ctx context.Context, run remote.Runner, fam remote.Family, target 
 	return res, err
 }
 
+// RunRouteInstalling is RunRoute that, when the server has no nexttrace, downloads it, checks its SHA-256 and keeps it in
+// the user's ~/.vpsmaster/bin so the later runs find it (Linux; Windows has tracert and installs nothing).
+func RunRouteInstalling(ctx context.Context, run remote.Runner, fam remote.Family, target string) (RouteResult, error) {
+	res, _, err := runRoute(ctx, run, fam, target, "2")
+	return res, err
+}
+
 func runRoute(ctx context.Context, run remote.Runner, fam remote.Family, target, dl string) (RouteResult, string, error) {
 	if !ValidTarget(target) {
 		return RouteResult{}, "", fmt.Errorf("invalid route target %q", target)

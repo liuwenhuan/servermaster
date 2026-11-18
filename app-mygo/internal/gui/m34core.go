@@ -120,6 +120,12 @@ func (t *coreTests) History(id, kind string, limit int) []testRecord {
 			}
 			rr := t.toRoute(x, at)
 			rec.Route = &rr
+		case nettest.KindCarrierPing:
+			var x nettest.CarrierPing
+			if json.Unmarshal([]byte(r.JSON), &x) != nil {
+				continue
+			}
+			rec.Ping = &x
 		case nettest.KindSpeed:
 			var x nettest.Speed
 			if json.Unmarshal([]byte(r.JSON), &x) != nil {
@@ -336,7 +342,7 @@ func (t *coreTraffic) Traffic(id string) (trafficInfo, bool) {
 	if err != nil || (!st.HasData && st.Quota <= 0) {
 		return trafficInfo{}, false
 	}
-	ti := trafficInfo{Used: st.Used, Quota: st.Quota, Source: st.Source, Mode: st.Mode}
+	ti := trafficInfo{Used: st.Used, Quota: st.Quota, RX: st.RX, TX: st.TX, Source: st.Source, Mode: st.Mode}
 	if st.HasProjected {
 		ti.Projected = st.Projected
 	}

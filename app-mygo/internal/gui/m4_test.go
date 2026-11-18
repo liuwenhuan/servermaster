@@ -229,9 +229,9 @@ func TestCardTrafficBarAndDuePill(t *testing.T) {
 	tt := ui.NewTester(a.View, 1100, 1000)
 	settle(tt)
 	// The fixtures are dated relative to today (m34fakes_test.go: fra-db-01 in 20 days, hk-cn2-gia in 38).
-	in := func(days int) string { return time.Now().AddDate(0, 0, days).Format("01/02") }
-	wantTexts(t, tt, "本月流量 78%", "本月流量 41%", "3 天后到期", "已过期 4 天", in(20)+" 到期 · 自动续费", in(38)+" 到期")
-	// No quota: the card keeps its uptime instead of a bar.
+
+	wantTexts(t, tt, "本月流量 78%", "本月流量 41%", "3 天后到期", "已过期 4 天", "剩 20 天 · ¥99 / 年", "剩 38 天 · $15.9 / 月")
+	// No quota: the traffic figure has no meter and no percentage.
 	noTexts(t, tt, "本月流量 0%")
 	shot(t, tt, "m4-cards-traffic-light")
 	tt.SetDark(true)

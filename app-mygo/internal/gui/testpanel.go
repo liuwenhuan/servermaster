@@ -56,6 +56,7 @@ func (a *App) saveRouteTargets(l []routeTarget) {
 		if err := a.svc.tests.SaveTargets(l); err != nil {
 			log.Printf("save route targets: %v", err)
 		}
+		a.dropNetStats() // the cards' 三网 rows follow the new list
 	}
 }
 
@@ -413,6 +414,7 @@ func (a *App) startWith(p *testPanel, cfg testConfig) {
 		}
 		cancelled := ctx.Err() != nil
 		a.update(func() {
+			a.dropNetStats() // the cards' 三网 rows show what the run found
 			if a.test != p {
 				return
 			}

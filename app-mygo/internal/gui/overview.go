@@ -11,7 +11,6 @@ import (
 	"github.com/vpsmaster/app-mygo/internal/assistant"
 	"github.com/vpsmaster/app-mygo/internal/monitor"
 	"github.com/vpsmaster/app-mygo/internal/store"
-	"github.com/vpsmaster/app-mygo/internal/traffic"
 )
 
 func (a *App) overview(c *ui.Context, tk *Tokens, w float32) {
@@ -383,7 +382,7 @@ func (a *App) card(c *ui.Context, tk *Tokens, s store.Server, i int) {
 		if dropOver {
 			a.fmDropHint(c, tk, s.ID)
 		}
-		// Header.
+		// Header: the name, how long it has been up, and the OS as a picture (its full name is the tooltip).
 		ui.Row(c).Gap(8).Children(func() {
 			a.lead(c, tk, s.ID, sn, sel, card.Hovered() || len(a.sel) > 0)
 			ui.Text(c, s.Alias).FontWeight(650).FontSize(14).SingleLine().Grow(1).Shrink(1).MinWidth(0)
@@ -391,21 +390,19 @@ func (a *App) card(c *ui.Context, tk *Tokens, s store.Server, i int) {
 				why := strings.Join(sn.Reasons, " · ")
 				ui.Text(c, why).FontSize(11).FontWeight(600).Padding(1, 7).Radius(999).Background(stWeak).TextColor(stFg).Shrink(0)
 			}
+			if sn.Uptime > 0 && !off {
+				ui.Text(c.Key("up-"+s.ID), tr("在线 ")+uptime(sn.Uptime)).FontSize(11.5).TextColor(tk.Faint).SingleLine().Shrink(0)
+			}
+			name := osLabel(sn, s)
+			ui.Image(c.Key("os-"+s.ID), osIcon(osOf(sn, s))).Size(18, 18).Shrink(0).Tooltip(name).Label(name)
 			a.moreMenu(c, tk, s)
 		})
-		// Where it is: the address, in plain sight under the name.
-		ui.Text(c, hostPort(s)).Font(fontMono).FontSize(11.5).TextColor(tk.Muted).SingleLine().Margin(-6, 0, 0, 0)
-		// Location and OS.
-		ui.Row(c).Gap(6).Margin(-4, 0, 0, 0).Children(func() {
-			if s.Country != "" {
-				ui.Text(c, strings.ToUpper(s.Country)).FontSize(10).FontWeight(650).LetterSpacing(0.4).Padding(0, 4).Radius(3).
-					Background(tk.Sunken).TextColor(tk.Muted)
+		// Where it is: the address on the left, the country code and city on the right.
+		ui.Row(c).Gap(8).Margin(-6, 0, 0, 0).Children(func() {
+			ui.Text(c, hostPort(s)).Font(fontMono).FontSize(11.5).TextColor(tk.Muted).SingleLine().Shrink(1).MinWidth(0)
+			if loc := cardLocation(s); loc != "" {
+				ui.Text(c, loc).FontSize(11.5).TextColor(tk.Muted).SingleLine().Grow(1).Shrink(4).MinWidth(0).TextAlign(ui.End).Tooltip(loc)
 			}
-			sub := osLabel(sn, s)
-			if s.City != "" {
-				sub = s.City + " · " + sub
-			}
-			ui.Text(c, sub).FontSize(12).TextColor(tk.Muted).SingleLine()
 		})
 		if nocred {
 			a.credNotice(c, tk, s, sn)
@@ -429,35 +426,12 @@ func (a *App) card(c *ui.Context, tk *Tokens, s store.Server, i int) {
 				}
 			})
 		} else {
-			a.metrics(c, tk, card, sn)
+			a.metrics(c, tk, card, s.ID, sn)
 		}
-		// Network.
-		ui.Row(c).Gap(6).Children(func() {
-			if !sn.HasRates || off {
-				ui.Text(c, "↓ — ↑ —").FontSize(12).TextColor(tk.Faint)
-			} else {
-				ui.RichText(c,
-					ui.Span{Text: "↓ ", Color: tk.Faint}, ui.Span{Text: mbps(sn.RXBps), Weight: 600, Color: tk.Fg},
-					ui.Span{Text: "  ↑ ", Color: tk.Faint}, ui.Span{Text: mbps(sn.TXBps), Weight: 600, Color: tk.Fg},
-					ui.Span{Text: " Mbps", Color: tk.Faint},
-				).FontSize(12).FontFeatures("tnum").Font(fontMono)
-			}
-			ui.Spacer(c)
-			if ti, ok := a.trafficCache[s.ID]; ok && ti.Quota > 0 {
-				a.trafficBar(c, tk, s.ID, ti)
-			} else if sn.Uptime > 0 && !off {
-				// No quota set, so no bar: the uptime shows instead, and hovering it tells this month's traffic
-				// (just the amount; there is no quota to compare it with).
-				up := tr("运行 ") + uptime(sn.Uptime)
-				tip := tr("本月流量：暂无数据")
-				if ti, ok := a.trafficCache[s.ID]; ok && ti.Used > 0 {
-					tip = tr("本月流量 ") + traffic.FormatBytes(ti.Used)
-				}
-				ui.Row(c.Key("up-" + s.ID)).Shrink(0).Tooltip(tip).Label(up + " · " + tip).Children(func() {
-					ui.Text(c, up).FontSize(11.5).TextColor(tk.Faint)
-				})
-			}
-		})
+		a.trafficLine(c, tk, s.ID, sn, off)
+		if a.cardNetOn() && !nocred {
+			a.netTable(c, tk, s.ID)
+		}
 		// Footer: the batch line while this server is part of a run.
 		if a.cardRunLine(c, tk, s.ID) {
 			return
@@ -538,51 +512,6 @@ func (a *App) lead(c *ui.Context, tk *Tokens, id string, sn monitor.Snapshot, se
 	if b.Clicked() {
 		a.toggleSel(id)
 	}
-}
-
-func (a *App) metrics(c *ui.Context, tk *Tokens, card ui.Element, sn monitor.Snapshot) {
-	memP, diskP := pct(sn.MemUsed, sn.MemTotal), pct(sn.DiskUsed, sn.DiskTotal)
-	ui.Grid(c).Columns(3).Gap(12).Children(func() {
-		metric := func(key, label string, v float64, have bool, warn bool, body func(col ui.Color)) {
-			ui.Column(c.Key(key)).Gap(3).MinWidth(0).Children(func() {
-				ui.Text(c, label).FontSize(11).TextColor(tk.Faint)
-				col := tk.Fg
-				if warn {
-					col = tk.Warn
-				}
-				if have {
-					// Numeric content transition rolls changed digits in paint-only frames (no view rebuild).
-					ui.Row(c).AlignItems(ui.Baseline).Gap(1).Children(func() {
-						prev := prevOf(card, key, v)
-						vt := ui.Text(c.Key("v-"+key), fmt.Sprintf("%.0f", v)).FontSize(17).FontWeight(600).TextColor(col).
-							FontFeatures("tnum").Font(fontMono)
-						if bigMove(card, "num-"+key, v, motion.Calm.NumberMoveMin) {
-							vt.ContentTransition(ui.ContentTransition{Numeric: v < prev, Animation: &ui.Animation{Duration: motion.ms("numberTween"), Ease: ease()}})
-						}
-						ui.Text(c, "%").FontSize(11).TextColor(tk.Faint).Font(fontMono)
-					})
-				} else {
-					ui.Text(c, "—").FontSize(17).TextColor(tk.Faint)
-				}
-				body(col)
-			})
-		}
-		cpuWarn := sn.HasRates && sn.CPU >= a.th.CPU
-		metric("cpu", "CPU", sn.CPU, sn.HasRates, cpuWarn, func(ui.Color) {
-			col := tk.Accent
-			if cpuWarn {
-				col = tk.Warn
-			}
-			sparkline(c, tk, sn.CPUHist, col)
-		})
-		memWarn := memP >= a.th.Mem
-		metric("mem", tr("内存"), memP, sn.MemTotal > 0, memWarn, func(col ui.Color) {
-			bar(c, card, "mem", tk, memP, memWarn)
-		})
-		metric("disk", tr("磁盘"), diskP, sn.DiskTotal > 0, diskP >= a.th.Disk, func(col ui.Color) {
-			bar(c, card, "disk", tk, diskP, diskP >= a.th.Disk)
-		})
-	})
 }
 
 // sparkline is a 0..100 series as a gradient area with a dot at its head.

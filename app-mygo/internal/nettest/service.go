@@ -57,7 +57,11 @@ func (t *Tester) save(ctx context.Context, serverID, kind string, v any) (store.
 	if err != nil {
 		return store.TestResult{}, err
 	}
-	_ = t.Store.PruneTestResults(ctx, serverID, kind, keepPerKind)
+	keep := keepPerKind
+	if kind == KindCarrierPing {
+		keep = keepCarrierPing
+	}
+	_ = t.Store.PruneTestResults(ctx, serverID, kind, keep)
 	return store.TestResult{ID: id, ServerID: serverID, Kind: kind, TS: ts, JSON: string(js)}, nil
 }
 
@@ -73,7 +77,16 @@ func (t *Tester) Latency(ctx context.Context, serverID, host string, port, n int
 
 // Route traces the route from the server to one target (name is the display name, e.g. 上海电信) and stores it.
 func (t *Tester) Route(ctx context.Context, serverID string, run remote.Runner, fam remote.Family, name, target string, allowDownload bool) (RouteResult, error) {
-	r, err := RunRoute(ctx, run, fam, target, allowDownload)
+	return t.route(ctx, serverID, name, func() (RouteResult, error) { return RunRoute(ctx, run, fam, target, allowDownload) })
+}
+
+// RouteInstalling is Route that installs nexttrace for the server's user when it is missing (see RunRouteInstalling).
+func (t *Tester) RouteInstalling(ctx context.Context, serverID string, run remote.Runner, fam remote.Family, name, target string) (RouteResult, error) {
+	return t.route(ctx, serverID, name, func() (RouteResult, error) { return RunRouteInstalling(ctx, run, fam, target) })
+}
+
+func (t *Tester) route(ctx context.Context, serverID, name string, trace func() (RouteResult, error)) (RouteResult, error) {
+	r, err := trace()
 	if err != nil {
 		if ctx.Err() != nil {
 			return r, ErrCancelled

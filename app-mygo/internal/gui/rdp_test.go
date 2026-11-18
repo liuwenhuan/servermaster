@@ -302,7 +302,7 @@ func TestRDPButtonOnWindowsHostsOnly(t *testing.T) {
 	useRDPFake(t, "linux")
 	for _, list := range []bool{false, true} {
 		a.listView = list
-		tt := ui.NewTester(a.View, 1100, 760)
+		tt := ui.NewTester(a.View, 1100, 1000)
 		settle(tt)
 		n := 0
 		for _, s := range tt.Texts() {

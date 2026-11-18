@@ -46,6 +46,17 @@ func (t trafficInfo) projPct() float64 {
 	return float64(t.Projected) / float64(t.Quota) * 100
 }
 
+// trafficTip is what hovering a usage figure says: the used amount against the quota, the month-end projection when it
+// nears the quota, and what the host's monitoring service adds.
+func (a *App) trafficTip(id string, ti trafficInfo) string {
+	pct, proj := ti.pct(), ti.projPct()
+	tip := fmt.Sprintf(tr("本月流量 %s / %s · %.0f%%"), traffic.FormatBytes(ti.Used), traffic.FormatBytes(ti.Quota), pct)
+	if proj >= 90 {
+		tip += fmt.Sprintf(tr(" · 按当前速度月底约 %.0f%%"), proj)
+	}
+	return tip + a.agentTipSuffix(id, ti)
+}
+
 // trafficBar is the card's small usage bar with its percentage. When the month-end projection
 // reaches 90% of the quota or more, the projected part is striped after the filled part.
 func (a *App) trafficBar(c *ui.Context, tk *Tokens, id string, ti trafficInfo) {
@@ -55,12 +66,7 @@ func (a *App) trafficBar(c *ui.Context, tk *Tokens, id string, ti trafficInfo) {
 	if warn {
 		col = tk.Warn
 	}
-	tip := fmt.Sprintf(tr("本月流量 %s / %s · %.0f%%"), traffic.FormatBytes(ti.Used), traffic.FormatBytes(ti.Quota), pct)
-	if proj >= 90 {
-		tip += fmt.Sprintf(tr(" · 按当前速度月底约 %.0f%%"), proj)
-	}
-	tip += a.agentTipSuffix(id, ti)
-	tq := ui.Row(c.Key("tq-" + id)).Gap(6).AlignItems(ui.Center).Shrink(0).Tooltip(tip).Label(tr("本月流量 ") + fmt.Sprintf("%.0f%%", pct))
+	tq := ui.Row(c.Key("tq-" + id)).Gap(6).AlignItems(ui.Center).Shrink(0).Tooltip(a.trafficTip(id, ti)).Label(tr("本月流量 ") + fmt.Sprintf("%.0f%%", pct))
 	tq.Children(func() {
 		track := ui.Row(c).Width(64).Height(4).Radius(2).Background(tk.Sunken).Clip()
 		track.Children(func() {
@@ -109,12 +115,36 @@ func (a *App) dueLine(c *ui.Context, tk *Tokens, id string) {
 			a.renew(id, r.RenewURL)
 		}
 	default:
-		s := r.Due.Format("2006/01/02") + tr(" 到期")
-		if r.Auto {
-			s += tr(" · 自动续费")
-		}
-		ui.Text(c.Key("due-"+id), s).FontSize(11.5).TextColor(tk.Faint).SingleLine().Shrink(0)
+		ui.Text(c.Key("due-"+id), dueText(r)).FontSize(11.5).TextColor(tk.Faint).SingleLine().Shrink(0).Tooltip(dueTip(r))
 	}
+}
+
+// dueText is the quiet footer line of a card: the days left and the price, "剩 336 天 · $102 / 年". A host past its
+// due date says how long ago, a one-off purchase has no cycle.
+func dueText(r billRow) string {
+	var s string
+	if r.DaysLeft < 0 {
+		s = fmt.Sprintf(tr("已过期 %d 天"), -r.DaysLeft)
+	} else {
+		s = fmt.Sprintf(tr("剩 %d 天"), r.DaysLeft)
+	}
+	if r.Price <= 0 {
+		return s
+	}
+	p := price(r.Currency, r.Price)
+	if r.CycleMonths > 0 {
+		p += " / " + cycleLabel(r.CycleMonths)
+	}
+	return s + " · " + p
+}
+
+// dueTip is the due date, and whether the host renews itself.
+func dueTip(r billRow) string {
+	s := r.Due.Format("2006/01/02") + tr(" 到期")
+	if r.Auto {
+		s += tr(" · 自动续费")
+	}
+	return s
 }
 
 // ---- detail ----

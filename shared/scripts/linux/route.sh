@@ -1,6 +1,6 @@
 #!/bin/sh
 # ServerMaster route v1 — return route from this host to TARGET. Parsing happens in the client core.
-# Run as: sh -s -- TARGET [ALLOW_DOWNLOAD=0]   (script on stdin)
+# Run as: sh -s -- TARGET [ALLOW_DOWNLOAD=0]   (script on stdin; 2 = also keep the verified download in ~/.vpsmaster/bin)
 # Tool priority: nexttrace (present) -> nexttrace (downloaded, only when ALLOW_DOWNLOAD=1, into mktemp -d,
 # deleted afterwards) -> mtr -z -n -r -c 3 -> traceroute -A -n -> tracepath -n. None found: {"tool":"none"}.
 # Prints exactly one line:  __VPSM__{"v":1,"kind":"route","tool":"...","target":"...","raw":"<tool output, JSON-escaped>"}
@@ -55,7 +55,13 @@ if command -v nexttrace >/dev/null 2>&1; then
   run_nexttrace "$(command -v nexttrace)"
 fi
 
-if [ "$ALLOW" = "1" ]; then
+# A copy kept by an earlier ALLOW_DOWNLOAD=2 run.
+KEEP=${HOME:+$HOME/.vpsmaster/bin}
+if [ -n "$KEEP" ] && [ -x "$KEEP/nexttrace" ]; then
+  run_nexttrace "$KEEP/nexttrace"
+fi
+
+if [ "$ALLOW" = "1" ] || [ "$ALLOW" = "2" ]; then
   case "$(uname -m)" in
     x86_64|amd64) arch=amd64 ;;
     aarch64|arm64) arch=arm64 ;;
@@ -95,6 +101,10 @@ if [ "$ALLOW" = "1" ]; then
     fi
     if [ -s "$bin" ]; then
       chmod +x "$bin"
+      # ALLOW_DOWNLOAD=2 keeps the verified binary for this user, so the next runs do not download it again.
+      if [ "$ALLOW" = "2" ] && [ -n "$KEEP" ] && mkdir -p "$KEEP" 2>/dev/null && cp "$bin" "$KEEP/nexttrace" 2>/dev/null; then
+        chmod 755 "$KEEP/nexttrace" 2>/dev/null
+      fi
       run_nexttrace "$bin"
     fi
   fi

@@ -77,6 +77,7 @@ type testRecord struct {
 	At    time.Time
 	Lat   *latencyRes
 	Route *routeRes
+	Ping  *nettest.CarrierPing // kind "carrier_ping": the host cards' reply time and loss
 	Speed *speedRes
 	Bench *benchRes
 	Rep   *nettest.RepResult   // kind "reputation"
@@ -192,6 +193,7 @@ type billingBackend interface {
 
 type trafficInfo struct {
 	Used, Quota  int64
+	RX, TX       int64 // received and sent in the current billing period (what the card's 本周期 line shows)
 	Projected    int64 // 0 = no projection
 	Source       string
 	CalibratedAt time.Time

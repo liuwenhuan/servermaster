@@ -1,7 +1,6 @@
 package gui
 
 import (
-	"github.com/vpsmaster/app-mygo/internal/traffic"
 	"testing"
 	"time"
 
@@ -59,23 +58,25 @@ func TestCardsShowTheAddress(t *testing.T) {
 	}
 }
 
-// Without a traffic quota the card shows the uptime, and hovering it tells this month's traffic.
-func TestUptimeHoverShowsMonthTraffic(t *testing.T) {
+// The card's 本周期 line shows what the host sent and received in the billing period, and hovering it tells which days
+// the period covers (the calendar month when the host has no billing day).
+func TestCycleTotalsHoverShowsThePeriod(t *testing.T) {
 	a := fixture(t)
-	tt := ui.NewTester(a.View, 1100, 720)
+	tt := ui.NewTester(a.View, 1100, 1000)
 	settle(tt)
-	a.trafficCache = map[string]trafficInfo{"tokyo-web-01": {Used: 53 << 30}} // no quota
+	a.trafficCache = map[string]trafficInfo{"tokyo-web-01": {Used: 53 << 30, RX: 20_000_000_000, TX: 33_000_000_000,
+		Start: time.Date(2026, 11, 1, 0, 0, 0, 0, time.Local), End: time.Date(2026, 12, 1, 0, 0, 0, 0, time.Local)}} // no quota
 	a.Win = nil
 	tt.Frame()
-	r, ok := tt.Find("运行 41 天")
+	r, ok := tt.Find("本周期 ↑33G ↓20G")
 	if !ok {
-		t.Fatalf("no uptime text: %q", tt.Texts())
+		t.Fatalf("no period totals: %q", tt.Texts())
 	}
 	tt.Move(r.X+r.W/2, r.Y+r.H/2)
 	tt.Advance(1500 * time.Millisecond)
 	tt.Frame()
-	if !tt.HasText("本月流量 " + traffic.FormatBytes(53<<30)) {
-		t.Fatalf("no traffic tooltip: %q", tt.Texts())
+	if !tt.HasText("计费周期 11/1 – 11/30（没设置账单周期时按自然月）") {
+		t.Fatalf("no period tooltip: %q", tt.Texts())
 	}
 }
 

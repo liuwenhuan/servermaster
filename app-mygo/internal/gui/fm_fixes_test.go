@@ -317,6 +317,7 @@ func TestFmCrumbsLongPath(t *testing.T) {
 		t.Fatalf("path not long enough to overflow: %+v", first)
 	}
 	y := last.Y + last.H/2
+	before := right.crumbSc.X // the bar starts scrolled to the end of the path
 	tt.Move((lo+hi)/2, y)
 	for i := 0; i < 10; i++ {
 		tt.Wheel((lo+hi)/2, y, 0, -120)
@@ -326,9 +327,16 @@ func TestFmCrumbsLongPath(t *testing.T) {
 	settle(tt)
 	// the folders before alpha (this computer's temporary home, a name only the right pane shows) come into sight,
 	// up to the start
-	top := filepath.Base(local)
-	if first, ok := seen(top); !ok || right.crumbSc.X != 0 {
-		t.Errorf("the wheel cannot scroll back to the start of the path: %q %+v (bar from %v), scrolled %v", top, first, lo, right.crumbSc.X)
+	// The bar is back at its start. Whether the folder before alpha shows then depends on how many folders lead to
+	// this computer's temporary home (a long TMPDIR pushes it out of a bar this narrow), so it is only looked for when
+	// that path is short.
+	if before <= 0 || right.crumbSc.X != 0 {
+		t.Errorf("the wheel cannot scroll back to the start of the path: scrolled %v, was %v", right.crumbSc.X, before)
+	}
+	if top := filepath.Base(local); len(strings.Split(strings.Trim(local, string(filepath.Separator)), string(filepath.Separator))) <= 3 {
+		if first, ok := seen(top); !ok {
+			t.Errorf("the folder before alpha is not in sight at the start of the path: %q %+v (bar from %v)", top, first, lo)
+		}
 	}
 	shot(t, tt, "fm-crumbs-long-hover")
 	// another folder: its end is shown again
