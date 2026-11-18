@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	_ "embed"
 	"errors"
 	"flag"
 	"log"
@@ -24,8 +25,16 @@ import (
 	"github.com/vpsmaster/app-mygo/internal/core"
 	"github.com/vpsmaster/app-mygo/internal/gui"
 	"github.com/vpsmaster/app-mygo/internal/i18n"
+	"github.com/vpsmaster/app-mygo/internal/netproxy"
 	"github.com/vpsmaster/app-mygo/internal/store"
+	"github.com/vpsmaster/app-mygo/internal/updates"
 )
+
+// mygoJSON is the build configuration: the updater reads its update channel (updates.url) and the app's slug from
+// it, so the channel is named in one place. A release build may have updates injected by scripts/release.sh.
+//
+//go:embed mygo.json
+var mygoJSON []byte
 
 func main() {
 	// Data of the former name (VPSMaster) moves to the new directories before anything opens them.
@@ -102,6 +111,8 @@ func main() {
 		}
 	}
 
+	setupUpdates(st)
+
 	keychains := newKeychain()
 	app := gui.New(nil)
 	app.EnablePlugins() // the plugin manager is built with the action registry
@@ -131,6 +142,7 @@ func main() {
 		gui.SetWindowIcon(app.Win) // the taskbar button and the title of a window with no .desktop file behind it
 		mygo.App.OnSecondInstance(func([]string, string) { app.Win.Restore(); app.Win.Show(); app.Win.Focus() })
 		go app.Pump(ctx, 250*time.Millisecond)
+		app.StartUpdates(ctx) // background checks for a new version (internal/updates)
 		sig := make(chan os.Signal, 1)
 		signal.Notify(sig, syscall.SIGTERM, os.Interrupt)
 		go func() { <-sig; mygo.App.Quit() }()
@@ -138,6 +150,28 @@ func main() {
 	})
 	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)
+	}
+}
+
+// setupUpdates configures the updater: the channel of mygo.json, reached through the app's proxy setting (also for
+// mygo.Updater, which otherwise follows only the system proxy), and the settings table for the user's choices.
+func setupUpdates(st *store.Store) {
+	exe, _ := os.Executable()
+	if real, err := filepath.EvalSymlinks(exe); err == nil {
+		exe = real
+	}
+	updates.Default.Configure(updates.Options{
+		Build:    updates.ParseBuild(mygoJSON),
+		Current:  mygo.App.Version(),
+		Self:     updates.MygoSelf{},
+		Clients:  netproxy.Default,
+		KV:       st,
+		Dev:      mygo.IsDev,
+		Exe:      func() string { return exe },
+		Relaunch: func() { mygo.App.Relaunch() },
+	})
+	if src := updates.Default.Source(); src.Base != "" {
+		mygo.Updater.SetSource(src)
 	}
 }
 

@@ -40,6 +40,7 @@ type App struct {
 	bar     *barState // the bar being drawn (nil outside title bars)
 	mainBar barState
 
+	upd      updUI         // the updater: the settings page and the update window (update.go)
 	result   *resultDialog // the result window of a command that reports a result (Xray, …)
 	nextChat string        // a stored assistant conversation the next panel opens
 	outWrap  bool          // shell output wraps long lines (off: it scrolls sideways)
@@ -488,6 +489,9 @@ func (a *App) View(c *ui.Context) {
 	}
 	if a.result != nil {
 		a.resultWindow(c, tk, w, h)
+	}
+	if a.upd.dlg {
+		a.updateWindow(c, tk, w, h)
 	}
 	if a.ig != nil {
 		a.igWindow(c, tk, w, h)

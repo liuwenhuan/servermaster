@@ -24,6 +24,7 @@ const (
 	tabAgent
 	tabPlugins
 	tabProxy
+	tabUpdate
 )
 
 type settingsTab struct {
@@ -40,6 +41,7 @@ func settingsTabs() []settingsTab {
 		{tabProxy, "代理", "通用", iGlobe, (*App).pageProxy},
 		{tabMonitor, "监控与告警", "通用", iBell, (*App).pageMonitor},
 		{tabGroups, "分组", "通用", iFolder, (*App).pageGroups},
+		{tabUpdate, "关于与更新", "通用", iRefresh, (*App).pageUpdate},
 		{tabModels, "模型", "助手与指令", iChat, (*App).pageModels},
 		{tabTemplates, "指令", "助手与指令", iSnip, (*App).pageTemplates},
 		{tabPlugins, "插件", "助手与指令", iPlug, (*App).pagePlugins},

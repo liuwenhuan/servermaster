@@ -1141,6 +1141,23 @@
    "args": {},
    "run": false,
    "expect": "ok"
+  },
+  {
+   "action": "app.update_check",
+   "prompt": "ServerMaster 有新版本吗？看看更新了什么",
+   "args": {},
+   "run": true,
+   "expect": "ok"
+  },
+  {
+   "action": "app.update_install",
+   "prompt": "把 ServerMaster 升级到 0.2.0，装完重启",
+   "args": {
+    "version": "0.2.0",
+    "restart": true
+   },
+   "run": false,
+   "expect": "ok"
   }
  ]
 }

@@ -1,0 +1,10 @@
+{
+  "comment": "The update channel of release builds (spec/design/auto-update.md). scripts/release.sh merges this into mygo.json for the build when mygo.json has no updates section of its own; mygo build refuses an updates section with empty values, which is why it is kept here until it is filled in. publicKey: the contents of mygo-update.pub (go tool mygo keygen). url: the public HTTPS address that serves the bucket's prefix. s3.endpoint: https://<account id>.r2.cloudflarestorage.com. No secret belongs in this file: the R2 keys are read from the keychain, the signing key from its file.",
+  "publicKey": "",
+  "url": "",
+  "s3": {
+    "bucket": "",
+    "prefix": "servermaster",
+    "endpoint": ""
+  }
+}
