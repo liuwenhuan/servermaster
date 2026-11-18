@@ -1,7 +1,8 @@
 #!/bin/sh
 # ServerMaster ping v1 — packet loss and reply time from this host to TARGET. Parsing happens in the client core.
 # Run as: sh -s -- TARGET [COUNT=10]   (script on stdin)
-# Sends COUNT (1..50) echo requests, 0.2 s apart where the tool allows it; the summary lines of ping are returned as is.
+# Sends COUNT (1..50) echo requests, 0.25 s apart; a ping that cannot space them (busybox) sends at most 3, one a second.
+# The summary lines of ping are returned as is.
 # No ping found: {"tool":"none"}.
 # Prints exactly one line:  __VPSM__{"v":1,"kind":"ping","tool":"...","target":"...","raw":"<ping summary, JSON-escaped>"}
 LC_ALL=C
@@ -37,8 +38,10 @@ esac
 
 command -v ping >/dev/null 2>&1 || { emit none ""; exit 0; }
 
-out=$(ping -n -q -c "$COUNT" -i 0.2 -W 2 "$TARGET" 2>&1)
+out=$(ping -n -q -c "$COUNT" -i 0.25 -W 2 "$TARGET" 2>&1)
 case "$out" in
-  *"nvalid option"* | *"nrecognized"* | *Usage* | *"not permitted"*) out=$(ping -n -q -c "$COUNT" -W 2 "$TARGET" 2>&1) ;;
+  *"nvalid option"* | *"nrecognized"* | *Usage* | *"not permitted"*)
+    [ "$COUNT" -le 3 ] || COUNT=3
+    out=$(ping -n -q -c "$COUNT" -W 2 "$TARGET" 2>&1) ;;
 esac
 emit ping "$(printf '%s\n' "$out" | tail -n 3)"

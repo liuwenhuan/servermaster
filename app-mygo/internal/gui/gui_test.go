@@ -138,7 +138,7 @@ func TestOverviewCardsAndList(t *testing.T) {
 
 	// List view.
 	tt.SetSize(1100, 720)
-	if err := tt.Click("列表"); err != nil {
+	if err := tt.Click("卡片视图，点击切换到列表视图"); err != nil {
 		t.Fatal(err)
 	}
 	settle(tt)

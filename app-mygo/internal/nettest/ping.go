@@ -11,14 +11,6 @@ import (
 	"github.com/vpsmaster/app-mygo/internal/remote"
 )
 
-// KindCarrierPing is the result kind of the ping from a server to a carrier's test target (test_result.kind): the
-// reply time and loss the host cards show for the three networks.
-const KindCarrierPing = "carrier_ping"
-
-// keepCarrierPing is how many results of that kind are kept per server: an hourly run is one per carrier, so this is
-// about three days of the trend line.
-const keepCarrierPing = 200
-
 // DefaultPingCount is how many echo requests one run sends.
 const DefaultPingCount = 10
 
@@ -104,19 +96,5 @@ func RunPing(ctx context.Context, run remote.Runner, fam remote.Family, target s
 	}
 	p, err := ParsePing(r.Raw)
 	p.Target = target
-	return p, err
-}
-
-// Ping sends the echo requests and stores the result, for the carrier and display name given (e.g. cu, 上海联通).
-func (t *Tester) Ping(ctx context.Context, serverID string, run remote.Runner, fam remote.Family, carrier, name, target string, count int) (CarrierPing, error) {
-	p, err := RunPing(ctx, run, fam, target, count)
-	if err != nil {
-		if ctx.Err() != nil {
-			return p, ErrCancelled
-		}
-		return p, err
-	}
-	p.Carrier, p.Name = carrier, name
-	_, err = t.save(ctx, serverID, KindCarrierPing, p)
 	return p, err
 }

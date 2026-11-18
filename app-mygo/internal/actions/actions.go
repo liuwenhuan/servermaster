@@ -256,6 +256,17 @@ type Registry struct {
 	actions map[string]Action
 	order   []string
 	gate    func(source string, a Action) error
+	local   func(a Action) error // see SetLocalGate
+}
+
+// SetLocalGate sets the check every call from the app itself (its window, the assistant inside it, plugins it runs:
+// any source that is not external) must pass before it runs. The window's view mode uses it to let only reads through.
+// External callers (Source "mcp" or "cli") have their own switches and tokens and do not pass it. Nil lets everything
+// through.
+func (r *Registry) SetLocalGate(g func(a Action) error) {
+	r.mu.Lock()
+	r.local = g
+	r.mu.Unlock()
 }
 
 // SetExternalGate sets the check that every call from an external source (Source "mcp" or "cli") to an action that
@@ -390,6 +401,17 @@ func (r *Registry) Call(ctx context.Context, c Caller, name string, raw json.Raw
 	a, ok := r.Get(name)
 	if !ok {
 		return Result{}, fail("unknown_action", ErrUnknownAction, "%s", name)
+	}
+	if !IsExternal(c.Source) {
+		r.mu.RLock()
+		lg := r.local
+		r.mu.RUnlock()
+		if lg != nil {
+			if err := lg(a); err != nil {
+				r.record(Event{Source: c.Source, Token: c.Token, Action: name, Level: a.Risk, Verdict: "denied", Err: err.Error()})
+				return Result{}, &Error{Code: "not_allowed", Err: fmt.Errorf("%w: %v", ErrNotAllowed, err)}
+			}
+		}
 	}
 	if a.Plugin != "" && IsExternal(c.Source) {
 		r.mu.RLock()

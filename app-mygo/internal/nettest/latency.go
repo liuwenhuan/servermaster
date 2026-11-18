@@ -5,6 +5,7 @@ import (
 	"math"
 	"net"
 	"strconv"
+	"sync"
 	"time"
 )
 
@@ -101,4 +102,47 @@ func RunLatencyProgress(ctx context.Context, host string, port, n int, onProbe f
 		}
 	}
 	return LatencyStats(rtts), nil
+}
+
+// The samples behind the host cards' 本机 strips: the same TCP connects as RunLatency, but sent a quarter of a second apart
+// without waiting for the answer of the one before, so a sample takes about SampleProbes quarters of a second plus one
+// timeout at most, whatever is lost.
+const (
+	SampleProbes  = 10
+	sampleSpacing = 250 * time.Millisecond
+	sampleTimeout = 1500 * time.Millisecond
+)
+
+// SampleLatency sends n TCP connects (SampleProbes when n < 1) from this machine to host:port, 250 ms apart, and
+// summarizes them. A cancelled ctx makes the probes that are left count as lost: the caller must not store such a
+// sample (check ctx.Err()).
+func SampleLatency(ctx context.Context, host string, port, n int) Latency {
+	if n < 1 {
+		n = SampleProbes
+	}
+	addr := net.JoinHostPort(host, strconv.Itoa(port))
+	rtts := make([]float64, n)
+	var wg sync.WaitGroup
+	for i := range rtts {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			rtts[i] = -1
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(time.Duration(i) * sampleSpacing):
+			}
+			d := net.Dialer{Timeout: sampleTimeout}
+			start := time.Now()
+			c, err := d.DialContext(ctx, "tcp", addr)
+			if err != nil {
+				return
+			}
+			rtts[i] = float64(time.Since(start).Microseconds()) / 1000
+			c.Close()
+		}()
+	}
+	wg.Wait()
+	return LatencyStats(rtts)
 }

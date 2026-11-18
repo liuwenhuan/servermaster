@@ -75,7 +75,9 @@ type Core struct {
 
 	// TestRunner, set by tests, replaces the SSH runner of the carrier tests (carrier.go).
 	TestRunner func(serverID string) remote.Runner
-	carrier    carrierState
+	// LatencySampler, set by tests, replaces the TCP connects of a latency sample (nettest.SampleLatency).
+	LatencySampler func(ctx context.Context, host string, port int) nettest.Latency
+	carrier        carrierState
 
 	mu          sync.RWMutex
 	servers     map[string]store.Server
@@ -104,9 +106,14 @@ func New(o Options) *Core {
 	c.Tests.ASNLookup = nettest.CymruASN
 	ctx := context.Background()
 	c.Monitor = monitor.New(monitor.Config{
-		Pool:       c.Pool,
-		Resolve:    c.Resolve,
-		OnUpdate:   o.OnUpdate,
+		Pool:    c.Pool,
+		Resolve: c.Resolve,
+		OnUpdate: func(sn monitor.Snapshot) {
+			c.carrierSample(sn.ID) // a latency sample on the same beat as the CPU and the memory
+			if o.OnUpdate != nil {
+				o.OnUpdate(sn)
+			}
+		},
 		Background: o.Background,
 		Focus:      o.Focus,
 		OnSysinfo: func(id string, raw []byte) {

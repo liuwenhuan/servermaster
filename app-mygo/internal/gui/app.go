@@ -7,6 +7,7 @@ import (
 	"slices"
 	"sort"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/vpsmaster/app-mygo/internal/nettest"
@@ -119,17 +120,23 @@ type App struct {
 	billErr  string
 	billByID map[string]billRow
 
-	trafficCache map[string]trafficInfo // usage for the cards; refreshed when snapshots arrive
-	netCache     map[string]netEntry    // the 三网 rows of the cards (see cardnet.go)
-	netRun       map[string]bool        // hosts whose three-carrier tests are running (started from a card)
-	cardNet      bool                   // the 三网 table is on (off until the user confirms it in the settings)
-	netConfirm   bool                   // the dialog that asks before the 三网 switch is turned on
-	cal          *calState
-	shr          *shareState // the share dialog, above everything
-	ext          *extState   // external access: action registry, audit trail, control channel, questions (see extS)
-	extOnce      sync.Once
-	fnow         time.Time // frame time of the last build, for updates that run between frames
-	toastMsg     string    // shown (once) by the next build
+	trafficCache    map[string]trafficInfo // usage for the cards; refreshed when snapshots arrive
+	netCache        map[string]netEntry    // the 三网 rows of the cards (see cardnet.go)
+	netRun          map[string]bool        // hosts whose three-carrier tests are running (started from a card)
+	cardNet         bool                   // the 三网 table is on (off until the user confirms it in the settings)
+	viewMode        atomic.Bool            // 查看 mode: only looking (see mode.go); read by the assistant's goroutines too
+	modeAsk         *modeAsk               // the question the mode button waits on
+	modeFails       int
+	modeLockedUntil time.Time
+	modeLoaded      bool
+	modeForm        *modeForm // the typing in the 管理模式 block of the settings
+	netConfirm      bool      // the dialog that asks before the 三网 switch is turned on
+	cal             *calState
+	shr             *shareState // the share dialog, above everything
+	ext             *extState   // external access: action registry, audit trail, control channel, questions (see extS)
+	extOnce         sync.Once
+	fnow            time.Time // frame time of the last build, for updates that run between frames
+	toastMsg        string    // shown (once) by the next build
 
 	terms            *TermWindow
 	dnd              *dndState // a card or group being dragged
@@ -482,6 +489,9 @@ func (a *App) View(c *ui.Context) {
 	if a.netConfirm {
 		a.cardNetDialog(c, tk, w)
 	}
+	if a.modeAsk != nil {
+		a.modeDialog(c, tk, w)
+	}
 	if a.delHost != nil {
 		a.delHostWindow(c, tk, w)
 	}
@@ -611,7 +621,7 @@ func (a *App) titleBar(c *ui.Context, tk *Tokens, w float32) {
 			if a.bar.clicked(a.iconButton(c, tk, lookIcons[a.look()], "", a.lookTip(), false, 0)) {
 				a.cycleLook()
 			}
-			if a.bar.clicked(a.iconButton(c, tk, iGear, "", tr("设置"), a.settings != nil, 0)) {
+			if a.bar.clicked(a.ops(a.iconButton(c, tk, iGear, "", tr("设置"), a.settings != nil, 0))) {
 				if a.settings != nil {
 					a.settings = nil
 				} else {
@@ -727,6 +737,9 @@ func (a *App) sortedGroups(m map[string][]store.Server) []string {
 
 // openAssistant shows the assistant for a scope, replacing whatever panel is open.
 func (a *App) openAssistant(sc assistant.Scope) {
+	if a.denyView() {
+		return
+	}
 	key := scopeKey(sc)
 	slot := a.stowTerminals() // the docked terminals make room: the assistant shows in their place, not beside them
 	var back *aiPanel

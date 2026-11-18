@@ -113,6 +113,9 @@ func (a *App) fmGet(id string) *fmWin {
 
 // openFiles opens (or brings to the front) the file window of a host.
 func (a *App) openFiles(id string) {
+	if a.denyView() {
+		return
+	}
 	if why := a.fmBlocked(id); why != "" {
 		a.toastMsg = why
 		return

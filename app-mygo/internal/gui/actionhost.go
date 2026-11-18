@@ -62,6 +62,7 @@ func (a *App) actionRegistry() *actions.Registry {
 	if e.reg == nil {
 		env := &actions.Env{Core: a.Core, Host: a, Terminals: termService{a}}
 		e.reg = actions.Default(env)
+		e.reg.SetLocalGate(a.localGate)
 		a.buildPluginManager(env, e.reg)
 	}
 	return e.reg

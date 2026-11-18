@@ -508,11 +508,14 @@ func (a *App) dueCard(c *ui.Context, tk *Tokens, id string) {
 			}
 			rows = append(rows, [2]string{tr("下次到期"), r.Due.Format("2006-01-02") + tr("（") + left + tr("）")})
 		}
-		kvList(c, tk, rows)
+		var links []kvLink
 		if !r.Auto && !r.Due.IsZero() {
-			if ui.Button(c, tr("去续费")).AlignSelf(ui.Start).Clicked() {
-				a.renew(id, r.RenewURL)
+			l := kvLink{Row: 0, Text: tr("去续费"), Tip: tr("没有填写续费页面，可在编辑连接信息里添加")}
+			if r.RenewURL != "" {
+				l.Tip, l.Click = tr("打开服务商的续费页面"), func() { a.renew(id, r.RenewURL) }
 			}
+			links = append(links, l)
 		}
+		kvListLinks(c, tk, rows, links...)
 	})
 }

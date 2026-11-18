@@ -50,6 +50,9 @@ type fmDropItem struct {
 
 // fmDropped: files dropped on a host's card (or list row).
 func (a *App) fmDropped(id string, paths []string) {
+	if a.denyView() {
+		return
+	}
 	if len(paths) == 0 {
 		return
 	}
@@ -427,7 +430,7 @@ func (a *App) fmButton(c *ui.Context, tk *Tokens, id string) {
 	if why != "" {
 		tip = tr("文件传输：") + why
 	}
-	b := a.iconButton(c, tk, iFolder, "", tip, false, 0)
+	b := a.ops(a.iconButton(c, tk, iFolder, "", tip, false, 0))
 	if why != "" {
 		b.Opacity(0.45)
 	}

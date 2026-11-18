@@ -32,14 +32,18 @@ func (a *App) sheetFrame(c *ui.Context, tk *Tokens, key string, width float32, d
 			}
 			title()
 			ui.Spacer(c)
-			if actions != nil {
-				actions()
-			}
-			if docked {
-				if a.iconButton(c, tk, iX, "", tr("关闭"), false, 0).Clicked() {
-					onClose()
+			// The buttons stand on the title bar's grid (its button size and gaps), so 关闭 is under the window's close
+			// and the one before it under maximize.
+			ui.Row(c).Gap(titleBarGap).Shrink(0).AlignItems(ui.Center).Children(func() {
+				if actions != nil {
+					actions()
 				}
-			}
+				if docked {
+					if a.iconButton(c, tk, iX, "", tr("关闭"), false, 0).Clicked() {
+						onClose()
+					}
+				}
+			})
 		})
 		body()
 	})

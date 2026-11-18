@@ -120,12 +120,6 @@ func (t *coreTests) History(id, kind string, limit int) []testRecord {
 			}
 			rr := t.toRoute(x, at)
 			rec.Route = &rr
-		case nettest.KindCarrierPing:
-			var x nettest.CarrierPing
-			if json.Unmarshal([]byte(r.JSON), &x) != nil {
-				continue
-			}
-			rec.Ping = &x
 		case nettest.KindSpeed:
 			var x nettest.Speed
 			if json.Unmarshal([]byte(r.JSON), &x) != nil {

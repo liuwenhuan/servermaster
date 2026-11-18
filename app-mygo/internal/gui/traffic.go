@@ -2,6 +2,9 @@ package gui
 
 import (
 	"fmt"
+	"math"
+	"strconv"
+	"strings"
 
 	"github.com/egoist/mygo/ui"
 
@@ -149,11 +152,18 @@ func dueTip(r billRow) string {
 
 // ---- detail ----
 
+// The units of the calibration field: MB, GB (the one it starts on) and TB, in the order of the picker.
+const calUnitGB = 1
+
+var calUnits = [...]int64{mbyte, gbyte, tbyte}
+
 // calState is the calibration input of the detail traffic card.
 type calState struct {
 	id     string
+	text   string // what is typed in the field
+	shown  string // the text val was last read from
 	val    float64
-	unit   int // 0 GB, 1 TB
+	unit   int // 0 MB, 1 GB, 2 TB
 	err    string
 	opened bool
 }
@@ -166,12 +176,13 @@ func (a *App) trafficCard(c *ui.Context, tk *Tokens, id string) {
 	}
 	section(c, tk, tr("本月流量"), func() {
 		ui.Column(c.Key("tcard")).Gap(8).Padding(12).Radius(10).Border(1, tk.Line).Children(func() {
+			// One line: the figure on the left, the source on the right in a few words (the tooltip has the rest).
 			ui.Row(c).Gap(8).AlignItems(ui.End).Children(func() {
 				ui.RichText(c,
 					ui.Span{Text: traffic.FormatBytes(ti.Used), Size: 20, Weight: 650, Color: tk.Fg},
 					ui.Span{Text: map[bool]string{true: " / " + traffic.FormatBytes(ti.Quota), false: ""}[ti.Quota > 0], Size: 13, Color: tk.Faint},
-				).FontFeatures("tnum").Grow(1)
-				ui.Text(c, sourceLabel(ti)).FontSize(11).TextColor(tk.Faint).Shrink(0)
+				).FontFeatures("tnum").SingleLine().Grow(1).MinWidth(0)
+				ui.Text(c, sourceLabel(ti)).FontSize(11).TextColor(tk.Faint).SingleLine().Shrink(0).Tooltip(sourceTip(ti))
 			})
 			if ti.Quota > 0 {
 				pct, proj := ti.pct(), ti.projPct()
@@ -232,43 +243,66 @@ func modeText(m string) string {
 	return tr("进出合计")
 }
 
+// sourceLabel is the few words that say where the usage comes from; sourceTip says it in full.
 func sourceLabel(ti trafficInfo) string {
 	switch ti.Source {
 	case "agent":
-		return tr("来源 主机监控服务")
+		return tr("监控服务")
 	case "vnstat":
-		return tr("来源 vnstat")
+		return "vnstat"
+	case "manual":
+		return tr("手动校准")
+	}
+	return tr("网卡计数")
+}
+
+// sourceTip is the tooltip of the source: what it is and, for the counters, what they miss.
+func sourceTip(ti trafficInfo) string {
+	switch ti.Source {
+	case "agent":
+		return tr("数据来自主机监控服务")
+	case "vnstat":
+		return tr("数据来自主机上的 vnstat")
 	case "manual":
 		if !ti.CalibratedAt.IsZero() {
-			return tr("手动校准 ") + ti.CalibratedAt.Format("01/02 15:04")
+			return tr("手动校准于 ") + ti.CalibratedAt.Format("01/02 15:04")
 		}
 		return tr("手动校准")
 	}
-	return tr("来源 网卡计数器 · 软件未运行时可能漏计")
+	return tr("数据来自网卡计数器；软件没运行的时间可能漏计，装上主机监控服务就不会")
+}
+
+// parseAmount reads the number typed into the calibration field (a comma may stand for the decimal point); anything
+// else, and anything not above zero, is 0.
+func parseAmount(s string) float64 {
+	v, err := strconv.ParseFloat(strings.ReplaceAll(strings.TrimSpace(s), ",", "."), 64)
+	if err != nil || math.IsNaN(v) || math.IsInf(v, 0) || v <= 0 || v > 1e7 {
+		return 0
+	}
+	return v
 }
 
 // calibrateRow lets the user type what the provider's panel shows; later traffic adds onto it.
 func (a *App) calibrateRow(c *ui.Context, tk *Tokens, id string) {
 	cs := a.cal
 	if cs == nil || cs.id != id {
-		cs = &calState{id: id}
+		cs = &calState{id: id, unit: calUnitGB}
 		a.cal = cs
 	}
 	ui.Column(c.Key("cal")).Gap(6).Padding(8, 0, 0, 0).BorderWidth(1, 0, 0, 0).BorderColor(tk.Line).Children(func() {
 		ui.Text(c, tr("校准：填入服务商面板显示的本月已用量")).FontSize(11.5).TextColor(tk.Muted)
-		ui.Row(c).Gap(8).Children(func() {
-			ui.NumberInput(c, &cs.val, 0, 1e7, 1).Grow(1).Basis(0)
-			ui.Segmented(c, &cs.unit, "GB", "TB").Width(96)
-			if ui.Button(c, tr("校准")).Disabled(cs.val <= 0).Clicked() {
-				unit := gbyte
-				if cs.unit == 1 {
-					unit = tbyte
-				}
-				if err := a.svc.traffic.Calibrate(id, int64(cs.val*float64(unit))); err != nil {
+		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+			ui.TextInput(c.Key("cal-val"), &cs.text).Placeholder("0").Grow(1).Basis(0).MinWidth(0)
+			if cs.text != cs.shown { // typed: what it says is the value (a value set by the app itself is left alone)
+				cs.shown, cs.val = cs.text, parseAmount(cs.text)
+			}
+			ui.Segmented(c, &cs.unit, "MB", "GB", "TB").Width(138).Shrink(0)
+			if a.ops(ui.Button(c, tr("校准")).Disabled(cs.val <= 0).Shrink(0)).Clicked() && !a.viewOnly() {
+				if err := a.svc.traffic.Calibrate(id, int64(cs.val*float64(calUnits[cs.unit]))); err != nil {
 					cs.err = shortErr(err.Error())
 					return
 				}
-				cs.err, cs.val = "", 0
+				cs.err, cs.val, cs.text, cs.shown = "", 0, "", ""
 				a.refreshTraffic(id)
 				a.toastMsg = tr("已按面板读数校准，之后的流量继续累加")
 			}

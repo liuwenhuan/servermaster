@@ -111,7 +111,7 @@ func TestQagGUIFleet(t *testing.T) {
 	if hasPrefixText(tt, hint) {
 		t.Errorf("hint still shown after the install")
 	}
-	if !tt.HasText("来源 主机监控服务") {
+	if !tt.HasText("监控服务") {
 		t.Errorf("traffic source: %q", tt.Texts())
 	}
 	shot(t, tt, "qag-4-detail-installed")

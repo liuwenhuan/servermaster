@@ -259,7 +259,7 @@ func TestDetailTrafficCardAndCalibration(t *testing.T) {
 	tt := ui.NewTester(a.View, 1100, 1300)
 	a.openDetail("hk-cn2-gia")
 	settle(tt)
-	wantTexts(t, tt, "本月流量", "来源 vnstat", "780 GB", "按当前速度月底会超出额度", "每月", "进出合计",
+	wantTexts(t, tt, "本月流量", "vnstat", "780 GB", "按当前速度月底会超出额度", "每月", "进出合计",
 		"校准：填入服务商面板显示的本月已用量", "费用与到期", "下次到期")
 	shot(t, tt, "m4-detail-traffic")
 	a.cal.val = 500
@@ -282,7 +282,7 @@ func TestDetailTrafficCardAndCalibration(t *testing.T) {
 	// Counter source carries the caveat.
 	a.openDetail("tokyo-web-01")
 	settle(tt)
-	wantTexts(t, tt, "来源 网卡计数器 · 软件未运行时可能漏计", "只算出站", "月底预计 600 GB（60%）")
+	wantTexts(t, tt, "网卡计数", "只算出站", "月底预计 600 GB（60%）")
 	// A server without a quota explains how to set one.
 	a.openDetail("fra-db-01")
 	settle(tt)

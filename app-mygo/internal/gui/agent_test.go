@@ -209,7 +209,7 @@ func TestAgentTrafficHint(t *testing.T) {
 	a.closeDetail()
 	a.openDetail("hk-cn2-gia")
 	settle(tt)
-	if hasPrefixText(tt, hint) || !tt.HasText("来源 vnstat") {
+	if hasPrefixText(tt, hint) || !tt.HasText("vnstat") {
 		t.Errorf("vnstat host: %q", tt.Texts())
 	}
 	// The service as the traffic source says so.
@@ -218,7 +218,7 @@ func TestAgentTrafficHint(t *testing.T) {
 	a.closeDetail()
 	a.openDetail("fra-db-01")
 	settle(tt)
-	if hasPrefixText(tt, hint) || !tt.HasText("来源 主机监控服务") {
+	if hasPrefixText(tt, hint) || !tt.HasText("监控服务") {
 		t.Errorf("agent source: %q", tt.Texts())
 	}
 	// Tooltips on cards and rows carry the short sentence for hosts that need it.

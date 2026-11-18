@@ -13,12 +13,9 @@ func init() {
 	// The switch logs in to every host on a schedule and installs the route tool where it is missing, so only the user may
 	// turn it on (the settings page asks first); the assistant can read it. The intervals only say how often.
 	RegisterSetting(Setting{Key: KeyCardNet, Label: i18n.Tr("主机卡片显示三网信息"),
-		Desc: "Whether the host cards on the home page show the three-carrier table (China Telecom, Unicom and Mobile: return-route backbone, reply time and packet loss). While it is on, the app logs in to every host in the background: it pings about once an hour and traces the return route about once a day, installing the route tool nexttrace for the host's user where it is missing. Off by default; only the user can change it.",
+		Desc: "Whether the host cards on the home page show the three-carrier block: the backbone the return route to China Telecom, Unicom and Mobile rides, and strips of the reply time and packet loss from the host to each, and from this machine to the host. While it is on, the app logs in to every host: at every monitor sample it pings the three carriers from the host (ten pings, 0.25 s apart; three on Windows; a carrier target that never answers is replaced by the next one of that carrier), connects to its SSH port from this machine ten times, and about once a day it traces the return route, installing the route tool nexttrace for the host's user where it is missing. Off by default; only the user can change it.",
 		Type: Bool, Default: "false", AIWritable: false})
 	RegisterSetting(Setting{Key: nettest.KeyCardNetRouteHours, Label: i18n.Tr("三网回程测试间隔（小时）"),
-		Desc: "How often, in hours, the return route from each host to the three carriers is traced for the host cards (1 to 168, default 24).",
+		Desc: "How often, in hours, the return route from each host to the three carriers is traced for the host cards (1 to 168, default 24). The ping samples are taken at every monitor sample and have no interval.",
 		Type: Int, Min: f(nettest.MinRouteHours), Max: f(nettest.MaxRouteHours), Default: "24", AIWritable: true})
-	RegisterSetting(Setting{Key: nettest.KeyCardNetPingMinutes, Label: i18n.Tr("三网延迟测试间隔（分钟）"),
-		Desc: "How often, in minutes, the reply time and packet loss from each host to the three carriers are measured for the host cards (5 to 1440, default 60).",
-		Type: Int, Min: f(nettest.MinPingMinutes), Max: f(nettest.MaxPingMinutes), Default: "60", AIWritable: true})
 }

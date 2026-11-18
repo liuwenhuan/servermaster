@@ -115,6 +115,7 @@ func (a *App) loadPrefs() {
 	a.groupExtra = a.settingList(keyGroupsExtra)
 	a.byOrder = nil // the remembered orders are read again when next needed
 	a.cardNet = a.setting(keyCardNet, "false") == "true"
+	a.loadMode()
 	// the assistant may have changed it
 	a.setGroupBy(groupby.Parse(a.setting(keyGroupBy, string(groupby.Group))), false)
 	a.applyMonitor(a.pollSec > 0)

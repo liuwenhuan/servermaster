@@ -57,11 +57,7 @@ func (t *Tester) save(ctx context.Context, serverID, kind string, v any) (store.
 	if err != nil {
 		return store.TestResult{}, err
 	}
-	keep := keepPerKind
-	if kind == KindCarrierPing {
-		keep = keepCarrierPing
-	}
-	_ = t.Store.PruneTestResults(ctx, serverID, kind, keep)
+	_ = t.Store.PruneTestResults(ctx, serverID, kind, keepPerKind)
 	return store.TestResult{ID: id, ServerID: serverID, Kind: kind, TS: ts, JSON: string(js)}, nil
 }
 

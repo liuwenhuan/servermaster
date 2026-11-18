@@ -110,7 +110,7 @@ func (a *App) groupPicker(c *ui.Context, tk *Tokens, compact bool) {
 		}
 		if a.byGroup() { // countries and providers come from the hosts: there is nothing to create
 			m.Separator()
-			if m.Item(tr("新建分组")).Icon(menuIcon(iPlus)).Chosen() {
+			if m.Item(tr("新建分组")).Icon(menuIcon(iPlus)).Disabled(a.viewOnly()).Chosen() {
 				a.newGrp = &newGroupDialog{}
 			}
 		}
@@ -156,48 +156,56 @@ func (a *App) toolRow(c *ui.Context, tk *Tokens, mw float32) {
 	if compact { // a narrow window: the picker keeps its name in full down to the minimum width
 		gap = 6
 	}
-	ui.Row(c).Padding(10, 14, 6, 14).Gap(gap).AlignItems(ui.Center).Children(func() {
+	// The buttons at the right sit on the title bar's grid (its right margin, its button size and gaps, its divider), so
+	// each column of icons stands under the one above it: the window controls over 添加, the theme and settings buttons
+	// over the view switch and the mode button.
+	ui.Row(c).Padding(10, 8, 6, 14).Gap(gap).AlignItems(ui.Center).Children(func() {
 		a.groupByPicker(c, tk, compact)
 		a.groupPicker(c, tk, compact)
 		ui.Spacer(c)
-		tip := tr("只看需关注")
-		if warn > 0 {
-			tip = fmt.Sprintf(tr("有 %d 台主机需关注"), warn)
-		}
-		// the tips of this row show below the buttons: above, they covered the window buttons of the title bar
-		if a.iconButtonCore(c, tk, iInfo, "", tip, a.attnOnly, 0, warn > 0, true).Clicked() {
-			a.attnOnly = !a.attnOnly
-		}
-		seg := ui.Row(c).Padding(2).Radius(8).Background(tk.Sunken).Gap(2).Shrink(0)
-		seg.Children(func() {
-			for i, ic := range []*ui.SVG{iCards, iList} {
-				on := a.listView == (i == 1)
-				b := ui.ButtonBase(c.Key(i)).Size(28, 24).Radius(6).Center().Cursor(ui.CursorPointer).Label([]string{tr("卡片"), tr("列表")}[i])
-				if on {
-					b.Background(tk.Panel).Shadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.08))
+		ui.Row(c).Gap(titleBarGap).Shrink(0).AlignItems(ui.Center).Children(func() {
+			ui.Row(c).Gap(titleBarGap).Shrink(0).AlignItems(ui.Center).Children(func() {
+				tip := tr("只看需关注")
+				if warn > 0 {
+					tip = fmt.Sprintf(tr("有 %d 台主机需关注"), warn)
 				}
-				b.Children(func() {
-					col := tk.Faint
-					if on {
-						col = tk.Fg
-					}
-					ui.Icon(c, ic).FontSize(15).TextColor(col)
-				})
-				if b.Clicked() {
-					a.listView = i == 1
+				// the tips of this row show below the buttons: above, they covered the window buttons of the title bar
+				if a.iconButtonCore(c, tk, iInfo, "", tip, a.attnOnly, 0, warn > 0, true).Clicked() {
+					a.attnOnly = !a.attnOnly
 				}
+				a.modeButton(c, tk) // between the attention filter and the view switch
+				// One button for both views: its picture is the view showing now, a click shows the other.
+				viewIcon, viewTip := iCards, tr("卡片视图，点击切换到列表视图")
+				if a.listView {
+					viewIcon, viewTip = iList, tr("列表视图，点击切换到卡片视图")
+				}
+				if a.iconButtonCore(c, tk, viewIcon, "", viewTip, false, 0, false, true).Clicked() {
+					a.listView = !a.listView
+				}
+			})
+			ui.Box(c).Size(1, 16).Shrink(0).Background(tk.Line).Margin(0, 4) // the title bar's divider, again
+			// 添加 is as wide as the three window controls above it (minimize, maximize, close); in a narrow window, where
+			// the group picker needs the room, it is a square with the plus alone
+			addW := float32(3*titleBtnSize + 2*titleBarGap)
+			if compact {
+				addW = titleBtnSize
+			}
+			add := ui.ButtonBase(c).Size(addW, titleBtnSize).Radius(7).Row().AlignItems(ui.Center).Justify(ui.Center).Gap(5).
+				Background(tk.Accent).TextColor(tk.AccentFg).Cursor(ui.CursorPointer).Shrink(0).Label(tr("添加"))
+			add.Children(func() {
+				ui.Icon(c, iPlus).FontSize(14)
+				if !compact {
+					ui.Text(c, tr("添加")).FontWeight(600).SingleLine()
+				}
+			})
+			a.tipBelow(c, tk, add, tr("添加服务器 (Ctrl N)"))
+			if a.viewOnly() {
+				add.Disabled(true).Opacity(0.4)
+			}
+			if add.Clicked() {
+				a.openForm("")
 			}
 		})
-		add := ui.ButtonBase(c).Height(28).Padding(0, 10).Radius(7).Row().AlignItems(ui.Center).Gap(5).
-			Background(tk.Accent).TextColor(tk.AccentFg).Cursor(ui.CursorPointer).Shrink(0)
-		add.Children(func() {
-			ui.Icon(c, iPlus).FontSize(14)
-			ui.Text(c, tr("添加")).FontWeight(600).SingleLine()
-		})
-		a.tipBelow(c, tk, add, tr("添加服务器 (Ctrl N)"))
-		if add.Clicked() {
-			a.openForm("")
-		}
 	})
 }
 
@@ -244,7 +252,8 @@ func (a *App) groupHeader(c *ui.Context, tk *Tokens, g string, rows []store.Serv
 			}
 			ui.Text(c, label).FontSize(11.5).TextColor(col)
 		})
-		if l.Clicked() {
+		a.ops(l)
+		if l.Clicked() && !a.viewOnly() {
 			for _, s := range rows {
 				if all {
 					delete(a.sel, s.ID)
@@ -385,12 +394,15 @@ func (a *App) card(c *ui.Context, tk *Tokens, s store.Server, i int) {
 		// Header: the name, how long it has been up, and the OS as a picture (its full name is the tooltip).
 		ui.Row(c).Gap(8).Children(func() {
 			a.lead(c, tk, s.ID, sn, sel, card.Hovered() || len(a.sel) > 0)
-			ui.Text(c, s.Alias).FontWeight(650).FontSize(14).SingleLine().Grow(1).Shrink(1).MinWidth(0)
+			ui.Text(c, s.Alias).FontWeight(650).FontSize(14).SingleLine().Grow(1).Shrink(1).MinWidth(0).Tooltip(s.Alias) // the whole name when it is cut
+			// The warning (or the reason it is down) takes the place of the uptime: with both the host's name would be cut.
 			if sn.Status == monitor.Warn || off {
 				why := strings.Join(sn.Reasons, " · ")
-				ui.Text(c, why).FontSize(11).FontWeight(600).Padding(1, 7).Radius(999).Background(stWeak).TextColor(stFg).Shrink(0)
-			}
-			if sn.Uptime > 0 && !off {
+				pill := ui.Text(c, why).FontSize(11).FontWeight(600).Padding(1, 7).Radius(999).Background(stWeak).TextColor(stFg).Shrink(0)
+				if sn.Uptime > 0 && !off {
+					pill.Tooltip(tr("在线 ") + uptime(sn.Uptime))
+				}
+			} else if sn.Uptime > 0 {
 				ui.Text(c.Key("up-"+s.ID), tr("在线 ")+uptime(sn.Uptime)).FontSize(11.5).TextColor(tk.Faint).SingleLine().Shrink(0)
 			}
 			name := osLabel(sn, s)
@@ -420,7 +432,7 @@ func (a *App) card(c *ui.Context, tk *Tokens, s store.Server, i int) {
 					ui.Text(c, msg).FontSize(12.5).TextColor(tk.Bad).FontWeight(600)
 					ui.Text(c, shortErr(sn.Err)).FontSize(11).TextColor(tk.Muted).MaxLines(2)
 				})
-				if ui.Button(c, tr("重连")).Height(26).Clicked() {
+				if a.ops(ui.Button(c, tr("重连")).Height(26)).Clicked() && !a.viewOnly() {
 					a.Core.Pool.Drop(s.ID)
 					a.Core.Monitor.Refresh(s.ID)
 				}
@@ -443,14 +455,14 @@ func (a *App) card(c *ui.Context, tk *Tokens, s store.Server, i int) {
 			}
 			ui.Text(c, foot).FontSize(11.5).TextColor(tk.Faint).SingleLine().Grow(1).MinWidth(0)
 			a.dueLine(c, tk, s.ID)
-			if a.iconButton(c, tk, iChat, "", tr("问助手（只操作这台）"), false, 0).Clicked() {
+			if a.ops(a.iconButton(c, tk, iChat, "", tr("问助手（只操作这台）"), false, 0)).Clicked() {
 				a.askServer(s.ID)
 			}
-			if a.iconButton(c, tk, iTerm, "", tr("打开终端"), false, 0).Clicked() {
+			if a.ops(a.iconButton(c, tk, iTerm, "", tr("打开终端"), false, 0)).Clicked() {
 				a.openTerminal(s.ID)
 			}
 			a.fmButton(c, tk, s.ID)
-			if s.OSFamily == "windows" && a.iconButton(c, tk, iRdp, "", tr("用远程桌面客户端打开"), false, 0).Clicked() {
+			if s.OSFamily == "windows" && a.ops(a.iconButton(c, tk, iRdp, "", tr("用远程桌面客户端打开"), false, 0)).Clicked() {
 				a.openRDP(s)
 			}
 		})
@@ -465,6 +477,9 @@ func (a *App) card(c *ui.Context, tk *Tokens, s store.Server, i int) {
 }
 
 func (a *App) toggleSel(id string) {
+	if a.viewOnly() { // selecting hosts is for running something on them
+		return
+	}
 	if a.sel[id] {
 		delete(a.sel, id)
 	} else {
@@ -473,6 +488,7 @@ func (a *App) toggleSel(id string) {
 }
 
 func (a *App) openDetail(id string) {
+	a.stowTerminals() // docked terminals make room: the detail shows in their place, not as a third column beside them
 	a.takeSlot()
 	a.detail = id
 	a.Core.Monitor.SetFocus(id)
@@ -486,7 +502,7 @@ func (a *App) closeDetail() {
 // lead is the status dot that turns into a checkbox on hover or in selection mode.
 func (a *App) lead(c *ui.Context, tk *Tokens, id string, sn monitor.Snapshot, sel, showChk bool) {
 	fg, _ := tk.status(string(sn.Status))
-	b := ui.ButtonBase(c).Size(18, 18).Center().Radius(5).Cursor(ui.CursorPointer).Label(tr("选择"))
+	b := a.ops(ui.ButtonBase(c).Size(18, 18).Center().Radius(5).Cursor(ui.CursorPointer).Label(tr("选择")))
 	if sel || showChk {
 		bg, bd := tk.Panel, tk.Line2
 		if sel {
@@ -573,7 +589,7 @@ func (a *App) moreMenu(c *ui.Context, tk *Tokens, s store.Server) {
 	multi := len(a.selectedIDs()) > 1 // with several hosts selected, what belongs to one host alone is not offered
 	b.PopoverMenuButton(func(m *ui.Menu) {
 		if s.OSFamily == "windows" {
-			if m.Item(tr("远程桌面")).Icon(menuIcon(iRdp)).Subtitle(tr("系统客户端")).Chosen() {
+			if m.Item(tr("远程桌面")).Icon(menuIcon(iRdp)).Subtitle(tr("系统客户端")).Disabled(a.viewOnly()).Chosen() {
 				a.openRDP(s)
 			}
 		}
@@ -582,17 +598,17 @@ func (a *App) moreMenu(c *ui.Context, tk *Tokens, s store.Server) {
 		}
 		m.Separator()
 		fmWhy := a.fmBlocked(s.ID)
-		fi := m.Item(tr("文件传输…")).Icon(menuIcon(iFolder)).Disabled(multi || fmWhy != "")
+		fi := m.Item(tr("文件传输…")).Icon(menuIcon(iFolder)).Disabled(multi || fmWhy != "" || a.viewOnly())
 		if fmWhy != "" {
 			fi.Subtitle(fmWhy)
 		}
 		if fi.Chosen() {
 			a.openFiles(s.ID)
 		}
-		if m.Item(tr("执行指令…")).Icon(menuIcon(iPlay)).Chosen() {
+		if m.Item(tr("执行指令…")).Icon(menuIcon(iPlay)).Disabled(a.viewOnly()).Chosen() {
 			a.openBatch([]string{s.ID})
 		}
-		if m.Item(tr("网络测试…")).Icon(menuIcon(iRoute)).Chosen() {
+		if m.Item(tr("网络测试…")).Icon(menuIcon(iRoute)).Disabled(a.viewOnly()).Chosen() {
 			a.openTests([]string{s.ID})
 		}
 		if s.ConsoleURL != "" && m.Item(tr("服务商控制台")).Icon(menuIcon(iExt)).Chosen() {
@@ -602,22 +618,22 @@ func (a *App) moreMenu(c *ui.Context, tk *Tokens, s store.Server) {
 		m.Separator()
 		m.Submenu(tr("移动到分组"), func(sub *ui.Menu) {
 			for _, g := range a.groups {
-				if sub.Item(g).Checked(g == groupOf(s)).Chosen() {
+				if sub.Item(g).Checked(g == groupOf(s)).Disabled(a.viewOnly()).Chosen() {
 					a.moveServers([]string{s.ID}, g)
 				}
 			}
 			if len(a.groups) > 0 {
 				sub.Separator()
 			}
-			if sub.Item(tr("管理分组…")).Chosen() {
+			if sub.Item(tr("管理分组…")).Disabled(a.viewOnly()).Chosen() {
 				a.openSettings(tr("分组"))
 			}
 		})
-		if m.Item(tr("编辑连接信息")).Icon(menuIcon(iEdit)).Disabled(multi).Chosen() {
+		if m.Item(tr("编辑连接信息")).Icon(menuIcon(iEdit)).Disabled(multi || a.viewOnly()).Chosen() {
 			a.openForm(s.ID)
 		}
 		m.Separator()
-		if m.Item(tr("删除主机")).Icon(menuIcon(iTrash)).Disabled(multi).Chosen() {
+		if m.Item(tr("删除主机")).Icon(menuIcon(iTrash)).Disabled(multi || a.viewOnly()).Chosen() {
 			a.delHost = &delHostDialog{id: s.ID, name: s.Alias}
 		}
 	}, a.menuLook(tk))

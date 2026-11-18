@@ -36,25 +36,28 @@ func (a *App) detailSheet(c *ui.Context, tk *Tokens, width float32, docked bool)
 			ui.Box(c).Size(8, 8).Radius(4).Background(fg).Margin(0, 4, 0, 4).AlignSelf(ui.Center)
 			ui.Column(c).Grow(1).MinWidth(0).Children(func() {
 				ui.Text(c, s.Alias).FontWeight(650).FontSize(14).SingleLine()
-				ui.Row(c).Gap(6).AlignItems(ui.Center).MinWidth(0).Children(func() {
-					ui.Text(c, hostPort(s)).Font(fontMono).FontSize(11.5).TextColor(tk.Fg).SingleLine().Shrink(0)
-					ui.Text(c, "· "+osLabel(sn, s)).FontSize(11.5).TextColor(tk.Muted).SingleLine().MinWidth(0)
-				})
+				// the address is in the card right below: the header only says what the system is
+				ui.Text(c, osLabel(sn, s)).FontSize(11.5).TextColor(tk.Muted).SingleLine().MinWidth(0)
 			})
-			if a.iconButton(c, tk, iEdit, "", tr("编辑连接信息"), false, 0).Clicked() {
-				a.openForm(s.ID)
-			}
-			if a.iconButton(c, tk, iCmd, "", tr("指令"), false, 0).Clicked() {
-				a.openBatch([]string{s.ID})
-			}
-			if a.iconButton(c, tk, iRoute, "", tr("网络测试"), false, 0).Clicked() {
-				a.openTests([]string{s.ID})
-			}
-			if docked {
-				if a.iconButton(c, tk, iX, "", tr("关闭"), false, 0).Clicked() {
-					a.closeDetail()
+			// The buttons stand on the title bar's grid (its button size, gaps and divider), so each is under the one above it:
+			// 关闭 under the window's close, and so on.
+			ui.Row(c).Gap(titleBarGap).Shrink(0).AlignItems(ui.Center).Children(func() {
+				if a.ops(a.iconButton(c, tk, iEdit, "", tr("编辑连接信息"), false, 0)).Clicked() {
+					a.openForm(s.ID)
 				}
-			}
+				ui.Box(c).Size(1, 16).Shrink(0).Background(tk.Line).Margin(0, 4) // the title bar's divider, again
+				if a.ops(a.iconButton(c, tk, iCmd, "", tr("指令"), false, 0)).Clicked() {
+					a.openBatch([]string{s.ID})
+				}
+				if a.ops(a.iconButton(c, tk, iRoute, "", tr("网络测试"), false, 0)).Clicked() {
+					a.openTests([]string{s.ID})
+				}
+				if docked {
+					if a.iconButton(c, tk, iX, "", tr("关闭"), false, 0).Clicked() {
+						a.closeDetail()
+					}
+				}
+			})
 		})
 		ui.Scroll(c).Grow(1).Basis(0).Children(func() {
 			ui.Column(c).Padding(14).Gap(14).Children(func() {
@@ -80,25 +83,30 @@ func (a *App) detailSheet(c *ui.Context, tk *Tokens, width float32, docked bool)
 						ui.Text(c, sn.Err).FontSize(11.5).TextColor(tk.Muted).Selectable()
 					})
 				}
-				ui.Row(c).Gap(8).Wrap().Children(func() {
-					if ui.Button(c, tr("问助手")).Clicked() {
+				// The buttons share the line evenly: the same width each, whether there are three or four.
+				ui.Row(c).FillWidth().Gap(8).Children(func() {
+					if a.ops(ui.Button(c, tr("问助手")).Grow(1).Basis(0)).Clicked() {
 						a.askServer(s.ID)
 					}
-					if ui.Button(c, tr("打开终端")).Clicked() {
+					if a.ops(ui.Button(c, tr("打开终端")).Grow(1).Basis(0)).Clicked() {
 						a.openTerminal(s.ID)
 					}
-					if s.OSFamily == "windows" && ui.Button(c, tr("远程桌面")).Clicked() {
+					why := a.fmBlocked(s.ID)
+					files := a.ops(ui.Button(c, tr("传文件")).Grow(1).Basis(0))
+					if why != "" {
+						files.Opacity(0.45).Tooltip(why)
+					}
+					if files.Clicked() {
+						if why != "" {
+							a.toastMsg = why
+						} else {
+							a.openFiles(s.ID)
+						}
+					}
+					if s.OSFamily == "windows" && a.ops(ui.Button(c, tr("远程桌面")).Grow(1).Basis(0)).Clicked() {
 						a.openRDP(s)
 					}
 				})
-				// The way to the provider's renewal page: the last thing on the page.
-				renew := ui.Button(c.Key("renew"), tr("去续费")).AlignSelf(ui.Start)
-				if s.RenewURL == "" {
-					renew.Disabled(true).Tooltip(tr("没有填写续费页面，可在编辑连接信息里添加"))
-				}
-				if renew.Clicked() && s.RenewURL != "" {
-					a.open(s.RenewURL)
-				}
 			})
 		})
 	})

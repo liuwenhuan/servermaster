@@ -1,7 +1,7 @@
 package gui
 
-// The docked terminals and a docked assistant share one place at the right of the overview: opening one where the other
-// is replaces it instead of splitting the window into overview, assistant and terminals. What gives way is set aside,
+// The docked terminals, a docked assistant and a host's detail share one place at the right of the overview: opening
+// one where another is replaces it instead of splitting the window into overview, detail and terminals. What gives way is set aside,
 // never closed: the terminals stay connected (a running job goes on) and come back from the status bar's 终端 list;
 // the assistant is parked as everywhere (the AI助手 list). The one that comes takes the width the other had, so the
 // overview does not move and the window does not grow. The assistant inside a terminal tab is part of the terminals
@@ -65,6 +65,9 @@ func (a *App) terminalsTakeDock(width bool) {
 		tw.dockW = max(dockMinW, a.sheetWidth()-dockSplitW)
 	}
 	a.settings = nil // the terminals show beside the overview, which the settings replace
+	if a.detail != "" {
+		a.closeDetail() // a host's detail gives way to the terminals the same way: they take its place
+	}
 	if p == nil {
 		return
 	}

@@ -14,7 +14,7 @@ func init() { register(carrierActions) }
 func carrierActions() []Action {
 	return []Action{{
 		Domain: "nettest", Op: "carrier",
-		Summary: "Test now, from a server, the three Chinese carriers (China Telecom, Unicom, Mobile): the ping reply time and packet loss and/or the return-route backbone, to the first route target of each carrier. Read-only network probes made on the server; results are stored in the test history (kinds `carrier_ping` and `route`) and feed the three-carrier table of the host cards. `what` is all (default), ping or route. The ping takes a few seconds per carrier, the route trace up to a minute.",
+		Summary: "Test now, from a server, the three Chinese carriers (China Telecom, Unicom, Mobile): one ping sample (ten pings 0.25 s apart, reply time and packet loss; three on a Windows host) and/or the return-route backbone, to the first route target of each carrier. Read-only network probes made on the server. Besides, from this machine, one sample of ten TCP connects to the server's SSH port (never through a jump host or proxy), the 本机 strip of the card. The ping samples are stored as one point per carrier of the host card's latency and loss strips, the route traces in the test history (kind `route`). `what` is all (default), ping or route. The ping sample takes a few seconds, the route trace up to a minute.",
 		Params: []Param{
 			{Name: "server", Type: String, Required: true, Desc: "Server alias."},
 			{Name: "what", Type: Enum, Enum: []string{"all", "ping", "route"}, Default: "all", Desc: "Which tests to run."},
@@ -46,9 +46,9 @@ func nettestCarrier(ctx context.Context, e *Env, a Args) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	sum := fmt.Sprintf(i18n.Tr("延迟 %d 项 · 回程 %d 项"), run.Pings, run.Routes)
+	sum := fmt.Sprintf(i18n.Tr("延迟 %d 项 · 回程 %d 项"), run.Pings+run.Local, run.Routes)
 	if n := len(run.Errors); n > 0 {
 		sum += fmt.Sprintf(i18n.Tr("，%d 项失败"), n)
 	}
-	return Result{Summary: sum, Data: map[string]any{"server": t.Alias, "pings": run.Pings, "routes": run.Routes, "errors": run.Errors}}, nil
+	return Result{Summary: sum, Data: map[string]any{"server": t.Alias, "pings": run.Pings, "local": run.Local, "routes": run.Routes, "errors": run.Errors}}, nil
 }

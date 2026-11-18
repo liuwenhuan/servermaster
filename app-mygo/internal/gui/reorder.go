@@ -58,6 +58,9 @@ func (a *App) groupSelected(g string) bool {
 // dragStep runs for each card or row, while it is built: it follows a press on the element, starts the drag, ends it
 // when the pointer lets go, and says whether this host is lifted (the element then draws nothing).
 func (a *App) dragStep(el ui.Element, s store.Server) (lifted bool) {
+	if a.viewOnly() { // the order of hosts and groups is changed by dragging
+		return false
+	}
 	b := el.Bounds()
 	a.rects[s.ID] = b
 	g := a.catOf(s)

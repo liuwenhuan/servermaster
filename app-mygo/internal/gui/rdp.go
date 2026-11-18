@@ -124,6 +124,9 @@ func rdpFileText(sv store.Server) string {
 
 // openRDP opens the remote desktop client for a Windows host.
 func (a *App) openRDP(sv store.Server) {
+	if a.denyView() {
+		return
+	}
 	var cmd *exec.Cmd
 	var tmp string
 	switch rdpGOOS {

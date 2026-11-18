@@ -66,6 +66,9 @@ type batchSheet struct {
 // openBatch shows the command panel of these servers: the one left earlier (running, finished or half filled in) when
 // there is one, else a new one (spec/design/cmd-history.md §1).
 func (a *App) openBatch(ids []string) {
+	if a.denyView() {
+		return
+	}
 	if len(ids) == 0 {
 		return
 	}
@@ -168,6 +171,9 @@ func (a *App) plan(b *batchSheet) (items []jobs.Item, lvl risk.Level, err error)
 }
 
 func (a *App) startBatch(b *batchSheet) {
+	if a.denyView() {
+		return
+	}
 	items, _, err := a.plan(b)
 	if err != nil {
 		b.err = err.Error()

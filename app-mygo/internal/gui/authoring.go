@@ -17,6 +17,9 @@ import (
 // assistant over the settings, and closing it goes back to them. Without the settings it opens where the assistant
 // always opens.
 func (a *App) openAuthoring(kind assistant.ScopeKind) {
+	if a.denyView() {
+		return
+	}
 	sc := assistant.Scope{Kind: kind}
 	if a.settings == nil {
 		a.openAssistant(sc)

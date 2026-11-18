@@ -737,19 +737,52 @@ func clock(t time.Time) string {
 	return t.Format("01/02 15:04")
 }
 
-func kvList(c *ui.Context, tk *Tokens, rows [][2]string) {
+func kvList(c *ui.Context, tk *Tokens, rows [][2]string) { kvListLinks(c, tk, rows) }
+
+// kvLink is a link at the end of one row of a kvList; Click nil shows it but does nothing (Tip says why).
+type kvLink struct {
+	Row   int
+	Text  string
+	Tip   string
+	Click func()
+}
+
+// kvListLinks is kvList whose rows may end with a link in the accent color, the way a row of text offers one step.
+func kvListLinks(c *ui.Context, tk *Tokens, rows [][2]string, links ...kvLink) {
 	ui.Column(c).Radius(8).Border(1, tk.Line).Clip().Children(func() {
 		for i, r := range rows {
-			row := ui.Row(c.Key(r[0])).Padding(7, 10).Gap(10)
+			row := ui.Row(c.Key(r[0])).Padding(7, 10).Gap(10).AlignItems(ui.Center)
 			if i > 0 {
 				row.BorderWidth(1, 0, 0, 0).BorderColor(tk.Line)
 			}
 			row.Children(func() {
 				ui.Text(c, r[0]).FontSize(12).TextColor(tk.Muted).Grow(1).Basis(0)
 				ui.Text(c, r[1]).FontSize(12).Font(fontMono).FontFeatures("tnum").Selectable()
+				for _, l := range links {
+					if l.Row == i {
+						rowLink(c, tk, l)
+					}
+				}
 			})
 		}
 	})
+}
+
+// rowLink is the link of a kvList row: text in the accent color that opens something, faint when there is nothing to open.
+func rowLink(c *ui.Context, tk *Tokens, l kvLink) {
+	b := ui.ButtonBase(c.Key("rowlink-" + l.Text)).Row().AlignItems(ui.Center).Shrink(0).Label(l.Text)
+	col := tk.Faint
+	if l.Click != nil {
+		col = tk.Accent
+		b.Cursor(ui.CursorPointer)
+	}
+	if l.Tip != "" {
+		b.Tooltip(l.Tip)
+	}
+	b.Children(func() { ui.Text(c, l.Text).FontSize(12).FontWeight(500).TextColor(col).SingleLine() })
+	if b.Clicked() && l.Click != nil {
+		l.Click()
+	}
 }
 
 // routeResult: carrier tabs, the verdict sentence and the hops.

@@ -2,21 +2,29 @@
 # shared/testdata/tests/route-cases.jsonl.
 #
 # Algorithm (Verdict(hops) -> string):
-#   1. valid = ASNs (as numbers, in path order) of hops that have an ASN. Private hops and timeouts have none.
-#      No valid ASN at all                                   -> text no_asn
+#   1. valid = ASNs (as numbers, in path order) of hops that have an ASN, each with the index of its hop. A hop the tool printed
+#      no ASN for takes the one of a known address range (59.43.0.0/16 is CN2's own space and has no ASN of its own: AS4809).
+#      Private hops and timeouts have none. No valid ASN at all -> text no_asn
 #   2. chain = valid with consecutive duplicates collapsed.
 #   3. Drop ASNs whose role (asn_tags.yaml) is "access", then collapse consecutive duplicates again.
 #   4. While chain has more than one element and its first element has no entry in asn_tags.yaml
 #      (the VPS provider's own network, which may span several ASNs), drop that first element.
-#   5. chain empty                                           -> text no_backbone
-#   6. First pattern whose `chain` equals the chain exactly   -> its text.
-#   7. Otherwise, a chain of exactly one element -> text `single`, any longer chain -> text `mixed` with {path} = the chain joined by " → ", each element written "AS4134(163)"
-#      when it has a tag and "AS64500" when it has none.
-version: 1
+#   5. Hand-over at the edge: the crossing is the first public hop whose reply time is 60 ms or more above that of the public hop
+#      before it (the ocean). When the chain starts AS4134, AS4809, every AS4134 hop is before the crossing and the first AS4809
+#      hop is at or after it, China Telecom's edge in the provider's city only handed the traffic to CN2: drop the AS4134.
+#   6. chain empty                                           -> text no_backbone
+#   7. Cross-carrier: when the last element of chain belongs to one carrier (电信, 联通 or 移动, by asn_tags.yaml) and the last
+#      hop of any known network to another, the route ends in a carrier it did not ride to -> text `cross`, with {path} = the
+#      chain as in `mixed`, {dest} the carrier it ends in and {dest_asn} the first AS of that carrier on the path.
+#   8. First pattern whose `chain` equals the chain exactly   -> its text.
+#   9. Otherwise, a chain of exactly one element -> text `single`, any longer chain -> text `mixed` with {path} = the chain joined by " → ", each element written
+#      "AS64500(tag)" when it has a tag and "AS64500" when it has none.
+version: 2
 no_asn: 没有拿到可识别的 ASN，无法判断回程线路
 no_backbone: 只经过目标运营商的接入网，没有拿到骨干网 ASN，无法判断回程线路
 single: "回程经 {path}，不在已知线路表里，无法判断线路类型"
 mixed: "回程经 {path}，线路混合或有绕路，请对照路由详情判断"
+cross: "回程经 {path} 转入{dest}网络（AS{dest_asn}）"
 patterns:
   - chain: [4809]
     text: 回程走 CN2 GIA，全程 AS4809，没有绕路
@@ -32,6 +40,10 @@ patterns:
     text: 回程走联通 9929（AS9929），A 网精品线路，没有绕路
   - chain: [10099]
     text: 回程走联通国际 10099（AS10099），没有绕路
+  - chain: [10099, 9929]
+    text: 回程国际段走联通 10099（AS10099），入境后转 9929（AS9929），精品线路
+  - chain: [10099, 9929, 4837]
+    text: 回程国际段走联通 10099（AS10099），入境后经 9929（AS9929）再转 169 骨干（AS4837）
   - chain: [10099, 4837]
     text: 回程国际段走联通 10099（AS10099），入境后转 169 骨干（AS4837）
   - chain: [9929, 4837]

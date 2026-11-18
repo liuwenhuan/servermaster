@@ -29,6 +29,9 @@ type agentDialog struct {
 
 // openAgentDialog opens the window for an operation on hosts.
 func (a *App) openAgentDialog(kind string, ids []string) {
+	if a.denyView() {
+		return
+	}
 	if len(ids) == 0 {
 		return
 	}

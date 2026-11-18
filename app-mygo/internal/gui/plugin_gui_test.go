@@ -555,7 +555,9 @@ func TestPluginBackupExportOptions(t *testing.T) {
 	pgClick(t, tt, "连同插件的密钥一起加密带出")
 	pgWant(t, tt, "插件密钥不会包含，换电脑后要重新填。")
 	x := a.settings.xfer()
-	x.expPw, x.expPw2 = "correct-horse", "correct-horse"
+	if err := a.setManagePassword("correct-horse"); err != nil {
+		t.Fatal(err)
+	}
 	out := filepath.Join(t.TempDir(), "b.vpsm")
 	a.saveDialog = func(string) string { return out }
 	a.exportConfig(x)

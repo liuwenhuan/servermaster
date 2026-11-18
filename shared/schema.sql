@@ -139,6 +139,30 @@ CREATE TABLE IF NOT EXISTS test_result (
   json       TEXT NOT NULL
 );
 
+-- Reply time and loss from a server to the three carriers, one row per carrier per monitor sample (the host cards'
+-- three-carrier strips): the pings sent, how many were answered, the mean reply time. Kept 3 days.
+CREATE TABLE IF NOT EXISTS carrier_sample (
+  server_id  TEXT NOT NULL REFERENCES server(id) ON DELETE CASCADE,
+  carrier    TEXT NOT NULL,           -- ct | cu | cm
+  ts         INTEGER NOT NULL,
+  target     TEXT NOT NULL,           -- the route target's name, e.g. 上海电信
+  sent       INTEGER NOT NULL,
+  recv       INTEGER NOT NULL,
+  avg_ms     REAL NOT NULL,           -- 0 when nothing came back
+  PRIMARY KEY (server_id, carrier, ts)
+);
+
+-- Reply time and loss from this machine to a server's SSH port, one row per monitor sample (the host cards' 本机 strips):
+-- a few TCP connects, how many were sent and answered, and the mean connect time. Kept 3 days.
+CREATE TABLE IF NOT EXISTS latency_sample (
+  server_id  TEXT NOT NULL REFERENCES server(id) ON DELETE CASCADE,
+  ts         INTEGER NOT NULL,
+  sent       INTEGER NOT NULL,
+  recv       INTEGER NOT NULL,
+  avg_ms     REAL NOT NULL,           -- 0 when nothing came back
+  PRIMARY KEY (server_id, ts)
+);
+
 CREATE TABLE IF NOT EXISTS llm_provider (
   id          TEXT PRIMARY KEY,
   kind        TEXT NOT NULL,          -- openai | anthropic

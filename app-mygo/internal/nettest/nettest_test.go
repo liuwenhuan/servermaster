@@ -52,6 +52,8 @@ func TestRouteVectors(t *testing.T) {
 			File    string   `json:"file"`
 			Hops    []Hop    `json:"hops"`
 			ASNs    []string `json:"asns"`
+			Carrier string   `json:"carrier"`
+			Label   string   `json:"label"`
 			Verdict string   `json:"verdict"`
 		}
 		if err := json.Unmarshal(raw, &v); err != nil {
@@ -89,12 +91,19 @@ func TestRouteVectors(t *testing.T) {
 				if got := Verdict(hops); got != v.Verdict {
 					t.Errorf("verdict %q want %q", got, v.Verdict)
 				}
+			case "verdict_hops": // hops with their reply times: the edge hand-over and the line label need them
+				if got := Verdict(v.Hops); got != v.Verdict {
+					t.Errorf("verdict %q want %q", got, v.Verdict)
+				}
+				if got := RouteLabel(v.Carrier, v.Hops); got != v.Label {
+					t.Errorf("label %q want %q", got, v.Label)
+				}
 			default:
 				t.Fatalf("kind %q", v.Kind)
 			}
 		})
 	})
-	if n < 25 || kinds["parse"] < 10 || kinds["verdict"] < 15 {
+	if n < 25 || kinds["parse"] < 10 || kinds["verdict"] < 15 || kinds["verdict_hops"] < 5 {
 		t.Fatalf("too few route vectors: %d %v", n, kinds)
 	}
 }
@@ -529,5 +538,42 @@ func TestEnrichASN(t *testing.T) {
 	// hops that already have an AS number are left alone (the tool printed them)
 	if EnrichASN(context.Background(), hops, func(context.Context, string) int { t.Fatal("looked up"); return 0 }) {
 		t.Fatal("enriched twice")
+	}
+}
+
+// A sample is ten connects: all answered by a listener, and all lost for a port nobody listens on, the latter fast.
+func TestSampleLatency(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	go func() {
+		for {
+			c, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			c.Close()
+		}
+	}()
+	port := ln.Addr().(*net.TCPAddr).Port
+	start := time.Now()
+	l := SampleLatency(context.Background(), "127.0.0.1", port, 0)
+	if l.Sent != SampleProbes || l.Recv != SampleProbes || l.Lost != 0 || l.Avg <= 0 {
+		t.Fatalf("a listening port: %+v", l)
+	}
+	if d := time.Since(start); d < 2*time.Second || d > 4*time.Second {
+		t.Errorf("ten connects 250 ms apart take about 2.5 s, took %v", d)
+	}
+	ln.Close()
+	l = SampleLatency(context.Background(), "127.0.0.1", port, 4)
+	if l.Sent != 4 || l.Recv != 0 || l.Lost != 4 || l.Avg != 0 {
+		t.Errorf("nobody listening: %+v", l)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if l := SampleLatency(ctx, "127.0.0.1", port, 3); l.Recv != 0 {
+		t.Errorf("a cancelled sample answers nothing: %+v", l)
 	}
 }

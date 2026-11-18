@@ -246,7 +246,7 @@ func (a *App) agentMenu(m *ui.Menu, s store.Server) {
 	m.Separator()
 	st := a.agentState(s.ID)
 	if !st.Installed {
-		if m.Item(tr("安装主机监控服务…")).Icon(menuIcon(iPulse)).Chosen() {
+		if m.Item(tr("安装主机监控服务…")).Icon(menuIcon(iPulse)).Disabled(a.viewOnly()).Chosen() {
 			a.openAgentDialog("install", []string{s.ID})
 		}
 		return
@@ -257,10 +257,10 @@ func (a *App) agentMenu(m *ui.Menu, s store.Server) {
 	m.Submenu(tr("主机监控服务"), func(sub *ui.Menu) {
 		sub.Item(agentStatusText(st, time.Now())).Disabled(true)
 		sub.Separator()
-		if sub.Item(tr("配置…")).Chosen() {
+		if sub.Item(tr("配置…")).Disabled(a.viewOnly()).Chosen() {
 			a.openAgentDialog("config", []string{s.ID})
 		}
-		up := sub.Item(tr("升级…")).Disabled(!st.Outdated)
+		up := sub.Item(tr("升级…")).Disabled(!st.Outdated || a.viewOnly())
 		if !st.Outdated {
 			up.Subtitle(tr("已是最新"))
 		}
@@ -268,7 +268,7 @@ func (a *App) agentMenu(m *ui.Menu, s store.Server) {
 			a.openAgentDialog("upgrade", []string{s.ID})
 		}
 		sub.Separator()
-		if sub.Item(tr("卸载…")).Chosen() {
+		if sub.Item(tr("卸载…")).Disabled(a.viewOnly()).Chosen() {
 			a.openAgentDialog("uninstall", []string{s.ID})
 		}
 	})

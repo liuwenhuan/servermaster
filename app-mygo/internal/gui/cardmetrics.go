@@ -25,6 +25,7 @@ type metricCell struct {
 	sub        string // the line of detail
 	tip        string
 	access     string // the name assistive technology reads, when the figure needs more than its label
+	right      bool   // the line of detail is right-aligned (the right-hand column)
 }
 
 // metrics is the card's 2×2 block: CPU and 内存 over 硬盘 and 流量.
@@ -37,7 +38,7 @@ func (a *App) metrics(c *ui.Context, tk *Tokens, card ui.Element, id string, sn 
 	}
 	cells := []metricCell{
 		{key: "cpu", label: "CPU", icon: iCpu, tint: ui.Hex("#3B8EE8"), v: sn.CPU, have: sn.HasRates, warn: cpuWarn, meter: true, sub: cpuSub},
-		{key: "mem", label: tr("内存"), icon: iMem, tint: tk.OK, v: memP, have: sn.MemTotal > 0, warn: memP >= a.th.Mem, meter: true,
+		{key: "mem", label: tr("内存"), icon: iMem, tint: tk.OK, v: memP, have: sn.MemTotal > 0, warn: memP >= a.th.Mem, meter: true, right: true,
 			sub: bytesPair(sn.MemUsed, sn.MemTotal)},
 		{key: "disk", label: tr("硬盘"), icon: iDisk, tint: ui.Hex("#E07B2A"), v: diskP, have: sn.DiskTotal > 0, warn: diskP >= a.th.Disk, meter: true,
 			sub: bytesPair(sn.DiskUsed, sn.DiskTotal)},
@@ -59,7 +60,7 @@ func bytesPair(used, total int64) string {
 
 // trafficCell is the 流量 figure: the period's usage against the quota, or just the usage and ∞ without a quota.
 func (a *App) trafficCell(tk *Tokens, id string) metricCell {
-	m := metricCell{key: "traffic", label: tr("流量"), icon: iNet, tint: ui.Hex("#9B6BE0"), sub: tr("暂无数据")}
+	m := metricCell{key: "traffic", label: tr("流量"), icon: iNet, tint: ui.Hex("#9B6BE0"), sub: tr("暂无数据"), right: true}
 	ti, ok := a.trafficCache[id]
 	if !ok {
 		return m
@@ -112,12 +113,17 @@ func (a *App) metricCell(c *ui.Context, tk *Tokens, card ui.Element, m metricCel
 				})
 			}
 		})
+		// A figure with nothing to measure (unlimited traffic, no data yet) still has its meter, empty, so the rows keep
+		// their shape.
+		v := 0.0
 		if m.meter && m.have {
-			bar(c, card, m.key, tk, m.v, m.warn).Margin(0)
-		} else {
-			ui.Box(c).Height(4).FillWidth().Radius(2).BorderWidth(0, 0, 1, 0).BorderColor(tk.Line2) // no meter: a faint rule keeps the rows level
+			v = m.v
 		}
-		ui.Text(c, m.sub).FontSize(11.5).TextColor(tk.Muted).Font(fontMono).FontFeatures("tnum").SingleLine()
+		bar(c, card, m.key, tk, v, m.warn && m.meter && m.have).Margin(0)
+		sub := ui.Text(c, m.sub).FontSize(11.5).TextColor(tk.Muted).Font(fontMono).FontFeatures("tnum").SingleLine()
+		if m.right {
+			sub.FillWidth().TextAlign(ui.End)
+		}
 	})
 }
 
@@ -125,24 +131,29 @@ func (a *App) metricCell(c *ui.Context, tk *Tokens, card ui.Element, m metricCel
 // billing period (the calendar month when the host has no billing day). When the two do not fit side by side the totals
 // drop to a line of their own.
 func (a *App) trafficLine(c *ui.Context, tk *Tokens, id string, sn monitor.Snapshot, off bool) {
-	ui.Row(c.Key("tl-" + id)).Gap(10).AlignItems(ui.Center).Wrap().Children(func() {
+	// One line at any width: no arrow is followed by a space and the size is a little smaller, so even large rates and
+	// totals fit in the narrowest card; if they still do not, the totals are cut, never moved to a second line.
+	ui.Row(c.Key("tl-" + id)).Gap(8).AlignItems(ui.Center).Children(func() {
 		if !sn.HasRates || off {
-			ui.Text(c, "↑ — ↓ —").FontSize(11.5).TextColor(tk.Faint).Font(fontMono).Shrink(0)
+			ui.Text(c, "↑— ↓—").FontSize(netLineSize).TextColor(tk.Faint).Font(fontMono).SingleLine().Shrink(0)
 		} else {
 			ui.RichText(c,
-				ui.Span{Text: "↑ " + rateH(sn.TXBps), Weight: 600, Color: tk.OK},
-				ui.Span{Text: "  "},
-				ui.Span{Text: "↓ " + rateH(sn.RXBps), Weight: 600, Color: tk.Accent},
-			).FontSize(11.5).FontFeatures("tnum").Font(fontMono).Shrink(0)
+				ui.Span{Text: "↑" + rateH(sn.TXBps), Weight: 600, Color: tk.OK},
+				ui.Span{Text: " "},
+				ui.Span{Text: "↓" + rateH(sn.RXBps), Weight: 600, Color: tk.Accent},
+			).FontSize(netLineSize).FontFeatures("tnum").Font(fontMono).Shrink(0)
 		}
 		ui.Spacer(c)
 		ti, ok := a.trafficCache[id]
-		cyc := ui.Text(c.Key("cyc-"+id), cycleText(ti, ok)).FontSize(11.5).TextColor(tk.Muted).Font(fontMono).FontFeatures("tnum").SingleLine().Shrink(0)
+		cyc := ui.Text(c.Key("cyc-"+id), cycleText(ti, ok)).FontSize(netLineSize).TextColor(tk.Muted).Font(fontMono).FontFeatures("tnum").SingleLine().Shrink(1).MinWidth(0)
 		if tip := cycleTip(ti, ok); tip != "" {
 			cyc.Tooltip(tip)
 		}
 	})
 }
+
+// netLineSize is the size of the speed line's text.
+const netLineSize = 11
 
 // cycleText is "本周期 ↑183.1G ↓155.2G": what the host sent and received in the current billing period.
 func cycleText(ti trafficInfo, ok bool) string {
@@ -160,9 +171,10 @@ func cycleTip(ti trafficInfo, ok bool) string {
 	return fmt.Sprintf(tr("计费周期 %s – %s（没设置账单周期时按自然月）"), ti.Start.Format("1/2"), ti.End.AddDate(0, 0, -1).Format("1/2"))
 }
 
-// rateH is a transfer rate for the card: 68 KB/s, 1.2 MB/s (decimal units, like the period totals next to it).
+// rateH is a transfer rate for the card in the same short form as the period totals next to it: 68K/s, 1.2M/s, 700B/s
+// (decimal units).
 func rateH(bps float64) string {
-	return traffic.FormatBytes(int64(max(bps, 0))) + "/s"
+	return compactBytes(int64(max(bps, 0))) + "/s"
 }
 
 // compactBytes is a total in the shortest form: 183.1G, 512M, 7K (decimal units, like the providers' panels).

@@ -53,6 +53,9 @@ type fgDropBar struct {
 
 // fgDropped handles files dropped on a blank place of the main window.
 func (a *App) fgDropped(paths []string) {
+	if a.denyView() {
+		return
+	}
 	fb := a.fileAPI()
 	if fb == nil || len(paths) == 0 {
 		return
@@ -190,6 +193,9 @@ func (a *App) fgOpenInAssistant(sc assistant.Scope, paths []string) {
 
 // fgDroppedOnHost handles files dropped on a host's card: the assistant of that host, with the files attached.
 func (a *App) fgDroppedOnHost(id string, paths []string) {
+	if a.denyView() {
+		return
+	}
 	if a.fileAPI() == nil || len(paths) == 0 {
 		return
 	}

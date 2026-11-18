@@ -30,10 +30,9 @@ type xferState struct {
 	// config file
 	fileMsg string
 	fileErr string
-	// export: the password the file is encrypted with, asked for twice
-	expOpen       bool
-	expPw, expPw2 string
-	expBusy       bool
+	// export: the file is encrypted with the management password
+	expOpen bool
+	expBusy bool
 	// import of an encrypted file: waits here for its password
 	impData []byte
 	impName string
@@ -139,7 +138,7 @@ func (a *App) importPicked(x *xferState) {
 
 func (a *App) pageTransfer(c *ui.Context, tk *Tokens) {
 	x := a.settings.xfer()
-	pageTitle(c, tk, tr("导入与导出"), tr("从 ~/.ssh/config 带入服务器，或在电脑之间搬配置。导出的文件用你设的密码加密，里面包含密码和私钥，请妥善保管。"))
+	pageTitle(c, tk, tr("导入与导出"), tr("从 ~/.ssh/config 带入服务器，或在电脑之间搬配置。导出的文件会自动用管理密码加密，里面包含密码和私钥，请妥善保管。"))
 
 	a.block(c, tk, tr("从 ~/.ssh/config 导入"), nil, func() {
 		rowi(c, tk, "sshpath", tr("读取文件"), firstNonEmpty(x.path, sshconfig.DefaultPath()), func() {
@@ -198,25 +197,31 @@ func (a *App) pageTransfer(c *ui.Context, tk *Tokens) {
 	}
 
 	a.block(c, tk, tr("配置文件"), nil, func() {
-		rowi(c, tk, "exp", tr("导出"), tr("服务器、分组、指令、模型、设置，连同密码、私钥和 API Key，用你设的导出密码加密"), func() {
+		rowi(c, tk, "exp", tr("导出"), tr("服务器、分组、指令、模型、设置，连同密码、私钥和 API Key，自动用管理密码加密"), func() {
 			if smallButton(c, tk, tr("导出…"), iSave).Clicked() {
 				x.expOpen, x.fileErr, x.fileMsg = !x.expOpen, "", ""
 			}
 		})
 		if x.expOpen {
 			a.pguiExportOptions(c, tk)
-			rowi(c, tk, "expnote", "", tr("导出密码只用来加密这个文件，应用不保存它。忘记后文件里的密码和私钥无法找回；换电脑导入时要输入同一个密码。"), nil)
-			fieldRowPad(c, tk, tr("导出密码"), fmt.Sprintf(tr("至少 %d 位"), portable.MinPasswordLen), func() { ui.TextInput(c, &x.expPw).Password() })
-			fieldRowPad(c, tk, tr("再输一次"), "", func() { ui.TextInput(c, &x.expPw2).Password() })
+			if a.managePassword() == "" {
+				rowi(c, tk, "expnote", "", tr("导出文件里有所有主机的密码和私钥，必须加密：请先在「外观 › 管理模式」里设置管理密码，导出时会自动用它加密。"), nil)
+			} else {
+				rowi(c, tk, "expnote", "", tr("导出的文件会自动用管理密码加密。忘记管理密码后文件里的密码和私钥无法找回；换电脑导入时要输入同一个管理密码。"), nil)
+			}
 			rowCustom(c, tk, "expgo", func() {}, func() {
 				if smallButton(c, tk, tr("取消"), nil).Clicked() {
-					x.expOpen, x.expPw, x.expPw2 = false, "", ""
+					x.expOpen = false
 				}
 				label := tr("选择位置并导出")
 				if x.expBusy {
 					label = tr("正在加密…")
 				}
-				if accentButton(c, tk, label, iSave).Clicked() && !x.expBusy {
+				if a.managePassword() == "" {
+					if accentButton(c, tk, tr("去设置管理密码"), nil).Clicked() {
+						a.openSettings("外观")
+					}
+				} else if accentButton(c, tk, label, iSave).Clicked() && !x.expBusy {
 					a.exportConfig(x)
 				}
 			})
@@ -268,12 +273,9 @@ func note(c *ui.Context, tk *Tokens, msg string) {
 
 func (a *App) exportConfig(x *xferState) {
 	x.fileMsg, x.fileErr = "", ""
-	if len([]rune(x.expPw)) < portable.MinPasswordLen {
-		x.fileErr = fmt.Sprintf(tr("导出密码至少 %d 位"), portable.MinPasswordLen)
-		return
-	}
-	if x.expPw != x.expPw2 {
-		x.fileErr = tr("两次输入的导出密码不一致")
+	pw := a.managePassword()
+	if len([]rune(pw)) < portable.MinPasswordLen { // none set, or one set before the length rule: the file is never left bare
+		x.fileErr = fmt.Sprintf(tr("请先在「外观 › 管理模式」里设置至少 %d 位的管理密码，导出时会用它加密"), portable.MinPasswordLen)
 		return
 	}
 	name := "servermaster-" + time.Now().Format("20060102") + ".vpsm"
@@ -281,7 +283,6 @@ func (a *App) exportConfig(x *xferState) {
 		if p == "" {
 			return
 		}
-		pw := x.expPw
 		x.expBusy = true
 		if a.pguiExport(x, pw, p) { // the plug-in manager builds the file: plug-ins and commands as chosen
 			return
@@ -297,7 +298,7 @@ func (a *App) exportConfig(x *xferState) {
 					x.fileErr = tr("导出失败：") + shortErr(err.Error())
 					return
 				}
-				x.expOpen, x.expPw, x.expPw2 = false, "", ""
+				x.expOpen = false
 				x.fileMsg = fmt.Sprintf(tr("已导出 %d 台服务器和 %d 项密码/密钥到 %s（已加密）"), len(cfg.Servers), cfg.Secrets.Count(), p)
 			})
 		}()

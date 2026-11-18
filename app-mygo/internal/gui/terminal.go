@@ -104,6 +104,9 @@ func (a *App) isMaximized() bool {
 var newWindow = mygo.NewWindow
 
 func (a *App) showTerminals() {
+	if a.denyView() {
+		return
+	}
 	if tw := a.terms; tw != nil && tw.docked && (len(tw.tabs) > 0 || tw.waiting) {
 		a.terminalsTakeDock(true) // beside the overview (or set aside there): shown, in the assistant's place
 		return
@@ -141,6 +144,9 @@ func (a *App) showTerminals() {
 
 // openTerminal opens a new tab for a server, creating the window when needed.
 func (a *App) openTerminal(serverID string) {
+	if a.denyView() {
+		return
+	}
 	s, ok := a.Core.Server(serverID)
 	if !ok {
 		return
@@ -414,7 +420,7 @@ func (tw *TermWindow) content(c *ui.Context, tk *Tokens, w float32, embedded boo
 	if c.Shortcut(ui.Ctrl, ui.KeyTab) && len(tw.tabs) > 1 {
 		tw.active = (tw.active + 1) % len(tw.tabs)
 	}
-	bar := ui.Row(c).Height(38).Shrink(0).Padding(0, 6, 0, 8).Gap(2).BorderWidth(0, 0, 1, 0).BorderColor(tk.TermLine)
+	bar := ui.Row(c).Height(38).Shrink(0).Padding(0, 8, 0, 8).Gap(2).BorderWidth(0, 0, 1, 0).BorderColor(tk.TermLine)
 	if !embedded {
 		bar.DragWindow()
 	}
@@ -444,7 +450,7 @@ func (tw *TermWindow) content(c *ui.Context, tk *Tokens, w float32, embedded boo
 			}
 		}
 		if s, ok := tw.currentServer(); ok {
-			add := ui.ButtonBase(c).Size(26, 26).Radius(6).Center().Cursor(ui.CursorPointer).Tooltip(tr("再开一个 ") + s)
+			add := ui.ButtonBase(c).Size(titleBtnSize, titleBtnSize).Radius(6).Center().Cursor(ui.CursorPointer).Tooltip(tr("再开一个 ") + s)
 			if add.Hovered() {
 				add.Background(tk.TermLine)
 			}
@@ -454,7 +460,7 @@ func (tw *TermWindow) content(c *ui.Context, tk *Tokens, w float32, embedded boo
 			}
 		}
 		if embedded {
-			pop := ui.ButtonBase(c).Size(26, 26).Radius(6).Center().Cursor(ui.CursorPointer).Tooltip(tr("弹出为独立窗口")).Label(tr("弹出为独立窗口"))
+			pop := ui.ButtonBase(c).Size(titleBtnSize, titleBtnSize).Radius(6).Center().Cursor(ui.CursorPointer).Tooltip(tr("弹出为独立窗口")).Label(tr("弹出为独立窗口"))
 			if pop.Hovered() {
 				pop.Background(tk.TermLine)
 			}
@@ -462,7 +468,7 @@ func (tw *TermWindow) content(c *ui.Context, tk *Tokens, w float32, embedded boo
 			if pop.Clicked() {
 				tw.popOut()
 			}
-			cl := ui.ButtonBase(c).Size(26, 26).Radius(6).Center().Cursor(ui.CursorPointer).Tooltip(tr("关闭全部终端")).Label(tr("关闭全部终端"))
+			cl := ui.ButtonBase(c).Size(titleBtnSize, titleBtnSize).Radius(6).Center().Cursor(ui.CursorPointer).Tooltip(tr("关闭全部终端")).Label(tr("关闭全部终端"))
 			if cl.Hovered() {
 				cl.Background(tk.TermLine)
 			}
@@ -478,7 +484,7 @@ func (tw *TermWindow) content(c *ui.Context, tk *Tokens, w float32, embedded boo
 			}
 		} else {
 			// The way back into the app window: the sessions stay connected, they are only shown beside the overview.
-			dock := ui.ButtonBase(c).Size(26, 26).Radius(6).Center().Cursor(ui.CursorPointer).Tooltip(tr("嵌入应用窗口")).Label(tr("嵌入应用窗口"))
+			dock := ui.ButtonBase(c).Size(titleBtnSize, titleBtnSize).Radius(6).Center().Cursor(ui.CursorPointer).Tooltip(tr("嵌入应用窗口")).Label(tr("嵌入应用窗口"))
 			if dock.Hovered() {
 				dock.Background(tk.TermLine)
 			}

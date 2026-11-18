@@ -27,6 +27,7 @@ var (
 )
 
 const (
+	mbyte = int64(1e6)
 	gbyte = int64(1e9) // providers quote decimal units (traffic.FormatBytes)
 	tbyte = int64(1e12)
 )
@@ -229,6 +230,9 @@ func (a *App) billingFields(c *ui.Context, tk *Tokens, f *serverForm) {
 
 // saveBilling stores the group after the server is saved. It runs on the save goroutine.
 func (a *App) saveBilling(f *serverForm, id string) error {
+	if a.viewOnly() {
+		return errViewOnly()
+	}
 	if f.bill == nil || a.Core == nil || a.Core.Store == nil {
 		return nil
 	}

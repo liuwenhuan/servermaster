@@ -77,7 +77,6 @@ type testRecord struct {
 	At    time.Time
 	Lat   *latencyRes
 	Route *routeRes
-	Ping  *nettest.CarrierPing // kind "carrier_ping": the host cards' reply time and loss
 	Speed *speedRes
 	Bench *benchRes
 	Rep   *nettest.RepResult   // kind "reputation"

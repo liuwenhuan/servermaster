@@ -27,7 +27,7 @@ const (
 )
 
 var carrierOrder = []string{"ct", "cu", "cm"}
-var carrierName = map[string]string{"ct": tr("电信"), "cu": tr("联通"), "cm": tr("移动")}
+var carrierName = map[string]string{"ct": tr("电信"), "cu": tr("联通"), "cm": tr("移动"), localCarrier: tr("本机")}
 
 // testCfg reads the persisted test parameters.
 func (a *App) testCfg() testConfig {
@@ -119,6 +119,9 @@ type testPanel struct {
 }
 
 func (a *App) openTests(ids []string) {
+	if a.denyView() {
+		return
+	}
 	if len(ids) == 0 {
 		return
 	}
@@ -365,6 +368,9 @@ func (a *App) startKind(p *testPanel, kind string, only []string) {
 }
 
 func (a *App) startWith(p *testPanel, cfg testConfig) {
+	if a.denyView() {
+		return
+	}
 	b := a.svc.tests
 	switch {
 	case b == nil:

@@ -335,53 +335,67 @@ func nexttraceHopLine(rest string) bool {
 	return true
 }
 
+// verdictStep is one network of the chain a route rides, with the first and last hop that is in it.
+type verdictStep struct{ asn, first, last int }
+
+// collapseSteps merges consecutive steps of the same network.
+func collapseSteps(xs []verdictStep) []verdictStep {
+	var out []verdictStep
+	for _, x := range xs {
+		if n := len(out); n > 0 && out[n-1].asn == x.asn {
+			out[n-1].last = x.last
+			continue
+		}
+		out = append(out, x)
+	}
+	return out
+}
+
 // Verdict states the return-route conclusion for hops, following shared/rules/route_verdict.yaml.
 func Verdict(hops []Hop) string {
 	loadRules()
-	var valid []int
-	for _, h := range hops {
-		if len(h.ASN) > 2 {
-			if n, err := strconv.Atoi(h.ASN[2:]); err == nil {
-				valid = append(valid, n)
-			}
+	var valid []verdictStep
+	for i, h := range hops {
+		if n := hopASN(h); n > 0 {
+			valid = append(valid, verdictStep{n, i, i})
 		}
 	}
 	if len(valid) == 0 {
 		return verdicts.NoASN
 	}
-	collapse := func(xs []int) []int {
-		var out []int
-		for _, x := range xs {
-			if len(out) == 0 || out[len(out)-1] != x {
-				out = append(out, x)
-			}
-		}
-		return out
-	}
-	chain := collapse(valid)
-	var keep []int
-	for _, a := range chain {
-		if t, ok := tagByASN[a]; ok && t.Role == "access" {
+	chain := collapseSteps(valid)
+	var keep []verdictStep
+	for _, s := range chain {
+		if t, ok := tagByASN[s.asn]; ok && t.Role == "access" {
 			continue
 		}
-		keep = append(keep, a)
+		keep = append(keep, s)
 	}
-	chain = collapse(keep)
+	chain = collapseSteps(keep)
 	// the VPS provider's own networks come first and may span several ASNs (AS6134 then AS932 at one HK host)
 	for len(chain) > 1 {
-		if _, ok := tagByASN[chain[0]]; ok {
+		if _, ok := tagByASN[chain[0].asn]; ok {
 			break
 		}
+		chain = chain[1:]
+	}
+	// China Telecom's own edge in the provider's city hands the traffic to CN2 before the ocean is crossed: that 163 is
+	// the way in, not a 163 route
+	if cross := crossingIndex(hops); cross >= 0 && len(chain) >= 2 && chain[0].asn == 4134 && chain[1].asn == 4809 &&
+		chain[0].last < cross && chain[1].first >= cross {
 		chain = chain[1:]
 	}
 	if len(chain) == 0 {
 		return verdicts.NoBackbone
 	}
+	if text, ok := crossCarrierVerdict(valid, chain); ok {
+		return text
+	}
 	for _, p := range verdicts.Patterns {
 		if len(p.Chain) == len(chain) {
 			same := true
 			for i := range chain {
-				if p.Chain[i] != chain[i] {
+				if p.Chain[i] != chain[i].asn {
 					same = false
 					break
 				}
@@ -391,19 +405,59 @@ func Verdict(hops []Hop) string {
 			}
 		}
 	}
-	parts := make([]string, len(chain))
-	for i, a := range chain {
-		if t, ok := tagByASN[a]; ok {
-			parts[i] = fmt.Sprintf("AS%d(%s)", a, t.Tag)
-		} else {
-			parts[i] = fmt.Sprintf("AS%d", a)
-		}
-	}
 	tpl := verdicts.Mixed
 	if len(chain) == 1 {
 		tpl = verdicts.Single
 	}
-	return strings.ReplaceAll(tpl, "{path}", strings.Join(parts, " → "))
+	return strings.ReplaceAll(tpl, "{path}", chainPath(chain))
+}
+
+// chainPath writes a chain as "AS4809(CN2) → AS4134(163)", an AS without a tag as "AS64500".
+func chainPath(chain []verdictStep) string {
+	parts := make([]string, len(chain))
+	for i, s := range chain {
+		if t, ok := tagByASN[s.asn]; ok {
+			parts[i] = fmt.Sprintf("AS%d(%s)", s.asn, t.Tag)
+		} else {
+			parts[i] = fmt.Sprintf("AS%d", s.asn)
+		}
+	}
+	return strings.Join(parts, " → ")
+}
+
+// isCarrier says whether a carrier name from asn_tags.yaml is one of the three the cards are about.
+func isCarrier(c string) bool { return c == "电信" || c == "联通" || c == "移动" }
+
+// crossCarrierVerdict is the verdict of a route whose last backbone belongs to one carrier and whose end to another: a
+// mobile target reached over China Telecom's CN2, say. The route is judged by the networks it rides, so it says so.
+func crossCarrierVerdict(valid, chain []verdictStep) (string, bool) {
+	if verdicts.Cross == "" {
+		return "", false
+	}
+	last, ok := tagByASN[chain[len(chain)-1].asn]
+	if !ok || !isCarrier(last.Carrier) {
+		return "", false
+	}
+	var dest verdictStep
+	var destCarrier string
+	for i := len(valid) - 1; i >= 0; i-- { // the carrier the route ends in: that of the last hop whose network is known
+		if t, ok := tagByASN[valid[i].asn]; ok && isCarrier(t.Carrier) {
+			destCarrier = t.Carrier
+			break
+		}
+	}
+	if destCarrier == "" || destCarrier == last.Carrier {
+		return "", false
+	}
+	for _, s := range valid { // where it enters that carrier
+		if t, ok := tagByASN[s.asn]; ok && t.Carrier == destCarrier {
+			dest = s
+			break
+		}
+	}
+	text := strings.ReplaceAll(verdicts.Cross, "{path}", chainPath(chain))
+	text = strings.ReplaceAll(text, "{dest}", destCarrier)
+	return strings.ReplaceAll(text, "{dest_asn}", strconv.Itoa(dest.asn)), true
 }
 
 // RouteResult is a parsed return-route test (the test_result row of kind "route" without Raw).

@@ -1,6 +1,7 @@
 # ServerMaster ping v1 (Windows) — UNVERIFIED: no Windows machine was available when this was written.
 # The core prepends variable assignments before running this body via -EncodedCommand:  $TARGET = '1.2.3.4'; $COUNT = 10
-# Runs `ping -n COUNT` (1..50) and hands the last lines of its output to the core (tool "ping"), which parses it in
+# Runs `ping -n COUNT` (1..50; Windows ping sends one a second, so the core asks for 3) and hands the last lines of its output
+# to the core (tool "ping"), which parses it in
 # English and Chinese.
 $ErrorActionPreference = 'SilentlyContinue'
 function J([string]$s) { ($s -replace '\\', '\\' -replace '"', '\"' -replace "`t", '\t' -replace "`r", '' -replace "`n", '\n') -replace '[\x00-\x08\x0b\x0c\x0e-\x1f]', '' }

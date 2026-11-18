@@ -75,7 +75,7 @@ func TestDockedTerminalDefaultWaitsForARealSize(t *testing.T) {
 // With a panel docked beside the overview the terminals take their width from what is left, not from the whole
 // window: at 150% on Windows (a 1067 wide window, the terminals dragged wide before) the tab bar ran past the right
 // edge and its buttons were cut off. (It was the assistant then; an assistant now takes the terminals' place instead
-// (termswap.go), but a host's details still dock beside them.)
+// (termswap.go), and so do a host's details; the other panels, the billing sheet for one, still dock beside them.)
 func TestDockedTerminalFitsBesideTheAssistant(t *testing.T) {
 	a := fixture(t)
 	a.maximized = func() bool { return true }
@@ -90,10 +90,10 @@ func TestDockedTerminalFitsBesideTheAssistant(t *testing.T) {
 	settle(tt)
 	a.terms.dockW = 720 // dragged wide earlier, in a bigger window
 	settle(tt)
-	a.openDetail("fra-db-01")
+	a.openBilling()
 	settle(tt)
 	if !a.panelOpen() || !a.termsDocked() {
-		t.Fatal("details and terminals not both open")
+		t.Fatal("the panel and the terminals are not both open")
 	}
 	for _, label := range []string{"弹出为独立窗口", "关闭全部终端"} {
 		r, ok := tt.Find(label)

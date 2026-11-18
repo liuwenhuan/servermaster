@@ -59,6 +59,9 @@ type serverForm struct {
 }
 
 func (a *App) openForm(id string) {
+	if a.denyView() {
+		return
+	}
 	f := &serverForm{port: 22, sv: store.Server{Port: 22, Username: "root", AuthType: "password"}}
 	f.authIdx = 0 // a new server logs in with a password; a key is one click away
 	if g := a.currentGroup(); g != "" {
@@ -87,6 +90,9 @@ func (a *App) openForm(id string) {
 
 // openFormCred opens the edit form of a server that lacks its password or private key, with the credential box focused.
 func (a *App) openFormCred(id string) {
+	if a.denyView() {
+		return
+	}
 	a.openForm(id)
 	if a.form != nil {
 		a.form.focusCred = true
@@ -438,6 +444,9 @@ func (a *App) probeForm(f *serverForm) {
 }
 
 func (a *App) saveForm(f *serverForm) {
+	if a.denyView() {
+		return
+	}
 	sv := a.formServer(f)
 	if msg := a.validate(sv); msg != "" {
 		f.err = msg
@@ -476,6 +485,9 @@ func (a *App) saveForm(f *serverForm) {
 }
 
 func (a *App) deleteServer(id string) {
+	if a.denyView() {
+		return
+	}
 	go func() {
 		list, err := a.Core.DeleteServer(context.Background(), id)
 		a.update(func() {

@@ -2,6 +2,7 @@ package gui
 
 import (
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -28,17 +29,18 @@ func TestRenewButtonIsOnlyInTheDetailPage(t *testing.T) {
 		tt.Key(0, ui.KeyEscape)
 		settle(tt)
 	}
+	// the renew link is in the cost block of the detail, on the due row, and only there
+	a.billByID = map[string]billRow{"tokyo-web-01": {ServerID: "tokyo-web-01", Price: 6, Currency: "USD", CycleMonths: 1,
+		Due: time.Now().AddDate(0, 0, 20), DaysLeft: 20, RenewURL: "https://example.com/renew"}}
 	a.openDetail("tokyo-web-01")
 	tt = ui.NewTesterWith(a.View, 1100, 1700, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}}) // the whole page in view
 	settle(tt)
 	b, ok := tt.Find("去续费")
 	if !ok {
-		t.Fatalf("no 去续费 button on the detail page: %q", tt.Texts())
+		t.Fatalf("no 去续费 link on the detail page: %q", tt.Texts())
 	}
-	for _, other := range []string{"问助手", "打开终端"} {
-		if o, ok := tt.Find(other); ok && o.Y > b.Y {
-			t.Errorf("%s is below 去续费", other)
-		}
+	if price, ok := tt.Find("价格"); !ok || b.Y-price.Y > 12 || price.Y-b.Y > 12 {
+		t.Errorf("the link is not on the price row: link %+v, row %+v", b, price)
 	}
 	shot(t, tt, "detail-renew")
 	if err := tt.Click("去续费"); err != nil {

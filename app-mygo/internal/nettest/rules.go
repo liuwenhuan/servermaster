@@ -35,6 +35,7 @@ type verdictRules struct {
 	NoBackbone string           `yaml:"no_backbone"`
 	Single     string           `yaml:"single"`
 	Mixed      string           `yaml:"mixed"`
+	Cross      string           `yaml:"cross"`
 	Patterns   []verdictPattern `yaml:"patterns"`
 }
 

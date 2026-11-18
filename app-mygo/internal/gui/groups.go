@@ -58,6 +58,9 @@ func (a *App) syncGroups() {
 
 // newGroup adds an empty group (kept in settings until a server joins it).
 func (a *App) newGroup(name string) error {
+	if a.viewOnly() {
+		return errViewOnly()
+	}
 	if err := a.Core.GroupAdd(context.Background(), name); err != nil {
 		return err
 	}
@@ -95,6 +98,9 @@ func (a *App) reloadServers(ctx context.Context) error {
 }
 
 func (a *App) renameGroup(old, name string) error {
+	if a.viewOnly() {
+		return errViewOnly()
+	}
 	list, err := a.Core.GroupRename(context.Background(), old, name)
 	if err != nil {
 		return err
@@ -107,6 +113,9 @@ func (a *App) renameGroup(old, name string) error {
 
 // deleteGroup removes a group; its servers become ungrouped.
 func (a *App) deleteGroup(g string) error {
+	if a.viewOnly() {
+		return errViewOnly()
+	}
 	list, err := a.Core.GroupDelete(context.Background(), g)
 	if err != nil {
 		return err

@@ -262,7 +262,7 @@ func (a *App) listRow(c *ui.Context, tk *Tokens, s store.Server, i int, cols []l
 		a.lead(c, tk, s.ID, sn, sel, r.Hovered() || len(a.sel) > 0)
 		ui.Column(c).Grow(1).Basis(0).MinWidth(0).Clip().Children(func() {
 			ui.Row(c).Gap(8).AlignItems(ui.Center).MinWidth(0).Clip().Children(func() {
-				ui.Text(c, s.Alias).FontWeight(600).SingleLine().Shrink(1).MinWidth(0)
+				ui.Text(c, s.Alias).FontWeight(600).SingleLine().Shrink(1).MinWidth(0).Tooltip(s.Alias)
 				ui.Text(c, hostPort(s)).Font(fontMono).FontSize(11.5).TextColor(tk.Muted).SingleLine().MinWidth(0)
 				if sn.Status == monitor.NoCred && !slices.ContainsFunc(cols, func(l listColumn) bool { return l.key == "cpu" }) {
 					a.credPill(c, tk, s, sn) // a narrow list has no status column: the badge goes beside the name

@@ -78,7 +78,7 @@ func (a *App) pguiExport(x *xferState, pw, path string) bool {
 			x.fileErr = tr("导出失败：") + shortErr(err.Error())
 			return
 		}
-		x.expOpen, x.expPw, x.expPw2 = false, "", ""
+		x.expOpen = false
 		x.fileMsg = fmt.Sprintf(tr("已导出到 %s（已加密）"), path)
 		switch {
 		case opts.Plugins && opts.Secrets:

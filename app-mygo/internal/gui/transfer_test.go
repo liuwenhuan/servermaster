@@ -72,19 +72,22 @@ func TestImportWizardAndConfigFile(t *testing.T) {
 	}
 	settle(tt)
 	x := a.settings.xfer()
-	// a short or mismatched password is refused before anything is written
-	x.expPw, x.expPw2 = "short", "short"
+	// without a management password, or with one too short for the file's encryption, nothing is written
 	a.exportConfig(x)
 	if x.fileErr == "" {
-		t.Fatal("a short export password was accepted")
+		t.Fatal("an export without a management password was accepted")
 	}
-	x.expPw, x.expPw2 = "export-pass-1", "export-pass-2"
+	if err := a.setManagePassword("short"); err != nil {
+		t.Fatal(err)
+	}
 	a.exportConfig(x)
 	if x.fileErr == "" {
-		t.Fatal("mismatched passwords were accepted")
+		t.Fatal("a short management password was accepted for the export")
 	}
 	shot(t, tt, "config-export-password")
-	x.expPw, x.expPw2 = "export-pass-1", "export-pass-1"
+	if err := a.setManagePassword("export-pass-1"); err != nil {
+		t.Fatal(err)
+	}
 	a.exportConfig(x)
 	pump(t, a, tt, func() bool { return x.fileMsg != "" || x.fileErr != "" })
 	if x.fileErr != "" {

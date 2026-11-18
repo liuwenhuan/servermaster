@@ -89,6 +89,9 @@ type settingsSheet struct {
 
 // openSettings opens the panel; tab is a label like "分组" or "" for the first page.
 func (a *App) openSettings(tab string) {
+	if a.denyView() {
+		return
+	}
 	s := &settingsSheet{cpu: a.th.CPU, mem: a.th.Mem, disk: a.th.Disk, aiSteps: float64(a.aiSteps()), pageState: map[string]any{}}
 	for i, t := range settingsTabs() {
 		if t.label == tab {
@@ -189,7 +192,7 @@ func (a *App) settingsPage(c *ui.Context, tk *Tokens, w float32) {
 			ui.Column(c).Grow(1).Basis(0).MinWidth(0).Children(func() {
 				// Closed like every other page: an X at the top right, not a back arrow on the left. It has its own bar,
 				// level with the "设置" title, so no page's own top-right controls (a plug-in's switch) can sit under it.
-				ui.Row(c.Key("close")).Height(56).Shrink(0).Padding(0, 14, 0, 0).AlignItems(ui.Center).Justify(ui.End).Children(func() {
+				ui.Row(c.Key("close")).Height(56).Shrink(0).Padding(0, 8, 0, 0).AlignItems(ui.Center).Justify(ui.End).Children(func() {
 					a.settingsClose(c, tk)
 				})
 				page()
@@ -230,7 +233,7 @@ func (a *App) pageLook(c *ui.Context, tk *Tokens) {
 		})
 	})
 	a.block(c, tk, tr("主机卡片"), nil, func() {
-		rowi(c, tk, "cardnet", tr("主机卡片显示三网信息"), tr("在卡片底部显示电信、联通、移动的回程线路、延迟和丢包。打开后，应用会定时从每台主机测试到三网的情况；在这个区域右键可以立即测试"), func() {
+		rowi(c, tk, "cardnet", tr("主机卡片显示三网信息"), tr("在卡片底部显示电信、联通、移动的回程线路、延迟和丢包。打开后，应用会登录每台主机：每次采集时测一次延迟和丢包，每天追踪一次回程；在这个区域右键可以立即测试"), func() {
 			on := a.cardNetOn()
 			v := on
 			ui.Switch(c.Key("on"), &v).Label(tr("显示三网信息"))
@@ -244,11 +247,9 @@ func (a *App) pageLook(c *ui.Context, tk *Tokens) {
 			a.cardNetInterval(c, tk, "cardnet-route", tr("回程线路测试间隔"), tr("多久追踪一次从主机到三网的回程路由"),
 				nettest.KeyCardNetRouteHours, nettest.DefaultRouteHours,
 				[]intervalChoice{{6, tr("6 小时")}, {12, tr("12 小时")}, {24, tr("每天")}, {168, tr("每周")}})
-			a.cardNetInterval(c, tk, "cardnet-ping", tr("延迟和丢包测试间隔"), tr("多久测一次从主机到三网的延迟和丢包"),
-				nettest.KeyCardNetPingMinutes, nettest.DefaultPingMinutes,
-				[]intervalChoice{{15, tr("15 分钟")}, {30, tr("30 分钟")}, {60, tr("1 小时")}, {360, tr("6 小时")}})
 		}
 	})
+	a.modeBlock(c, tk)
 	a.fontBlock(c, tk)
 	a.block(c, tk, tr("语言"), nil, func() {
 		rowi(c, tk, "lang", tr("界面语言"), tr("跟随系统会按系统语言选择；助手也会用这里的语言回答"), func() {

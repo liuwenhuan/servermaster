@@ -21,7 +21,7 @@ func (a *App) statusBar(c *ui.Context, tk *Tokens) {
 		if a.terms != nil {
 			n = len(a.terms.tabs)
 		}
-		tb := a.iconButton(c, tk, iTerm, tr("终端"), tr("终端窗口"), n > 0, n)
+		tb := a.ops(a.iconButton(c, tk, iTerm, tr("终端"), tr("终端窗口"), n > 0, n))
 		if n == 0 {
 			if tb.Clicked() {
 				a.showTerminals()
@@ -46,7 +46,7 @@ func (a *App) statusBar(c *ui.Context, tk *Tokens) {
 		}
 		ss := a.aiSessions()
 		tas := a.termAIs()
-		ab := a.iconButton(c, tk, iChat, tr("AI助手"), tr("AI助手 · 全部服务器"), a.ai != nil, len(ss)+len(tas))
+		ab := a.ops(a.iconButton(c, tk, iChat, tr("AI助手"), tr("AI助手 · 全部服务器"), a.ai != nil, len(ss)+len(tas)))
 		if len(ss)+len(tas) == 0 {
 			if ab.Clicked() {
 				a.openAssistant(assistant.Scope{Kind: assistant.ScopeAll})
