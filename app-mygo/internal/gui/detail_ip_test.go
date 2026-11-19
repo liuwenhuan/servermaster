@@ -35,7 +35,7 @@ func TestAssistantToolRoundsSetting(t *testing.T) {
 	}
 	tt := ui.NewTester(a.View, 1100, 720)
 	settle(tt)
-	a.openSettings("模型")
+	a.openSettings("AI助手")
 	settle(tt)
 	if !tt.HasText("每条消息最多调用工具的轮数") {
 		t.Fatal("the models page does not offer the tool-rounds setting")

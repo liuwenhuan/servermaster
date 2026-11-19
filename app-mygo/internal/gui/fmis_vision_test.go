@@ -11,7 +11,7 @@ import (
 func TestFmisVisionSetting(t *testing.T) {
 	a := fixture(t)
 	tt := ui.NewTester(a.View, 1100, 900)
-	a.openSettings("模型")
+	a.openSettings("AI助手")
 	settle(tt)
 	wantTexts(t, tt, "模型是否支持图片", "自动判断")
 	if got := a.setting(llm.SettingVision, "auto"); got != "auto" {

@@ -17,7 +17,7 @@ func (a *App) pageAgent(c *ui.Context, tk *Tokens) {
 		s.agf = a.newAgentForm("")
 	}
 	f := s.agf
-	pageTitle(c, tk, tr("主机监控"), tr("所有主机的默认配置；单台主机可在它的「…」菜单里单独改。"))
+	pageTitle(c, tk, tr("主机监控代理"), tr("所有主机的默认配置；单台主机可在它的「…」菜单里单独改。"))
 	f.view(a, c, tk, func() {
 		for i, t := range settingsTabs() {
 			if t.id == tabMonitor {

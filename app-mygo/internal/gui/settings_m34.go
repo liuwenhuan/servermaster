@@ -50,7 +50,7 @@ func (t *testSetState) sig() string {
 
 func (a *App) pageTests(c *ui.Context, tk *Tokens) {
 	t := a.settings.tsetState(a)
-	pageTitle(c, tk, tr("测试"), tr("测试只在你选中的服务器上运行，运行前会确认"))
+	pageTitle(c, tk, tr("网络测试参数"), tr("测试只在你选中的服务器上运行，运行前会确认"))
 	a.block(c, tk, tr("回程路由目标"), func() {
 		if smallButton(c, tk, tr("恢复默认"), nil).Clicked() {
 			a.saveRouteTargets(nil) // an empty list restores the shipped defaults

@@ -3,7 +3,6 @@
   "name": "English",
   "strings": {
     "%s · 令牌 %s": "%s · token %s",
-    "AI 与自动化": "AI & automation",
     "MCP 客户端的配置（粘贴到客户端的 mcpServers 设置里）：": "MCP client configuration (paste it into the client's mcpServers setting):",
     "不自动": "Never",
     "会修改数据": "Changes data",

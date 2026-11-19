@@ -60,7 +60,7 @@ func TestEveryScreenComesToRest(t *testing.T) {
 		{"tests-setup", func(a *App) { a.openTests([]string{"hk-cn2-gia"}) }},
 		{"billing", func(a *App) { a.openBilling() }},
 		{"settings", func(a *App) { a.openSettings("导入与导出") }},
-		{"settings-tests", func(a *App) { a.openSettings("测试") }},
+		{"settings-tests", func(a *App) { a.openSettings("网络测试参数") }},
 		{"settings-billing", func(a *App) { a.openSettings("费用") }},
 		{"form-new", func(a *App) { a.openForm("") }},
 		{"form-edit", func(a *App) { a.openForm("tokyo-web-01") }},

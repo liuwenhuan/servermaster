@@ -321,7 +321,7 @@ func (a *App) agentInstallBody(c *ui.Context, tk *Tokens, d *agentDialog) {
 		{tr("自定义目标"), joinOrNone(cfg.CustomTargets)},
 		{tr("路由检查"), joinOrNone(cfg.RouteTargets) + "\n" + fmt.Sprintf(tr("每 %s 一次"), routeCycleLabel(cfg.RouteIntervalMin))},
 	})
-	ui.Text(c, tr("安装后会向这些地址发少量 ping / traceroute（流量极小），不发送任何主机数据。目标可以在设置的「主机监控」页修改。")).FontSize(12).TextColor(tk.Fg)
+	ui.Text(c, tr("安装后会向这些地址发少量 ping / traceroute（流量极小），不发送任何主机数据。目标可以在设置的「主机监控代理」页修改。")).FontSize(12).TextColor(tk.Fg)
 
 	ui.Text(c, tr("需要的权限")).FontSize(11.5).FontWeight(650).TextColor(tk.Faint)
 	var root []string

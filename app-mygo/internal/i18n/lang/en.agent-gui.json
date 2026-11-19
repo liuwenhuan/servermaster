@@ -171,7 +171,6 @@
     "Windows：每次启动 PowerShell 约 0.2–0.4 秒 CPU，平均约 0.2% CPU，内存不常驻。": "Windows: starting PowerShell takes about 0.2–0.4 s of CPU per run, about 0.2% CPU on average, no resident memory.",
     "将探测的目标": "Targets that will be probed",
     "每 %s 一次": "every %s",
-    "安装后会向这些地址发少量 ping / traceroute（流量极小），不发送任何主机数据。目标可以在设置的「主机监控」页修改。": "After installing, a few pings / traceroutes are sent to these addresses (a tiny amount of traffic); no host data is sent. The targets can be changed on the Host monitoring page of the settings.",
     "需要的权限": "Privileges needed",
     "Linux 需要 root：应用会自动用 sudo 执行（用这台主机保存的登录密码）。密钥登录又没有免密 sudo 时会失败，并说明原因。": "Linux needs root: the app runs it with sudo (using the login password saved for the host). With key login and no passwordless sudo it fails and says why.",
     "Windows 需要用管理员账户登录；不会尝试绕过 UAC。": "Windows needs a login as an administrator; UAC is not circumvented.",
@@ -185,6 +184,7 @@
     "会写主机上的配置文件（需要 root，自动用 sudo）；失败的主机保持旧配置，并在结果里写明原因。": "The configuration file on each host is written (needs root; sudo is used automatically). A host that fails keeps its old configuration and the result says why.",
     "来源 主机监控服务": "Source: host monitoring service",
     "将在 %s 上安装主机监控服务。它只做记录：流量、CPU/内存/磁盘、联网是否中断、到指定目标的路由是否变化；不监听端口、不接受外部连接、不常驻。": "The host monitoring service will be installed on %s. It only records: traffic, CPU/memory/disk, internet outages and route changes to the chosen targets. It opens no port, accepts no outside connection and does not stay resident.",
-    "将在 %s 上升级主机监控服务。它只做记录：流量、CPU/内存/磁盘、联网是否中断、到指定目标的路由是否变化；不监听端口、不接受外部连接、不常驻。": "The host monitoring service will be upgraded on %s. It only records: traffic, CPU/memory/disk, internet outages and route changes to the chosen targets. It opens no port, accepts no outside connection and does not stay resident."
+    "将在 %s 上升级主机监控服务。它只做记录：流量、CPU/内存/磁盘、联网是否中断、到指定目标的路由是否变化；不监听端口、不接受外部连接、不常驻。": "The host monitoring service will be upgraded on %s. It only records: traffic, CPU/memory/disk, internet outages and route changes to the chosen targets. It opens no port, accepts no outside connection and does not stay resident.",
+    "安装后会向这些地址发少量 ping / traceroute（流量极小），不发送任何主机数据。目标可以在设置的「主机监控代理」页修改。": "After installing, a few pings / traceroutes are sent to these addresses (a tiny amount of traffic); no host data is sent. The targets can be changed on the Host monitoring agent page of the settings."
   }
 }

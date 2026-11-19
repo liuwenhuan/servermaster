@@ -239,7 +239,7 @@ func TestAgentSettingsPage(t *testing.T) {
 	fa.install("tokyo-web-01", agent.State{})
 	fa.install("fra-db-01", agent.State{})
 	a.refreshAgentStates()
-	a.openSettings("主机监控")
+	a.openSettings("主机监控代理")
 	tt := ui.NewTester(a.View, 1100, 2600)
 	settle(tt)
 	for _, s := range []string{"联网检查", "路由检查", "系统采样", "阈值告警", "下发到主机", "前往「监控与告警」"} {
@@ -318,7 +318,7 @@ func TestAgentSettingsPage(t *testing.T) {
 	}
 
 	// A failing save is shown, not lost.
-	a.openSettings("主机监控")
+	a.openSettings("主机监控代理")
 	settle(tt)
 	fa.setErr = fmt.Errorf("disk full")
 	a.settings.agf.routeCycle = 1440
@@ -743,7 +743,7 @@ func TestAgentLogNarrowWindow(t *testing.T) {
 	settle(tt)
 	shot(t, tt, "agent-install-380")
 	a.agt.dlg = nil
-	a.openSettings("主机监控")
+	a.openSettings("主机监控代理")
 	settle(tt)
 	shot(t, tt, "agent-settings-380")
 	if !tt.HasText("检查间隔") {
@@ -765,7 +765,7 @@ func TestAgentScreensDarkAndEnglish(t *testing.T) {
 	settle(tt)
 	shot(t, tt, "agent-log-dark")
 	a.agt.log = nil
-	a.openSettings("主机监控")
+	a.openSettings("主机监控代理")
 	settle(tt)
 	shot(t, tt, "agent-settings-dark")
 	a.openAgentDialog("install", []string{"tokyo-web-01"})
@@ -787,7 +787,7 @@ func TestAgentScreensDarkAndEnglish(t *testing.T) {
 			a.agt.log.showAll = true
 			a.agt.log.reload(a)
 		},
-		"settings": func() { a.agt.log = nil; a.openSettings("Host monitoring") },
+		"settings": func() { a.agt.log = nil; a.openSettings("Host monitoring agent") },
 		"install":  func() { a.settings = nil; a.openAgentDialog("install", []string{"tokyo-web-01"}) },
 		"upgrade":  func() { a.openAgentDialog("upgrade", []string{"win-build"}) },
 		"uninstall": func() {

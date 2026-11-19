@@ -1,0 +1,9 @@
+{
+  "code": "en",
+  "name": "English",
+  "strings": {
+    "主机监控代理": "Host monitoring agent",
+    "网络测试参数": "Network test settings",
+    "模型需支持 OpenAI 兼容接口；每个修改动作默认都会弹窗问你": "Models must support the OpenAI-compatible interface; every change asks you first by default"
+  }
+}

@@ -21,10 +21,9 @@ const (
 	tabAIChats
 	tabTemplates
 	tabTransfer
-	tabModels
+	tabAI
 	tabTests
 	tabBilling
-	tabExternal
 	tabAgent
 	tabPlugins
 	tabProxy
@@ -44,14 +43,13 @@ func settingsTabs() []settingsTab {
 		{tabLook, "外观", "通用", iTheme, (*App).pageLook},
 		{tabProxy, "代理", "通用", iGlobe, (*App).pageProxy},
 		{tabGroups, "分组", "通用", iFolder, (*App).pageGroups},
+		{tabAI, "AI助手", "通用", iChat, (*App).pageAI},
 		{tabUpdate, "关于与更新", "通用", iRefresh, (*App).pageUpdate},
-		{tabModels, "模型", "助手与指令", iChat, (*App).pageModels},
-		{tabTemplates, "指令", "助手与指令", iSnip, (*App).pageTemplates},
-		{tabPlugins, "插件", "助手与指令", iPlug, (*App).pagePlugins},
-		{tabExternal, "AI 与自动化", "助手与指令", iShield, (*App).pageExternal},
 		{tabMonitor, "监控与告警", "服务器运维", iBell, (*App).pageMonitor},
-		{tabTests, "测试", "服务器运维", iRoute, (*App).pageTests},
-		{tabAgent, "主机监控", "服务器运维", iPulse, (*App).pageAgent},
+		{tabTests, "网络测试参数", "服务器运维", iRoute, (*App).pageTests},
+		{tabAgent, "主机监控代理", "服务器运维", iPulse, (*App).pageAgent},
+		{tabTemplates, "指令", "服务器运维", iSnip, (*App).pageTemplates},
+		{tabPlugins, "插件", "服务器运维", iPlug, (*App).pagePlugins},
 		{tabBilling, "费用", "数据", iWallet, (*App).pageBilling},
 		{tabHistory, "执行记录", "数据", iList, (*App).pageHistory},
 		{tabAIChats, "助手对话记录", "数据", iChat, (*App).pageAIChats},
@@ -94,7 +92,8 @@ func (a *App) openSettings(tab string) {
 	}
 	s := &settingsSheet{cpu: a.th.CPU, mem: a.th.Mem, disk: a.th.Disk, aiSteps: float64(a.aiSteps()), pageState: map[string]any{}}
 	for i, t := range settingsTabs() {
-		if t.label == tab {
+		// the label as written in the source, or as the interface says it now (callers pass tr("费用") and the like)
+		if t.label == tab || tr(t.label) == tab {
 			s.tab = i
 		}
 	}

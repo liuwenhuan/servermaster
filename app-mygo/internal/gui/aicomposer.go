@@ -448,7 +448,7 @@ func (a *App) approvalItem(c *ui.Context, tk *Tokens, p *aiPanel, l assistant.Ap
 			lk.Children(func() { ui.Text(c, tr("去设置")).FontSize(11.5).TextColor(tk.Accent) })
 			if lk.Clicked() {
 				p.comp.autoOpen = false
-				a.openSettings(tr("AI 与自动化"))
+				a.openSettings(tr("AI助手"))
 			}
 		})
 	}

@@ -59,7 +59,6 @@
     "解锁 %d · 不可用 %d": "unlocked %d · blocked %d",
     "评分依据": "How it was scored",
     "较差": "Poor",
-    "还没有测过 %s 的纯净度。会把主机的公网 IP 发给第三方信誉服务（见设置的「测试」页），不会登录任何账号。": "%s purity has not been checked yet. The host's public IP is sent to third-party reputation services (see Settings > Tests); no account is used.",
     "还没有测过。会在主机上用 curl 访问这些服务的公开页面，不登录、不注册。": "Not checked yet. Opens these services' public pages with curl on the host; no login, no sign-up.",
     "选择 ": "Select ",
     "部分 %d": "partial %d",
@@ -118,6 +117,7 @@
     "来源：Team Cymru": "Source: Team Cymru",
     "来源：反向解析": "Source: reverse DNS",
     "所在网络：查询中…": "Network: asking…",
-    "仅提供网络信息，不参与评分": "Network information only; not part of the score"
+    "仅提供网络信息，不参与评分": "Network information only; not part of the score",
+    "还没有测过 %s 的纯净度。会把主机的公网 IP 发给第三方信誉服务（见设置的「网络测试参数」页），不会登录任何账号。": "%s purity has not been checked yet. The host's public IP is sent to third-party reputation services (see Settings > Network test settings); no account is used."
   }
 }

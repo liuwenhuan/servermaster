@@ -133,7 +133,7 @@ func TestQagGUIFleet(t *testing.T) {
 	settle(tt)
 
 	// ---- the settings page
-	a.openSettings("主机监控")
+	a.openSettings("主机监控代理")
 	tt2 := ui.NewTester(a.View, 1100, 2200)
 	settle(tt2)
 	for _, s := range []string{"联网检查", "路由检查", "系统采样", "阈值告警"} {

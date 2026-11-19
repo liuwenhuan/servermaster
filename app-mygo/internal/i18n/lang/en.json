@@ -237,7 +237,6 @@
     "剩余天数": "Days left",
     "助手": "Assistant",
     "助手 · 全部服务器": "Assistant · all servers",
-    "助手与指令": "Assistant & commands",
     "助手只能读取和操作这里列出的服务器": "The assistant can only read and operate the servers listed here",
     "助手可以查看和操作全部服务器": "The assistant can view and operate all servers",
     "助手暂时不可用": "The assistant is unavailable right now",
@@ -489,7 +488,6 @@
     "未分组": "Ungrouped",
     "未完成": "Unfinished",
     "未指定模型": "No model specified",
-    "未设置测速地址，请先到设置的「测试」页填写": "No speed-test address set; set one on the Tests page in Settings first",
     "本月 ": "This month ",
     "本月流量": "This month's traffic",
     "本月流量 ": "This month's traffic ",
@@ -739,7 +737,6 @@
     "还没有执行记录": "No runs yet",
     "还没有服务器": "No servers yet",
     "还没有模型": "No models yet",
-    "还没有测速地址，请在设置的「测试」页里填写": "No speed-test address yet; set one on the Tests page in Settings",
     "还没有设置每月额度。在编辑页的「费用」里填写后，这里会显示百分比和月底预测。": "No monthly quota set. Set one under \"Costs\" on the edit page and the percentage and month-end forecast appear here.",
     "还没有设置测速地址": "No speed-test address has been set",
     "还没有这台服务器的采集数据": "No data has been collected from this server yet",
@@ -817,6 +814,8 @@
     "，%d 台跳过": ", %d skipped",
     "，不计入月均。": ", not counted in the monthly average.",
     "：": ": ",
-    "；": "; "
+    "；": "; ",
+    "未设置测速地址，请先到设置的「网络测试参数」页填写": "No speed-test address set; set one on the Network test settings page in Settings first",
+    "还没有测速地址，请在设置的「网络测试参数」页里填写": "No speed-test address yet; set one on the Network test settings page in Settings"
   }
 }

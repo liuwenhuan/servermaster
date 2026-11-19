@@ -131,7 +131,7 @@ func (a *App) testSetup(c *ui.Context, tk *Tokens, p *testPanel) {
 		ui.Column(c).Gap(8).Children(func() {
 			checkRow(c, tk, "lat", tr("延迟与丢包"), fmt.Sprintf(tr("本机 TCP 连接 SSH 端口 %d 次，不经跳板机"), cfg.Count), &cfg.Latency)
 			checkRow(c, tk, "route", tr("回程路由"), fmt.Sprintf(tr("在服务器上到 %d 个节点（电信、联通、移动）各跑一次路由"), len(a.routeTargets())), &cfg.Route)
-			speed := tr("未设置测速地址，请先到设置的「测试」页填写")
+			speed := tr("未设置测速地址，请先到设置的「网络测试参数」页填写")
 			if cfg.SpeedURL != "" {
 				speed = fmt.Sprintf(tr("服务器从 %s 下载，约 %d 秒，最多 %d MB 流量"), hostOf(cfg.SpeedURL), cfg.SpeedSeconds, cfg.SpeedMaxMB)
 			}

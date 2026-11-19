@@ -411,7 +411,7 @@ func TestShareModal(t *testing.T) {
 func TestSettingsTestsPage(t *testing.T) {
 	a, _, _, _ := m34App(t)
 	tt := ui.NewTester(a.View, 1100, 1500)
-	a.openSettings("测试")
+	a.openSettings("网络测试参数")
 	settle(tt)
 	wantTexts(t, tt, "回程路由目标", "带宽测速", "延迟与丢包", "未逐个验证", "恢复默认", "添加目标", "测速文件地址", "连接次数")
 	shot(t, tt, "m3-settings-tests")

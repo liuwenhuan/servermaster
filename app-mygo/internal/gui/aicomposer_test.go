@@ -595,7 +595,7 @@ func TestComposerModelSingleAndError(t *testing.T) {
 func TestComposerSettingsDropdowns(t *testing.T) {
 	a := extFixture(t)
 	a.saveSetting(actions.KeyAssistantNotice, "high_dropped")
-	a.openSettings("AI 与自动化")
+	a.openSettings("AI助手")
 	tt := ui.NewTester(a.View, 1100, 1800)
 	settle(tt)
 	p := a.extPageState()

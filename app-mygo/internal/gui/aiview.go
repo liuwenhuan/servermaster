@@ -228,7 +228,7 @@ func (a *App) aiSetupError(c *ui.Context, tk *Tokens, p *aiPanel) {
 			ui.Text(c, tr("还没有配置模型")).FontWeight(650)
 			ui.Text(c, tr("助手需要一个兼容 OpenAI 接口的模型：云端服务，或本机运行的 Ollama。发给云端模型的内容会先在本机脱敏。")).FontSize(12.5).TextColor(tk.Muted)
 			if accentButton(c, tk, tr("去设置模型"), iGear).AlignSelf(ui.Start).Clicked() {
-				a.openSettings(tr("模型"))
+				a.openSettings(tr("AI助手"))
 				if a.Win != nil {
 					a.Win.Focus()
 				}

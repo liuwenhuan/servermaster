@@ -13,7 +13,7 @@ import (
 // the open 「AI 与自动化」 page without reopening it.
 func TestExternalPageSeesTokensMadeElsewhere(t *testing.T) {
 	a := extFixture(t)
-	a.openSettings("AI 与自动化")
+	a.openSettings("AI助手")
 	tt := ui.NewTester(a.View, 1100, 1800)
 	settle(tt)
 	if !tt.HasText("还没有令牌") {
@@ -43,7 +43,7 @@ func TestExternalPageSeesTokensMadeElsewhere(t *testing.T) {
 // The list is not read from the database every frame.
 func TestExternalPageDoesNotReadTokensEveryFrame(t *testing.T) {
 	a := extFixture(t)
-	a.openSettings("AI 与自动化")
+	a.openSettings("AI助手")
 	tt := ui.NewTester(a.View, 1100, 1800)
 	settle(tt)
 	p := a.extPageState()

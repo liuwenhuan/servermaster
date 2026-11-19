@@ -60,7 +60,7 @@ func sweepCases() []sweepCase {
 	}
 	out = append(out,
 		sweepCase{"model-add", func(t *testing.T, a *App) {
-			a.openSettings("模型")
+			a.openSettings("AI助手")
 			a.settings.modelPage().edit = &modelEdit{}
 		}},
 		sweepCase{"tpl-new", func(t *testing.T, a *App) {

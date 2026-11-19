@@ -48,7 +48,7 @@ func TestModelSettings(t *testing.T) {
 
 	for _, size := range [][2]int{{420, 830}, {1100, 760}} {
 		name := map[bool]string{true: "wide", false: "narrow"}[size[0] > 800]
-		a.openSettings("模型")
+		a.openSettings("AI助手")
 		tt := ui.NewTester(a.View, size[0], size[1])
 		settle(tt)
 		if !tt.HasText("还没有模型") && name == "narrow" {
@@ -107,7 +107,7 @@ func TestModelSettings(t *testing.T) {
 	}
 	// Two providers: the first is default; switch it.
 	tt := ui.NewTester(a.View, 1100, 720)
-	a.openSettings("模型")
+	a.openSettings("AI助手")
 	settle(tt)
 	if err := tt.Click("设为默认"); err != nil {
 		t.Fatal(err)

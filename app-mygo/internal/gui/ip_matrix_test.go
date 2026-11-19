@@ -51,7 +51,7 @@ func TestIPSettingsLayoutMatrix(t *testing.T) {
 					a, tt := flcSetup(t, w, h, s, lang)
 					ft := newFakeTests()
 					a.svc = guiServices{tests: ft, ip: newFakeIP(ft)}
-					a.openSettings("测试")
+					a.openSettings("网络测试参数")
 					settle(tt)
 					flcAudit(t, tt, w, h, s, flcName(lang, w, s)+" settings/ip")
 					if !raceOn && s == maxTextScale && w == minWindowFor(s) {

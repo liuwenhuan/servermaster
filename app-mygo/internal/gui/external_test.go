@@ -85,7 +85,7 @@ func TestPolicySettingsAreNotAIWritable(t *testing.T) {
 func TestExternalSettingsPage(t *testing.T) {
 	for _, w := range []int{1100, 420} {
 		a := extFixture(t)
-		a.openSettings("AI 与自动化")
+		a.openSettings("AI助手")
 		tt := ui.NewTester(a.View, w, 1800)
 		settle(tt)
 		for _, s := range []string{"允许外部程序连接", "自动批准", "访问令牌", "新建令牌", "最近的调用", a.controlPath()} {
@@ -99,7 +99,7 @@ func TestExternalSettingsPage(t *testing.T) {
 
 func TestExternalPageSwitchesAndTokens(t *testing.T) {
 	a := extFixture(t)
-	a.openSettings("AI 与自动化")
+	a.openSettings("AI助手")
 	tt := ui.NewTester(a.View, 1100, 1800)
 	settle(tt)
 	p := a.extPageState()

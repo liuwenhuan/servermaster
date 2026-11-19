@@ -38,7 +38,6 @@
     "权限变大时会让你重新确认": "You confirm again if the permissions grow",
     "查看模式只读：不能执行指令、开终端或改设置": "View mode is read-only: no commands, terminals or changes",
     "每 12 小时从公开汇率源获取，只发送币种代码；手填汇率优先": "Fetched every 12 h from a public source, sending only the currency code; manual rates win",
-    "每个修改动作默认都会弹窗问你": "Every change asks you in a dialog by default",
     "每天后台检查一次，只读取发布服务器上的小清单": "Checks once a day; only a small manifest is read from the release server",
     "没有汇率的币种不计入合计": "Currencies without a rate are left out of the total",
     "测试代理时顺带检查经代理连它的 SSH 端口": "Also checks reaching its SSH port through the proxy when testing",
@@ -54,7 +53,6 @@
     "连续两次不通才算中断": "Down only after two failed checks",
     "连续两次全部不通才记为中断；留空不检查": "Down only after two failed rounds on all targets; empty means no check",
     "需代理支持 SOCKS5 或 HTTP CONNECT": "The proxy must support SOCKS5 or HTTP CONNECT",
-    "需支持 OpenAI 兼容接口；API Key 只存系统钥匙串": "Must be OpenAI-compatible; API keys are kept in the system keychain only",
     "高风险和写 authorized_keys 总会问你": "High risk and writing authorized_keys always ask",
     "默认 %d；对新开的对话生效": "Default %d; applies to new conversations",
     "默认在应用里输入，AI 工具看不到；打开后可直接传": "Normally typed in the app, hidden from AI tools; on lets them pass it directly"

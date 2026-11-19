@@ -15,7 +15,7 @@ import (
 	"github.com/vpsmaster/app-mygo/internal/tokens"
 )
 
-// extPage is the state of the settings page 「AI 与自动化」.
+// extPage is the state of the external-access part of the settings page 「AI助手」.
 type extPage struct {
 	enabled, high, secrets bool   // mirrors of the switches, to see which one changed
 	ext                    int    // index into approveLevels (external callers)
@@ -105,10 +105,11 @@ func (a *App) refreshTokens(c *ui.Context, p *extPage) {
 	c.After(extTokensEvery)
 }
 
-func (a *App) pageExternal(c *ui.Context, tk *Tokens) {
+// externalBody is the access of external programs, the automatic approval, the tokens and the log: the blocks of the
+// AI assistant page below the models.
+func (a *App) externalBody(c *ui.Context, tk *Tokens) {
 	p := a.extPageState()
 	a.refreshTokens(c, p)
-	pageTitle(c, tk, tr("AI 与自动化"), tr("每个修改动作默认都会弹窗问你"))
 
 	a.block(c, tk, tr("外部接入"), nil, func() {
 		rowi(c, tk, "mcp", tr("允许外部程序连接"), "", func() {

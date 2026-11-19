@@ -162,7 +162,7 @@ func (a *App) repCard(c *ui.Context, tk *Tokens, p *testPanel, rs *resultSet) {
 			errorBox(c, tk, tr("IP 纯净度检测失败：")+r.errs[kindRep])
 		}
 		if res == nil {
-			ui.Text(c, fmt.Sprintf(tr("还没有测过 %s 的纯净度。会把主机的公网 IP 发给第三方信誉服务（见设置的「测试」页），不会登录任何账号。"), fmt.Sprintf("IPv%d", p.repVersion()))).
+			ui.Text(c, fmt.Sprintf(tr("还没有测过 %s 的纯净度。会把主机的公网 IP 发给第三方信誉服务（见设置的「网络测试参数」页），不会登录任何账号。"), fmt.Sprintf("IPv%d", p.repVersion()))).
 				FontSize(12).TextColor(tk.Muted)
 			return
 		}

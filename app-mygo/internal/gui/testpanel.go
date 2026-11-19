@@ -380,7 +380,7 @@ func (a *App) startWith(p *testPanel, cfg testConfig) {
 		p.err = tr("请至少选择一项测试")
 		return
 	case cfg.Speed && cfg.SpeedURL == "":
-		p.err = tr("还没有测速地址，请在设置的「测试」页里填写")
+		p.err = tr("还没有测速地址，请在设置的「网络测试参数」页里填写")
 		return
 	case (cfg.Rep || cfg.Media) && a.ipSvc() == nil:
 		p.err = tr("IP 纯净度和流媒体测试还没有就绪")

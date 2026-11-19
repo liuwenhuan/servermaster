@@ -99,7 +99,7 @@ func TestIPRepLevelsAndVersions(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	wantTexts(t, tt, "还没有测过 IPv6 的纯净度。会把主机的公网 IP 发给第三方信誉服务（见设置的「测试」页），不会登录任何账号。")
+	wantTexts(t, tt, "还没有测过 IPv6 的纯净度。会把主机的公网 IP 发给第三方信誉服务（见设置的「网络测试参数」页），不会登录任何账号。")
 	tt.Click("检测纯净度")
 	pumpUntil(t, a, tt, "done", func() bool { return a.test.phase == "done" })
 	settle(tt)
@@ -167,7 +167,7 @@ func TestIPSettingsSwitches(t *testing.T) {
 	a, _, fi := ipApp(t)
 	tt := ui.NewTester(a.View, 1100, 2000)
 	settle(tt)
-	a.openSettings("测试")
+	a.openSettings("网络测试参数")
 	settle(tt)
 	wantTexts(t, tt, "IP 纯净度来源", "检查 IP 信誉会把主机的公网 IP 发给下列第三方服务：DNSBL、ip-api、Team Cymru、反向解析、IPPure", "流媒体解锁", "IPPure 官网", "Team Cymru")
 	noTexts(t, tt, "申请 Key", "保存 Key", "需要 API Key", "Key 已保存")
@@ -293,7 +293,7 @@ func TestInfoOnlySourcesAreNotTableRows(t *testing.T) {
 	wantTexts(t, tt, "DNSBL", "ip-api", "IPPure", "来源：Team Cymru", "来源：反向解析", "所在网络")
 	noTexts(t, tt, "Team Cymru 折算分 —", "反向解析 折算分 —", "AS64500 · 203.0.113.0/24")
 	// the settings page keeps their switches, with the note
-	a.openSettings("测试")
+	a.openSettings("网络测试参数")
 	settle(tt)
 	wantTexts(t, tt, "Team Cymru", "启用 Team Cymru", "启用 反向解析", "仅提供网络信息，不参与评分")
 	if err := tt.Click("启用 Team Cymru"); err != nil {

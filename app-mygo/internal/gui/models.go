@@ -55,7 +55,9 @@ func (e *modelEdit) provider() store.Provider {
 	return store.Provider{ID: e.id, Kind: "openai", Name: e.name, BaseURL: e.url, Model: e.model, Trusted: e.local}
 }
 
-func (a *App) pageModels(c *ui.Context, tk *Tokens) {
+// pageAI is the AI assistant page: the models the assistant uses, below them how it behaves, and then the access of
+// external programs, the automatic approval, the tokens and the log. A model being edited takes the whole page.
+func (a *App) pageAI(c *ui.Context, tk *Tokens) {
 	ms := a.settings.modelPage()
 	if !ms.loaded {
 		ms.reload(a)
@@ -64,7 +66,13 @@ func (a *App) pageModels(c *ui.Context, tk *Tokens) {
 		a.modelEditor(c, tk, ms)
 		return
 	}
-	pageTitle(c, tk, tr("模型"), tr("需支持 OpenAI 兼容接口；API Key 只存系统钥匙串"))
+	pageTitle(c, tk, tr("AI助手"), tr("模型需支持 OpenAI 兼容接口；每个修改动作默认都会弹窗问你"))
+	a.modelsBody(c, tk, ms)
+	a.externalBody(c, tk)
+}
+
+// modelsBody is the models and the assistant's behaviour: the blocks of the page below its title.
+func (a *App) modelsBody(c *ui.Context, tk *Tokens, ms *modelState) {
 	errorBox(c, tk, ms.err)
 	ui.Row(c).Gap(8).Wrap().Children(func() {
 		if accentButton(c, tk, tr("添加模型"), iPlus).Clicked() {
