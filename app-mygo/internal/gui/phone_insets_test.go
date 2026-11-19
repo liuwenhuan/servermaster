@@ -238,22 +238,14 @@ func TestDetailTerminalButtonWordByPlatform(t *testing.T) {
 	}
 }
 
-// The cycle totals lose their label on a phone and keep it on a desktop.
-func TestCycleTextByPlatform(t *testing.T) {
-	a := fixture(t)
+// The cycle totals have no label before them, on a desktop and on a phone alike.
+func TestCycleTextHasNoLabel(t *testing.T) {
 	ti := trafficInfo{RX: 155_200_000_000, TX: 183_100_000_000}
-	old := onPhone
-	t.Cleanup(func() { onPhone = old })
-	onPhone = func() bool { return false }
-	if got := a.cycleTextFor(ti, true); got != "本周期 ↑183.1G ↓155.2G" {
-		t.Errorf("desktop: %q", got)
+	if got := cycleText(ti, true); got != "↑183.1G ↓155.2G" {
+		t.Errorf("with data: %q", got)
 	}
-	onPhone = func() bool { return true }
-	if got := a.cycleTextFor(ti, true); got != "↑183.1G ↓155.2G" {
-		t.Errorf("phone: %q", got)
-	}
-	if got := a.cycleTextFor(ti, false); got != "↑— ↓—" {
-		t.Errorf("phone without data: %q", got)
+	if got := cycleText(ti, false); got != "↑— ↓—" {
+		t.Errorf("without data: %q", got)
 	}
 }
 

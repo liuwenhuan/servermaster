@@ -64,10 +64,10 @@ func TestCardFormatters(t *testing.T) {
 func TestCycleTextAndTip(t *testing.T) {
 	ti := trafficInfo{RX: 155_200_000_000, TX: 183_100_000_000,
 		Start: time.Date(2026, 11, 1, 0, 0, 0, 0, time.Local), End: time.Date(2026, 12, 1, 0, 0, 0, 0, time.Local)}
-	if got := cycleText(ti, true); got != "本周期 ↑183.1G ↓155.2G" {
+	if got := cycleText(ti, true); got != "↑183.1G ↓155.2G" {
 		t.Errorf("cycleText = %q", got)
 	}
-	if got := cycleText(trafficInfo{}, false); got != "本周期 ↑— ↓—" {
+	if got := cycleText(trafficInfo{}, false); got != "↑— ↓—" {
 		t.Errorf("no data: %q", got)
 	}
 	if got := cycleTip(ti, true); got != "计费周期 11/1 – 11/30（没设置账单周期时按自然月）" {

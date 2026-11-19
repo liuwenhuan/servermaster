@@ -68,7 +68,7 @@ func (a *App) trafficCell(tk *Tokens, id string) metricCell {
 	if !ok {
 		return m
 	}
-	m.have, m.sub = true, tr("已用 ")+traffic.FormatBytes(ti.Used)+" / "
+	m.have, m.sub = true, traffic.FormatBytes(ti.Used)+" / "
 	if ti.Quota > 0 {
 		m.v, m.meter = ti.pct(), true
 		m.warn = m.v >= thresholds.TrafficWarn
@@ -148,7 +148,7 @@ func (a *App) trafficLine(c *ui.Context, tk *Tokens, id string, sn monitor.Snaps
 		}
 		ui.Spacer(c)
 		ti, ok := a.trafficCache[id]
-		cyc := ui.Text(c.Key("cyc-"+id), a.cycleTextFor(ti, ok)).FontSize(netLineSize).TextColor(tk.Muted).Font(fontMono).FontFeatures("tnum").SingleLine().Shrink(1).MinWidth(0)
+		cyc := ui.Text(c.Key("cyc-"+id), cycleText(ti, ok)).FontSize(netLineSize).TextColor(tk.Muted).Font(fontMono).FontFeatures("tnum").SingleLine().Shrink(1).MinWidth(0)
 		if tip := cycleTip(ti, ok); tip != "" {
 			cyc.Tooltip(tip)
 		}
@@ -158,20 +158,9 @@ func (a *App) trafficLine(c *ui.Context, tk *Tokens, id string, sn monitor.Snaps
 // netLineSize is the size of the speed line's text.
 const netLineSize = 11
 
-// cycleText is "本周期 ↑183.1G ↓155.2G": what the host sent and received in the current billing period.
+// cycleText is "↑183.1G ↓155.2G": what the host sent and received in the current billing period. There is no label
+// before it: the speeds before it end in /s, these in K, M or G, and the tooltip (cycleTip) says which period.
 func cycleText(ti trafficInfo, ok bool) string {
-	if !ok {
-		return tr("本周期 ↑— ↓—")
-	}
-	return fmt.Sprintf(tr("本周期 ↑%s ↓%s"), compactBytes(ti.TX), compactBytes(ti.RX))
-}
-
-// cycleTextFor is cycleText for the platform: a phone's card is too narrow for the label next to the speeds, so it shows
-// the two totals alone (the speeds before them end in /s, these in K, M or G, and the tooltip says which period).
-func (a *App) cycleTextFor(ti trafficInfo, ok bool) string {
-	if !a.isPhone() {
-		return cycleText(ti, ok)
-	}
 	if !ok {
 		return "↑— ↓—"
 	}

@@ -68,7 +68,7 @@ func TestCycleTotalsHoverShowsThePeriod(t *testing.T) {
 		Start: time.Date(2026, 11, 1, 0, 0, 0, 0, time.Local), End: time.Date(2026, 12, 1, 0, 0, 0, 0, time.Local)}} // no quota
 	a.Win = nil
 	tt.Frame()
-	r, ok := tt.Find("本周期 ↑33G ↓20G")
+	r, ok := tt.Find("↑33G ↓20G")
 	if !ok {
 		t.Fatalf("no period totals: %q", tt.Texts())
 	}

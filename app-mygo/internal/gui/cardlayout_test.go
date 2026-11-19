@@ -68,7 +68,7 @@ func TestCardLayout(t *testing.T) {
 	settle(tt)
 	texts := strings.Join(tt.Texts(), "|")
 	for _, s := range []string{
-		"在线 41 天", "JP · 东京", "本周期 ↑183.1G ↓155.2G", "已用 338.3 GB / ∞", "硬盘", "内存", "CPU", "负载",
+		"在线 41 天", "JP · 东京", "↑183.1G ↓155.2G", "338.3 GB / ∞", "硬盘", "内存", "CPU", "负载",
 		"三网 · 回程", "最近 30 次 · 现在 / 平均", "延迟", "丢包", "166ms", "161ms", "CN2", "0.0%", "还没有测试数据", "立即进行测试",
 	} {
 		if !tt.HasText(s) {
@@ -297,7 +297,7 @@ func TestTrafficLineStaysOnOneLine(t *testing.T) {
 		tt := ui.NewTester(a.View, w, 900)
 		settle(tt)
 		shot(t, tt, fmt.Sprintf("trafficline-%d", w))
-		cyc, ok := tt.Find("本周期 ↑183.1G ↓155.2G")
+		cyc, ok := tt.Find("↑183.1G ↓155.2G")
 		if !ok {
 			t.Fatalf("w=%d: the period totals were cut: %q", w, tt.Texts())
 		}
