@@ -105,7 +105,6 @@ type App struct {
 	groupOrder   []string           // saved tab order
 	groupExtra   []string           // groups created by the user that have no server yet
 	systemDark   bool
-	barBtnW      float32             // when set, the width of the icon buttons (the phone's one-line bar)
 	scrollHost   string              // the host to bring to the middle of the list (hostscroll.go)
 	hold         holdState           // the press on a card on a phone (reorder.go)
 	barStyle     mygo.BarStyle       // the system bars' icon colour last asked for (phonebars.go)
@@ -656,10 +655,6 @@ func (a *App) titleBar(c *ui.Context, tk *Tokens, w float32) {
 	a.mainBar.win = a.Win
 	a.bar = &a.mainBar
 	defer func() { a.bar = nil }()
-	if a.mergedBar() {
-		a.phoneTitleBar(c, tk, w)
-		return
-	}
 	row := a.surface(ui.Row(c).Height(titleBarHeight).Shrink(0).Padding(0, 8, 0, 14).Gap(4), tk).
 		BorderWidth(0, 0, 1, 0).BorderColor(tk.Line).DragWindow()
 	row.Children(func() {
@@ -706,10 +701,6 @@ func (a *App) iconButtonCore(c *ui.Context, tk *Tokens, svg *ui.SVG, label, tip 
 	if a.isPhone() {
 		size = phoneTouchMin
 	}
-	width := size
-	if a.barBtnW > 0 { // the phone's one-line bar (titlebarphone.go)
-		width = a.barBtnW
-	}
 	b := ui.ButtonBase(c).Height(size).Padding(0, 8).Radius(7).Gap(6).Cursor(ui.CursorPointer)
 	if below {
 		a.tipBelow(c, tk, b, tip)
@@ -717,7 +708,7 @@ func (a *App) iconButtonCore(c *ui.Context, tk *Tokens, svg *ui.SVG, label, tip 
 		a.tooltip(c, tk, b, tip)
 	}
 	if label == "" {
-		b.Width(width).Padding(0)
+		b.Width(size).Padding(0)
 	}
 	bg := ui.Transparent
 	switch {

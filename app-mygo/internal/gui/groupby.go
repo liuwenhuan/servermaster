@@ -204,19 +204,14 @@ func (a *App) groupByPicker(c *ui.Context, tk *Tokens, compact bool) {
 			ui.Icon(c, iDown).FontSize(13).TextColor(tk.Faint)
 		}
 	})
-	b.PopoverMenuButton(a.groupByItems, a.menuLook(tk))
-}
-
-// groupByItems are the ways of grouping, as menu items: the picker's menu, and on a phone a submenu of the group
-// picker's (the picker's button gives way there).
-func (a *App) groupByItems(m *ui.Menu) {
-	by := a.curGroupBy()
-	for _, o := range groupby.All {
-		if o == groupby.None {
-			m.Separator()
+	b.PopoverMenuButton(func(m *ui.Menu) {
+		for _, o := range groupby.All {
+			if o == groupby.None {
+				m.Separator()
+			}
+			if m.Item(o.Label()).Icon(menuIcon(groupByIcon(o))).Checked(o == by).Chosen() {
+				a.setGroupBy(o, true)
+			}
 		}
-		if m.Item(o.Label()).Icon(menuIcon(groupByIcon(o))).Checked(o == by).Chosen() {
-			a.setGroupBy(o, true)
-		}
-	}
+	}, a.menuLook(tk))
 }
