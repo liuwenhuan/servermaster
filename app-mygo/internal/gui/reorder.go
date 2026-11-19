@@ -42,6 +42,8 @@ type dndState struct {
 const (
 	holdToDrag = 450 * time.Millisecond
 	holdSlop   = 10
+	// holdClickGrace is how long after a swipe moved over a card a release on it still counts as the end of the swipe.
+	holdClickGrace = 350 * time.Millisecond
 )
 
 // holdState follows the press on a card on a phone.
@@ -140,6 +142,7 @@ func (a *App) holdArmed(id string, dx, dy float32) bool {
 		*h = holdState{id: id, at: a.fnow}
 	}
 	if h.scroll {
+		a.dndUntil = a.fnow.Add(holdClickGrace) // a swipe that ends on the card is no click on it
 		return false
 	}
 	if a.fnow.Sub(h.at) >= holdToDrag {
@@ -148,6 +151,7 @@ func (a *App) holdArmed(id string, dx, dy float32) bool {
 	h.moved += float32(math.Abs(float64(dx)) + math.Abs(float64(dy)))
 	if h.moved > holdSlop {
 		h.scroll = true
+		a.dndUntil = a.fnow.Add(holdClickGrace)
 	}
 	return false
 }

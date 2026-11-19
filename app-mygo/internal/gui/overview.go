@@ -79,7 +79,11 @@ func (a *App) groupPicker(c *ui.Context, tk *Tokens, compact bool) {
 	}
 	tip := fmt.Sprintf(tr("按%s筛选"), a.curGroupBy().Label())
 	// The picker gives way when the row is tight (long group names are cut short), so the buttons after it always fit.
-	b := ui.ButtonBase(c.Key("group-pick")).Height(30).Padding(0, 8, 0, 10).Radius(8).Row().AlignItems(ui.Center).Gap(6).
+	pad, gap := float32(10), float32(6)
+	if compact { // a narrow window: the touch-sized buttons beside the picker leave it so little room that two characters were cut to "…"
+		pad, gap = 7, 3
+	}
+	b := ui.ButtonBase(c.Key("group-pick")).Height(30).Padding(0, pad-2, 0, pad).Radius(8).Row().AlignItems(ui.Center).Gap(gap).
 		Background(tk.Panel).Border(1, tk.Line).Cursor(ui.CursorPointer).Shrink(1).MinWidth(0).MaxWidth(240).
 		Tooltip(tip).Label(tr("按分组筛选"))
 	if b.Hovered() {

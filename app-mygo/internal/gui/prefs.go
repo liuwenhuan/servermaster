@@ -151,7 +151,7 @@ func (a *App) langMode() string {
 // applyLang makes the saved language the one the interface uses.
 func (a *App) applyLang() {
 	if m := a.langMode(); m == "auto" {
-		i18n.Set(i18n.FromSystem(i18n.SystemLanguages()))
+		i18n.Set(i18n.FromSystem(systemTags()))
 	} else {
 		i18n.Set(i18n.Lang(m))
 	}

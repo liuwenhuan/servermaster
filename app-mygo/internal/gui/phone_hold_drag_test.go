@@ -37,10 +37,14 @@ func TestPhoneCardIsPickedUpByLongPressOnly(t *testing.T) {
 	if a.dragging() || a.lifted("tokyo-web-01") {
 		t.Fatal("a swipe over a card picked it up: the list could not be scrolled")
 	}
-	tt.Release(200, 300)
+	f, _ := tt.Find("tokyo-web-01")
+	tt.Release(f.X+f.W/2, f.Y+f.H/2) // the finger lifts over the same card
 	settle(tt)
 	if a.dnd != nil {
 		t.Errorf("a swipe left a drag behind: %+v", a.dnd)
+	}
+	if a.detail != "" {
+		t.Errorf("a swipe that ended on a card opened its detail: %q", a.detail)
 	}
 
 	a = fixture(t)

@@ -218,8 +218,17 @@ func TestDetailTerminalButtonWordByPlatform(t *testing.T) {
 		tt := ui.NewTester(a.View, 390, 1500)
 		a.openDetail("tokyo-web-01")
 		settle(tt)
-		short := len(byName(tt, "终端")) > 0
-		long := len(byName(tt, "打开终端")) > 0
+		// the card's own icon button (small, behind a phone's covering panel) is named 打开终端 too: only the wide text
+		// buttons of the detail count
+		wide := func(name string) bool {
+			for _, r := range byName(tt, name) {
+				if r.W > 60 {
+					return true
+				}
+			}
+			return false
+		}
+		short, long := wide("终端"), wide("打开终端")
 		if phone && (!short || long) {
 			t.Errorf("phone: the short word, not the long one (short=%v long=%v)", short, long)
 		}

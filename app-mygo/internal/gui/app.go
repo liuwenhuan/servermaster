@@ -270,6 +270,7 @@ func (a *App) Load(ctx context.Context) error {
 		cb.act = a.formActionCtx
 	}
 	a.loadPrefs()
+	a.followSystemLanguage()
 	list, err := a.Core.Reload(ctx)
 	if err != nil {
 		return err
