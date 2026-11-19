@@ -59,7 +59,10 @@ type fmPane struct {
 	trunc   bool
 	width   float32 // the pane's width in this frame (columns that do not fit are left out)
 
-	list    ui.ListState
+	// list is replaced, not cleared, when the folder changes: the toolkit may still hold a press on one of the old rows
+	// (a double click opens the folder with the button down), and that press reads this state's frame in the frames
+	// that follow. A state zeroed in place made it a nil pointer and ended the application.
+	list    *ui.ListState
 	sel     ui.Selection[string]
 	cur     int
 	sort    ui.SortOrder
@@ -72,7 +75,7 @@ type fmPane struct {
 }
 
 func newPane(fw *fmWin, side int, host string) *fmPane {
-	p := &fmPane{fw: fw, side: side, host: host, cur: -1, sort: ui.SortOrder{Column: "name"}}
+	p := &fmPane{fw: fw, side: side, host: host, cur: -1, sort: ui.SortOrder{Column: "name"}, list: new(ui.ListState)}
 	p.hidden = fw.app.fmHiddenSetting()
 	p.setHost(host)
 	return p
@@ -189,7 +192,7 @@ func (p *fmPane) loaded(seq int, l fmListing, err error) {
 	p.entries, p.dirty = l.Entries, true
 	if changed {
 		p.sel.Clear()
-		p.list = ui.ListState{}
+		p.list = new(ui.ListState)
 		p.cur = -1
 	}
 	p.fw.invalidate()
@@ -471,7 +474,7 @@ func (p *fmPane) switchTo(host string) {
 	p.setHost(host)
 	p.path, p.home, p.entries, p.rows = "", "", nil, nil
 	p.sel.Clear()
-	p.list = ui.ListState{}
+	p.list = new(ui.ListState)
 	p.start()
 }
 
@@ -687,7 +690,7 @@ func (p *fmPane) table(c *ui.Context, tk *Tokens) {
 			return d
 		}
 		p.list.CellMenu = func(m *ui.Menu, row, _ int) { p.menu(m, row, rows) }
-		t := ui.Table(c.Key(fmt.Sprintf("tbl-%s-%s", p.host, p.path)), &p.list, cols, len(rows), func(row, col int) {
+		t := ui.Table(c.Key(fmt.Sprintf("tbl-%s-%s", p.host, p.path)), p.list, cols, len(rows), func(row, col int) {
 			e := rows[row]
 			// a chosen row is drawn in the accent color: its texts keep the table's own (contrasting) color
 			on := p.sel.Has(e.Name)
