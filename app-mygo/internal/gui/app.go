@@ -487,10 +487,13 @@ func (a *App) View(c *ui.Context) {
 				bottom += selbarReserve(w)
 			}
 			// the root sits inside the system bars, so the title bar and the status bar are that far in
-			back := ui.Column(c).Absolute().Left(a.safeLeft).Top(a.safeTop + titleBarHeight).Right(a.safeRight).Bottom(a.safeBottom + bottom).Background(tk.Win).Modal()
+			back := ui.Column(c).Absolute().Left(a.safeLeft).Top(a.safeTop + titleBarHeight).Right(a.safeRight).Bottom(a.safeBottom + bottom).Background(tk.Win)
 			back.Children(func() { a.panel(c, tk, w-a.safeLeft-a.safeRight, false) })
-			if back.OverlayShortcut(0, ui.KeyEscape) {
-				a.closePanel()
+			if !a.isPhone() { // a phone's back key is the window's Escape shortcut (an overlay's own is not what the system back asks for)
+				back.Modal()
+				if back.OverlayShortcut(0, ui.KeyEscape) {
+					a.closePanel()
+				}
 			}
 		})
 	}

@@ -403,7 +403,11 @@ func (a *App) card(c *ui.Context, tk *Tokens, s store.Server, i int) {
 					pill.Tooltip(tr("在线 ") + uptime(sn.Uptime))
 				}
 			} else if sn.Uptime > 0 {
-				ui.Text(c.Key("up-"+s.ID), tr("在线 ")+uptime(sn.Uptime)).FontSize(11.5).TextColor(tk.Faint).SingleLine().Shrink(0)
+				up := tr("在线 ") + uptime(sn.Uptime)
+				if a.isPhone() { // the touch-sized menu button leaves the name too little room: the days alone, the word "online" would cut the name
+					up = uptime(sn.Uptime)
+				}
+				ui.Text(c.Key("up-"+s.ID), up).FontSize(11.5).TextColor(tk.Faint).SingleLine().Shrink(0).Label(tr("在线 ") + uptime(sn.Uptime))
 			}
 			name := osLabel(sn, s)
 			ui.Image(c.Key("os-"+s.ID), osIcon(osOf(sn, s))).Size(18, 18).Shrink(0).Tooltip(name).Label(name)

@@ -172,7 +172,7 @@ func (a *App) liveChart(c *ui.Context, tk *Tokens, sn monitor.Snapshot) {
 			ty := chart.Y(pr, th)
 			p.StrokePath((&ui.Path{}).MoveTo(pr.X, ty).LineTo(pr.X+pr.W, ty).Dash(0, 4, 4), 1, tk.Warn.Alpha(0.7))
 			if len(vals) < 2 {
-				p.Text(pr.X+pr.W/2-40, pr.Y+pr.H/2-8, tr("等待第二次采样…"), 12, tk.Faint)
+				waitingForSample(p, pr, tk.Faint)
 				return
 			}
 			n := monitor.HistoryLen

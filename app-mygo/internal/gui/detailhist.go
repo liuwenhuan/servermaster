@@ -63,7 +63,7 @@ func seriesChart(c *ui.Context, tk *Tokens, vals1, vals2 []float64, top float64,
 			p.Text(r.X+6, y-7, label(top*float64(g)), 10, tk.Faint)
 		}
 		if len(vals1) < 2 {
-			p.Text(pr.X+pr.W/2-40, pr.Y+pr.H/2-8, tr("等待第二次采样…"), 12, tk.Faint)
+			waitingForSample(p, pr, tk.Faint)
 			return
 		}
 		line := func(vals []float64, col ui.Color, fill bool) {
