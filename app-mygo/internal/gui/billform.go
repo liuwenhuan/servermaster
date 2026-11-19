@@ -179,7 +179,7 @@ func (a *App) billingFields(c *ui.Context, tk *Tokens, f *serverForm) {
 	for i, ch := range cycleChoices {
 		labels[i] = tr(ch.label)
 	}
-	field(tr("周期"), "", func() { ui.Segmented(c, &b.cycleIdx, labels...).FillEqually() })
+	field(tr("周期"), "", func() { a.segmentedFit(c, tk, "bill-cycle", &b.cycleIdx, a.formInnerWidth(), true, labels...) })
 	ui.Row(c.Key("bill-due")).Gap(10).AlignItems(ui.Start).Children(func() {
 		ui.Column(c).Grow(1).Basis(0).MinWidth(0).Children(func() {
 			field(tr("下次到期日"), "", func() {
@@ -225,7 +225,7 @@ func (a *App) billingFields(c *ui.Context, tk *Tokens, f *serverForm) {
 	for i, m := range modeChoices {
 		ml[i] = tr(m.label)
 	}
-	field(tr("计费口径"), "", func() { ui.Segmented(c, &b.modeIdx, ml...).FillEqually() })
+	field(tr("计费口径"), "", func() { a.segmentedFit(c, tk, "bill-mode", &b.modeIdx, a.formInnerWidth(), true, ml...) })
 }
 
 // saveBilling stores the group after the server is saved. It runs on the save goroutine.

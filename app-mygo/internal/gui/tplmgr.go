@@ -294,12 +294,15 @@ func (a *App) templateEditor(c *ui.Context, tk *Tokens, ts *tplState) {
 		for i, p := range e.params {
 			i, p := i, p
 			ui.Column(c.Key(fmt.Sprintf("tp-%d", i))).Padding(9, 12).Gap(6).BorderWidth(1, 0, 0, 0).BorderColor(tk.Line).Children(func() {
-				ui.Row(c).Gap(6).Children(func() {
-					ui.TextInput(c.Key("pn"), &p.name).Placeholder(tr("参数名")).Grow(1).MinWidth(0)
-					ui.Segmented(c.Key("pt"), &p.typ, tr("文本"), tr("整数"), tr("开关"))
-					if a.iconButton(c, tk, iTrash, "", tr("删除参数"), false, 0).Clicked() {
-						e.params = append(e.params[:i], e.params[i+1:]...)
-					}
+				// the name keeps room to type in: the type switch and the delete button go to the next line when it is short
+				ui.Row(c).GapX(6).GapY(6).Wrap().AlignItems(ui.Center).Children(func() {
+					ui.TextInput(c.Key("pn"), &p.name).Placeholder(tr("参数名")).Grow(1).Basis(110).MinWidth(0)
+					ui.Row(c).Gap(6).Shrink(0).AlignItems(ui.Center).Children(func() {
+						ui.Segmented(c.Key("pt"), &p.typ, tr("文本"), tr("整数"), tr("开关"))
+						if a.iconButton(c, tk, iTrash, "", tr("删除参数"), false, 0).Clicked() {
+							e.params = append(e.params[:i], e.params[i+1:]...)
+						}
+					})
 				})
 				ui.Row(c).Gap(6).Children(func() {
 					ui.TextInput(c.Key("pd"), &p.def).Placeholder(tr("默认值")).Width(110)

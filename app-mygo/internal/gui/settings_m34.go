@@ -224,7 +224,8 @@ func (a *App) pageBilling(c *ui.Context, tk *Tokens) {
 	pageTitle(c, tk, tr("费用与提醒"), "")
 	a.block(c, tk, tr("基准币种与汇率"), nil, func() {
 		rowi(c, tk, "base", tr("基准币种"), "", func() {
-			ui.Combobox(c, &b.base, currencyList).Width(110)
+			// the arrow of a Combobox with its own Width lies outside it; in a column of that width it is inside the box
+			ui.Column(c).Width(110).Children(func() { ui.Combobox(c, &b.base, currencyList).FillWidth() })
 		})
 		rowi(c, tk, "fxauto", tr("自动获取汇率"), tr("每 12 小时从公开汇率源获取，只发送币种代码；手填汇率优先"), func() {
 			ui.Switch(c.Key("on"), &b.auto).Label(tr("自动获取汇率"))
