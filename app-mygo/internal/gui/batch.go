@@ -391,6 +391,17 @@ func pill(c *ui.Context, text string, fg, bg ui.Color) {
 	ui.Text(c, text).FontSize(11).FontWeight(600).Padding(1, 7).Radius(999).Background(bg).TextColor(fg).Shrink(0)
 }
 
+// fingerH gives a button its height: h on a desktop (0 keeps the default), at least 38 DIPs on a phone.
+func fingerH(b ui.Element, h float32) ui.Element {
+	if onPhone() {
+		return b.Height(max(h, 38))
+	}
+	if h > 0 {
+		return b.Height(h)
+	}
+	return b
+}
+
 func (a *App) batchPanel(c *ui.Context, tk *Tokens, width float32, docked bool) {
 	b := a.batch
 	sheet := a.surface(ui.Column(c.Key("batch")).Width(width).Shrink(0), tk)
@@ -445,14 +456,15 @@ func (a *App) batchPanel(c *ui.Context, tk *Tokens, width float32, docked bool) 
 		if b.view != "" {
 			return // the history has its buttons in the body
 		}
-		ui.Row(c).Padding(10, 14).Gap(8).BorderWidth(1, 0, 0, 0).BorderColor(tk.Line).Children(func() {
+		// The bar wraps: on a phone or in a narrow panel its buttons do not fit one line, and the rest goes under.
+		ui.Row(c).Padding(10, 14).Gap(8).Wrap().BorderWidth(1, 0, 0, 0).BorderColor(tk.Line).Children(func() {
 			if b.run == nil {
 				_, lvl, err := a.plan(b)
 				label := fmt.Sprintf(tr("在 %d 台上执行"), len(b.targets))
 				if lvl == risk.High && b.confirmHigh {
 					label = tr("确认执行（高风险）")
 				}
-				btn := ui.PrimaryButton(c, label).Grow(1).Disabled(err != nil && b.tplIdx < len(b.tpls) && false)
+				btn := fingerH(ui.PrimaryButton(c, label), 0).Grow(1).Basis(120).MinWidth(0).Disabled(err != nil && b.tplIdx < len(b.tpls) && false)
 				if lvl == risk.High && b.confirmHigh {
 					btn.Background(tk.Bad)
 				}
@@ -469,23 +481,27 @@ func (a *App) batchPanel(c *ui.Context, tk *Tokens, width float32, docked bool) 
 				return
 			}
 			if b.phase == "done" {
-				if ui.Button(c, tr("复制结果")).Tooltip(tr("Markdown 格式，可直接贴到聊天或工单里")).Clicked() {
-					c.WriteClipboard(a.batchReport(b))
-					c.Toast(tr("已复制执行结果（Markdown）"))
-				}
-				if ui.Button(c, tr("执行历史")).Tooltip(tr("这些主机以前的执行记录")).Clicked() {
-					b.toggleHist()
-				}
-				ui.Spacer(c)
-				if ui.Button(c, tr("重新设置")).Clicked() {
-					b.run, b.items, b.phase = nil, nil, ""
-				}
-				if ui.PrimaryButton(c, tr("完成")).Clicked() {
-					a.closeBatch()
-				}
+				// two groups: the second goes under the first when both do not fit, and keeps to the right
+				ui.Row(c.Key("done-a")).Gap(8).Wrap().Children(func() {
+					if fingerH(ui.Button(c, tr("复制结果")), 0).Tooltip(tr("Markdown 格式，可直接贴到聊天或工单里")).Clicked() {
+						c.WriteClipboard(a.batchReport(b))
+						c.Toast(tr("已复制执行结果（Markdown）"))
+					}
+					if fingerH(ui.Button(c, tr("执行历史")), 0).Tooltip(tr("这些主机以前的执行记录")).Clicked() {
+						b.toggleHist()
+					}
+				})
+				ui.Row(c.Key("done-b")).Gap(8).Wrap().Grow(1).Justify(ui.End).Children(func() {
+					if fingerH(ui.Button(c, tr("重新设置")), 0).Clicked() {
+						b.run, b.items, b.phase = nil, nil, ""
+					}
+					if fingerH(ui.PrimaryButton(c, tr("完成")), 0).Clicked() {
+						a.closeBatch()
+					}
+				})
 				return
 			}
-			if ui.Button(c, tr("停止")).Clicked() {
+			if fingerH(ui.Button(c, tr("停止")), 0).Clicked() {
 				b.run.Cancel()
 			}
 		})
@@ -713,12 +729,12 @@ func (a *App) batchProgress(c *ui.Context, tk *Tokens, b *batchSheet) {
 		first, _ := a.Core.Server(b.targets[0])
 		ui.Column(c).Gap(8).Padding(10, 12).Radius(8).Background(tk.AccentWeak).Children(func() {
 			ui.RichText(c, ui.Span{Text: tr("试运行成功"), Weight: 650}, ui.Span{Text: fmt.Sprintf(tr(" · %s 已完成。继续执行其余 %d 台？"), first.Alias, len(b.targets)-1)}).FontSize(12.5)
-			ui.Row(c).Gap(8).Children(func() {
-				if ui.PrimaryButton(c, tr("继续执行")).Height(28).Clicked() {
+			ui.Row(c).Gap(8).Wrap().Children(func() {
+				if fingerH(ui.PrimaryButton(c, tr("继续执行")), 28).Clicked() {
 					b.run.Continue(true)
 					b.phase = "running"
 				}
-				if ui.Button(c, tr("停止")).Height(28).Clicked() {
+				if fingerH(ui.Button(c, tr("停止")), 28).Clicked() {
 					b.run.Continue(false)
 				}
 			})
@@ -726,12 +742,12 @@ func (a *App) batchProgress(c *ui.Context, tk *Tokens, b *batchSheet) {
 	case "paused":
 		ui.Column(c).Gap(8).Padding(10, 12).Radius(8).Background(tk.WarnWeak).Children(func() {
 			ui.Text(c, tr("有机器执行失败，已暂停：不再启动新的任务，正在执行的会继续完成。")).FontSize(12.5).TextColor(tk.Warn)
-			ui.Row(c).Gap(8).Children(func() {
-				if ui.Button(c, tr("继续其余")).Height(28).Clicked() {
+			ui.Row(c).Gap(8).Wrap().Children(func() {
+				if fingerH(ui.Button(c, tr("继续其余")), 28).Clicked() {
 					b.run.Continue(true)
 					b.phase = "running"
 				}
-				if ui.Button(c, tr("停止剩余")).Height(28).Clicked() {
+				if fingerH(ui.Button(c, tr("停止剩余")), 28).Clicked() {
 					b.run.Continue(false)
 				}
 			})
@@ -843,28 +859,30 @@ func (a *App) runBar(c *ui.Context, tk *Tokens, b *batchSheet) {
 	bar := a.surface(ui.Column(c).Shrink(0).Margin(0, 14, 12, 14).Padding(8, 8, 8, 14).Gap(6).Radius(12), tk).
 		Border(1, tk.Line).Shadow(0, 8, 24, -8, ui.RGBA(0, 0, 0, 0.25))
 	bar.Children(func() {
-		ui.Row(c).Gap(8).Children(func() {
-			ui.RichText(c, ui.Span{Text: b.title, Weight: 650}, ui.Span{Text: fmt.Sprintf(tr(" · %d/%d 完成"), done, len(b.items))}).FontSize(12.5).Grow(1)
-			if fail > 0 {
-				ui.Textf(c, tr("%d 失败"), fail).FontSize(12).TextColor(tk.Bad)
-			}
-			switch b.phase {
-			case "gate":
-				ui.Text(c, tr("等你确认")).FontSize(12).TextColor(tk.Accent)
-			case "paused":
-				ui.Text(c, tr("已暂停")).FontSize(12).TextColor(tk.Warn)
-			case "done":
-				ui.Text(c, tr("已结束")).FontSize(12).TextColor(tk.Muted)
-			}
-			if ui.Button(c, tr("展开")).Height(26).Clicked() {
-				a.showBatch(b)
-			}
-			if !b.running() && a.iconButton(c, tk, iX, "", tr("知道了"), false, 0).Clicked() {
-				b.unseen = false
-				if a.batch == b {
-					a.batch = nil
+		ui.Row(c).Gap(8).Wrap().AlignItems(ui.Center).Children(func() {
+			ui.RichText(c, ui.Span{Text: b.title, Weight: 650}, ui.Span{Text: fmt.Sprintf(tr(" · %d/%d 完成"), done, len(b.items))}).FontSize(12.5).Grow(1).Basis(120).MinWidth(0)
+			ui.Row(c.Key("rb-end")).Gap(8).Shrink(0).AlignItems(ui.Center).Children(func() {
+				if fail > 0 {
+					ui.Textf(c, tr("%d 失败"), fail).FontSize(12).TextColor(tk.Bad)
 				}
-			}
+				switch b.phase {
+				case "gate":
+					ui.Text(c, tr("等你确认")).FontSize(12).TextColor(tk.Accent)
+				case "paused":
+					ui.Text(c, tr("已暂停")).FontSize(12).TextColor(tk.Warn)
+				case "done":
+					ui.Text(c, tr("已结束")).FontSize(12).TextColor(tk.Muted)
+				}
+				if fingerH(ui.Button(c, tr("展开")), 26).Clicked() {
+					a.showBatch(b)
+				}
+				if !b.running() && a.iconButton(c, tk, iX, "", tr("知道了"), false, 0).Clicked() {
+					b.unseen = false
+					if a.batch == b {
+						a.batch = nil
+					}
+				}
+			})
 		})
 		progressBar(c, tk, float32(ok)/float32(n), float32(fail)/float32(n))
 	})
