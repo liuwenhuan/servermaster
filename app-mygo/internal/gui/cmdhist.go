@@ -122,9 +122,11 @@ func (a *App) barBatch() *batchSheet {
 	return nil
 }
 
-// cardBatch is the run whose line a server's card shows: the panel on screen, or else a running one.
+// cardBatch is the run whose line a server's card shows: the panel on screen or else a running one, but only while
+// it runs. A finished run (done, failed, cancelled) leaves the footer to the card's buttons, whatever happens to its
+// panel (shown, minimized, or pushed away by another one): its result is in the panel and the run bar.
 func (a *App) cardBatch(id string) *batchSheet {
-	if b := a.batch; b != nil && b.items[id] != nil {
+	if b := a.batch; b != nil && b.running() && b.items[id] != nil {
 		return b
 	}
 	for i := len(a.batches) - 1; i >= 0; i-- {
