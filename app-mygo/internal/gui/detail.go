@@ -88,7 +88,11 @@ func (a *App) detailSheet(c *ui.Context, tk *Tokens, width float32, docked bool)
 					if a.ops(ui.Button(c, tr("问助手")).Grow(1).Basis(0).MinWidth(0).PaddingX(6)).Clicked() {
 						a.askServer(s.ID)
 					}
-					if a.ops(ui.Button(c, tr("打开终端")).Grow(1).Basis(0).MinWidth(0).PaddingX(6)).Clicked() {
+					termLabel := tr("打开终端")
+					if a.isPhone() { // three buttons share a phone's width: the short word fits where "Open terminal" was cut
+						termLabel = tr("终端")
+					}
+					if a.ops(ui.Button(c, termLabel).Grow(1).Basis(0).MinWidth(0).PaddingX(6)).Clicked() {
 						a.openTerminal(s.ID)
 					}
 					why := a.fmBlocked(s.ID)

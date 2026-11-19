@@ -169,3 +169,114 @@ func TestViewModeKeepsTheStatusDot(t *testing.T) {
 		t.Error("selected a host in view mode")
 	}
 }
+
+// The terminals that cover a phone are not a modal overlay: Android asks at once whether the content took its back, and the
+// toolkit counts only the window's own Escape shortcut for that (a modal overlay switches those off, and an overlay's own
+// shortcut is not counted), so the app would go to the background as well. Back is taken by the window instead, and
+// does what it did: sets the terminals aside, sessions kept.
+func TestPhoneTerminalBackIsTakenByTheWindow(t *testing.T) {
+	a, tt, _, _ := phoneRig(t)
+	if !a.termsDocked() || !a.isPhone() {
+		t.Fatal("the rig has the terminals open on a phone")
+	}
+	if !a.backHasWork(390) {
+		t.Fatal("with the terminals open there is something to go back from")
+	}
+	tt.Key(0, ui.KeyEscape)
+	settle(tt)
+	if !a.terms.hidden || len(a.terms.tabs) != 1 {
+		t.Fatalf("back should set the terminal aside and keep the session: hidden=%v tabs=%d", a.terms.hidden, len(a.terms.tabs))
+	}
+	if a.backHasWork(390) {
+		t.Error("nothing is left to go back from: the next back leaves the app")
+	}
+	// the controls of the terminal still work without a modal layer: the key row and the tab bar are there and tappable
+	a.showTerminals()
+	settle(tt)
+	if _, ok := tt.Find("Esc"); !ok {
+		t.Fatalf("the key row is missing: %q", tt.Texts())
+	}
+	// and the overview below does not take the taps meant for the terminal
+	for _, n := range tt.AccessAll() {
+		if n.Name == "添加" && n.Role == ui.RoleButton && n.Bounds.Y < 90 && n.Bounds.W > 0 {
+			// the add button of the overview lies under the terminal's tab bar: it must not be reachable
+			if err := tt.Click("添加"); err == nil && a.form != nil {
+				t.Error("a tap meant for the terminal's tab bar reached the overview below")
+			}
+		}
+	}
+}
+
+// On a phone the detail's three buttons use short words; on a desktop the long one.
+func TestDetailTerminalButtonWordByPlatform(t *testing.T) {
+	for _, phone := range []bool{true, false} {
+		a := fixture(t)
+		old := onPhone
+		onPhone = func() bool { return phone }
+		t.Cleanup(func() { onPhone = old })
+		tt := ui.NewTester(a.View, 390, 1500)
+		a.openDetail("tokyo-web-01")
+		settle(tt)
+		short := len(byName(tt, "终端")) > 0
+		long := len(byName(tt, "打开终端")) > 0
+		if phone && (!short || long) {
+			t.Errorf("phone: the short word, not the long one (short=%v long=%v)", short, long)
+		}
+		if !phone && (short && !long) {
+			t.Errorf("desktop keeps 打开终端 (short=%v long=%v)", short, long)
+		}
+	}
+}
+
+// The cycle totals lose their label on a phone and keep it on a desktop.
+func TestCycleTextByPlatform(t *testing.T) {
+	a := fixture(t)
+	ti := trafficInfo{RX: 155_200_000_000, TX: 183_100_000_000}
+	old := onPhone
+	t.Cleanup(func() { onPhone = old })
+	onPhone = func() bool { return false }
+	if got := a.cycleTextFor(ti, true); got != "本周期 ↑183.1G ↓155.2G" {
+		t.Errorf("desktop: %q", got)
+	}
+	onPhone = func() bool { return true }
+	if got := a.cycleTextFor(ti, true); got != "↑183.1G ↓155.2G" {
+		t.Errorf("phone: %q", got)
+	}
+	if got := a.cycleTextFor(ti, false); got != "↑— ↓—" {
+		t.Errorf("phone without data: %q", got)
+	}
+}
+
+// A panel that covers the phone's window (the detail, a form, the tests) is left by the window's Escape, which is what the
+// system back key sends: an overlay's own shortcut is not seen by it, and back would leave the app instead.
+func TestPhoneBackClosesTheCoveringPanel(t *testing.T) {
+	old := onPhone
+	onPhone = func() bool { return true }
+	t.Cleanup(func() { onPhone = old })
+	a := fixture(t)
+	tt := ui.NewTester(a.View, 390, 800)
+	settle(tt)
+	if a.backHasWork(390) {
+		t.Fatal("at the overview back is left to the system")
+	}
+	a.openDetail("tokyo-web-01")
+	settle(tt)
+	if !a.backHasWork(390) {
+		t.Fatal("with the detail open there is something to go back from")
+	}
+	tt.Key(0, ui.KeyEscape)
+	settle(tt)
+	if a.detail != "" {
+		t.Fatalf("back should close the detail, still %q", a.detail)
+	}
+	if a.backHasWork(390) {
+		t.Error("nothing is left to go back from")
+	}
+	a.openForm("")
+	settle(tt)
+	tt.Key(0, ui.KeyEscape)
+	settle(tt)
+	if a.form != nil {
+		t.Error("back should close the form")
+	}
+}

@@ -378,8 +378,8 @@ func (a *App) openExternal(url string) error {
 // backHasWork says whether the main window has something the Escape / back key would close: a drag, the settings, a panel
 // that is docked (a covering panel and the terminals have shortcuts of their own) or a selection.
 func (a *App) backHasWork(w float32) bool {
-	return a.dnd != nil && a.dnd.started && !a.dnd.cancelled || a.settings != nil ||
-		a.panelOpen() && w >= layout.DockBreakpoint || len(a.sel) > 0
+	return a.dnd != nil && a.dnd.started && !a.dnd.cancelled || a.settings != nil || a.termsDocked() && a.isPhone() ||
+		a.panelOpen() && (w >= layout.DockBreakpoint || a.isPhone()) || len(a.sel) > 0
 }
 
 // View is the main window's view.
@@ -412,12 +412,14 @@ func (a *App) View(c *ui.Context) {
 	// selection, a drag), so that back at the overview leaves the app as it does everywhere on Android.
 	if (!a.isPhone() || a.backHasWork(w)) && c.Shortcut(0, ui.KeyEscape) {
 		switch {
+		case a.termsDocked() && a.isPhone(): // the terminals cover the window: back sets them aside, the sessions stay
+			a.terms.phoneBack()
 		case a.cancelDrag():
 		case a.authorWithSettings() && !a.authorBeside(w): // the writing assistant covers the settings: back to them
 			a.closeAI()
 		case a.settings != nil:
 			a.settings = nil
-		case a.panelOpen() && w >= layout.DockBreakpoint:
+		case a.panelOpen() && (w >= layout.DockBreakpoint || a.isPhone()):
 			a.closePanel()
 		case len(a.sel) > 0:
 			clear(a.sel)

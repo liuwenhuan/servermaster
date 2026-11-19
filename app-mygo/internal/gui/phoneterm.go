@@ -80,12 +80,13 @@ func (tw *TermWindow) phoneOverlay(c *ui.Context) {
 	w, _ := c.Size()
 	top, right, bottom, left := c.SafeArea() // the status bar, the gesture bar and the keyboard: the terminal's own bars stay clear of them
 	ui.Overlay(c, func() {
-		back := ui.Column(c.Key("term-phone")).Absolute().Left(0).Top(0).Right(0).Bottom(0).Background(tk.TermBg).Modal().
+		// Not Modal, and no Escape shortcut of its own: Android asks right when its back arrives whether the content took it,
+		// and the toolkit counts only the window's shortcuts for that, which a modal overlay switches off, and not an
+		// overlay's. So back is taken by the window's Escape shortcut in View (backHasWork, phoneBack), as on the settings page,
+		// and the app stays in front instead of going to the background as well.
+		back := ui.Column(c.Key("term-phone")).Absolute().Left(0).Top(0).Right(0).Bottom(0).Background(tk.TermBg).
 			Padding(top, right, bottom, left).Font(fontUI).FontSize(12.5).TextColor(tk.TermFg)
 		back.Children(func() { tw.content(c, tk, w-left-right, true) })
-		if back.OverlayShortcut(0, ui.KeyEscape) {
-			tw.phoneBack()
-		}
 	})
 }
 
