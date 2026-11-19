@@ -9,7 +9,7 @@ package gui
 
 // termSlotW is the width the docked terminals take beside the overview now, their divider included (0: not docked).
 func (a *App) termSlotW() float32 {
-	if !a.termsDocked() {
+	if !a.termsBeside() {
 		return 0
 	}
 	total := a.sizes().winW

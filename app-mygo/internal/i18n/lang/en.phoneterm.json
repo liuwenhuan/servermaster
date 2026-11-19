@@ -1,0 +1,22 @@
+{
+  "code": "en",
+  "name": "English",
+  "strings": {
+    "Termux、ConnectBot 等": "Termux, ConnectBot, ...",
+    "在主机卡片或详情里点「终端」来打开": "Open a terminal from a host card or its details",
+    "复制选中的文字": "Copy the selected text",
+    "外部 SSH 链接：%s（此环境不能打开应用）": "External SSH link: %s (this environment cannot open apps)",
+    "字号减小": "Smaller font",
+    "字号增大": "Larger font",
+    "已在外部 SSH 应用里打开「%s」": "Opened \"%s\" in an external SSH app",
+    "没有可以处理 ssh:// 链接的应用，请先安装 Termux、ConnectBot、Termius 等 SSH 应用": "No app can handle ssh:// links. Install an SSH app such as Termux, ConnectBot or Termius first",
+    "没有选中文字：在终端里长按文字来选择": "Nothing is selected: long-press text in the terminal to select it",
+    "用外部 SSH 应用打开": "Open in an external SSH app",
+    "用外部 SSH 应用打开服务器「%s」": "Open server \"%s\" in an external SSH app",
+    "粘滞键 %s": "Sticky %s",
+    "粘贴": "Paste",
+    "粘贴剪贴板": "Paste the clipboard",
+    "终端仍在连接，可从右下角「终端」回来": "The terminal stays connected; bring it back from \"Terminal\" at the bottom right",
+    "这台服务器经跳板机或代理连接，外部 SSH 应用不会使用它们": "This server is reached through a jump host or proxy, which the external SSH app does not use"
+  }
+}

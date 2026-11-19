@@ -50,7 +50,7 @@ func (t *testSetState) sig() string {
 
 func (a *App) pageTests(c *ui.Context, tk *Tokens) {
 	t := a.settings.tsetState(a)
-	pageTitle(c, tk, tr("测试"), tr("网络测试用到的节点和参数。测试只在你选中的服务器上运行，每次运行前都会让你确认。"))
+	pageTitle(c, tk, tr("测试"), tr("测试只在你选中的服务器上运行，运行前会确认"))
 	a.block(c, tk, tr("回程路由目标"), func() {
 		if smallButton(c, tk, tr("恢复默认"), nil).Clicked() {
 			a.saveRouteTargets(nil) // an empty list restores the shipped defaults
@@ -59,7 +59,7 @@ func (a *App) pageTests(c *ui.Context, tk *Tokens) {
 			t.last = t.sig()
 		}
 	}, func() {
-		rowi(c, tk, "note", "", tr("这些是尽力而为的公共节点，没有逐个验证。哪个节点不通，改成你自己知道可用的地址即可。"), nil)
+		rowi(c, tk, "note", "", tr("公共节点未逐个验证；不通就换成你自己的地址"), nil)
 		for i := range t.targets {
 			i := i
 			ui.Column(c.Key(fmt.Sprintf("tg%d", i))).Gap(6).Padding(9, 12).BorderWidth(1, 0, 0, 0).BorderColor(tk.Line).Children(func() {
@@ -90,19 +90,19 @@ func (a *App) pageTests(c *ui.Context, tk *Tokens) {
 		rowCustom(c, tk, "url", func() {
 			ui.Text(c, tr("测速文件地址")).FontSize(13)
 			ui.TextInput(c, &t.url).Placeholder(a.defaultSpeedURL()).Font(fontMono).FontSize(12.5)
-			ui.Text(c, tr("服务器会从这个地址下载。留空使用默认节点；默认不会自动运行。")).FontSize(11.5).TextColor(tk.Muted)
+			ui.Text(c, tr("留空使用默认节点")).FontSize(11.5).TextColor(tk.Muted)
 		}, nil)
-		rowi(c, tk, "secs", tr("测速时长"), tr("最长下载这么多秒"), func() {
+		rowi(c, tk, "secs", tr("测速时长"), "", func() {
 			ui.NumberInput(c, &t.secs, 3, 60, 1).Width(96)
 			ui.Text(c, tr("秒")).TextColor(tk.Faint)
 		})
-		rowi(c, tk, "max", tr("流量上限"), tr("下载到这个大小就停止，防止耗费过多流量"), func() {
+		rowi(c, tk, "max", tr("流量上限"), tr("达到即停止，限制流量消耗"), func() {
 			ui.NumberInput(c, &t.maxMB, 10, 5000, 10).Width(96)
 			ui.Text(c, "MB").TextColor(tk.Faint)
 		})
 	})
 	a.block(c, tk, tr("延迟与丢包"), nil, func() {
-		rowi(c, tk, "count", tr("连接次数"), tr("从本机连接服务器的 SSH 端口，每次间隔 100 毫秒"), func() {
+		rowi(c, tk, "count", tr("连接次数"), "", func() {
 			ui.NumberInput(c, &t.count, 5, 200, 5).Width(96)
 			ui.Text(c, tr("次")).TextColor(tk.Faint)
 		})
@@ -221,12 +221,12 @@ func (b *billSetState) sig() string {
 
 func (a *App) pageBilling(c *ui.Context, tk *Tokens) {
 	b := a.settings.bsetState(a)
-	pageTitle(c, tk, tr("费用与提醒"), tr("到期和流量提醒通过系统通知发出，点通知直接打开续费页面或对应服务器。"))
+	pageTitle(c, tk, tr("费用与提醒"), "")
 	a.block(c, tk, tr("基准币种与汇率"), nil, func() {
-		rowi(c, tk, "base", tr("基准币种"), tr("合计都换算成这个币种"), func() {
+		rowi(c, tk, "base", tr("基准币种"), "", func() {
 			ui.Combobox(c, &b.base, currencyList).Width(110)
 		})
-		rowi(c, tk, "fxauto", tr("自动获取汇率"), tr("每 12 小时从公开汇率源获取（Frankfurter，欧洲央行数据；备用 ExchangeRate-API），只发送基准币种代码，走网络代理设置。下面手动填写的汇率优先。"), func() {
+		rowi(c, tk, "fxauto", tr("自动获取汇率"), tr("每 12 小时从公开汇率源获取，只发送币种代码；手填汇率优先"), func() {
 			ui.Switch(c.Key("on"), &b.auto).Label(tr("自动获取汇率"))
 		})
 		a.fxRows(c, tk, b)
@@ -247,7 +247,7 @@ func (a *App) pageBilling(c *ui.Context, tk *Tokens) {
 			})
 		}
 		rowCustom(c, tk, "addrate", func() {
-			ui.Text(c, tr("手动汇率覆盖自动获取的值。没有汇率的币种不计入合计，费用侧栏里会提示。")).FontSize(11.5).TextColor(tk.Muted)
+			ui.Text(c, tr("没有汇率的币种不计入合计")).FontSize(11.5).TextColor(tk.Muted)
 		}, func() {
 			if accentButton(c, tk, tr("添加汇率"), iPlus).Clicked() {
 				b.rates = append(b.rates, rateRow{cur: "USD", v: 7})
@@ -255,7 +255,7 @@ func (a *App) pageBilling(c *ui.Context, tk *Tokens) {
 		})
 	})
 	a.block(c, tk, tr("到期提醒"), nil, func() {
-		rowi(c, tk, "remind", tr("新服务器默认提前"), tr("只对没开自动续费的服务器提醒；每个服务器可以在编辑页单独设置"), func() {
+		rowi(c, tk, "remind", tr("新服务器默认提前"), tr("只提醒没开自动续费的服务器"), func() {
 			for _, d := range remindChoices {
 				if chip(c, tk, fmt.Sprintf("d%d", d), fmt.Sprintf(tr("%d 天"), d), b.remind[d]).Clicked() {
 					b.remind[d] = !b.remind[d]
@@ -264,7 +264,7 @@ func (a *App) pageBilling(c *ui.Context, tk *Tokens) {
 		})
 	})
 	a.block(c, tk, tr("流量提醒"), nil, func() {
-		rowi(c, tk, "warn", tr("用量达到"), tr("每个计费周期每档只提醒一次"), func() {
+		rowi(c, tk, "warn", tr("用量达到"), "", func() {
 			for _, d := range warnChoices {
 				if chip(c, tk, fmt.Sprintf("w%d", d), fmt.Sprintf("%d%%", d), b.warns[d]).Clicked() {
 					b.warns[d] = !b.warns[d]

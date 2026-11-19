@@ -21,7 +21,6 @@
     "等待超过 60 秒（可能卡在钥匙串解锁），请稍后在插件页检查": "Waited more than 60 s (probably stuck on a keychain unlock); check the plug-in page later",
     "%d 项密码/密钥没有写入钥匙串，这些服务器连接时会因缺少凭据失败。": "%d passwords/keys were not written to the keychain; connecting to those servers will fail for lack of credentials.",
     "%d 项密码/私钥没有写入": "%d passwords/keys were not written",
-    "这些服务器已导入，但连接时会因缺少密码或私钥而失败。系统钥匙串可能被锁定（请先解锁登录钥匙环），解锁后点「重试写入」。数据只保留在内存里，关闭本提示或退出程序后就没有了；之后可在服务器设置里手动填写。": "These servers were imported, but connecting will fail for lack of a password or key. The system keychain may be locked (unlock the login keyring first), then press \"Retry\". The data is kept in memory only and is gone when you close this note or quit; you can also enter them by hand in the server settings.",
     "…还有 %d 项": "… %d more",
     "放弃并关闭": "Discard and close",
     "重试写入": "Retry",

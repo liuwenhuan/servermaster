@@ -213,9 +213,9 @@ const settingsNavBreakpoint = 640
 
 func (a *App) pageLook(c *ui.Context, tk *Tokens) {
 	s := a.settings
-	pageTitle(c, tk, tr("外观"), tr("浅色、深色或跟随系统；切换时有一次短暂的渐变过渡。"))
+	pageTitle(c, tk, tr("外观"), "")
 	a.block(c, tk, tr("主题"), nil, func() {
-		rowi(c, tk, "theme", tr("界面主题"), tr("跟随系统会在系统切换深浅色时自动变化"), func() {
+		rowi(c, tk, "theme", tr("界面主题"), "", func() {
 			s.themeIdx = int(a.themeMode)
 			ui.Segmented(c, &s.themeIdx, tr("跟随系统"), tr("浅色"), tr("深色"))
 			if s.themeIdx != int(a.themeMode) {
@@ -224,7 +224,7 @@ func (a *App) pageLook(c *ui.Context, tk *Tokens) {
 		})
 	})
 	a.block(c, tk, tr("液态玻璃"), nil, func() {
-		rowi(c, tk, "glass", tr("玻璃效果"), tr("标题栏、侧栏、卡片和对话框变成半透明的玻璃，透出后面的柔和色彩；标题栏上的外观按钮会在浅色、浅色·玻璃、深色、深色·玻璃之间轮换"), func() {
+		rowi(c, tk, "glass", tr("玻璃效果"), "", func() {
 			s.glassIdx = a.glass
 			ui.Segmented(c, &s.glassIdx, tr("关"), tr("标准"), tr("清透"))
 			if s.glassIdx != a.glass {
@@ -233,7 +233,7 @@ func (a *App) pageLook(c *ui.Context, tk *Tokens) {
 		})
 	})
 	a.block(c, tk, tr("主机卡片"), nil, func() {
-		rowi(c, tk, "cardnet", tr("主机卡片显示三网信息"), tr("在卡片底部显示电信、联通、移动的回程线路、延迟和丢包。打开后，应用会登录每台主机：每次采集时测一次延迟和丢包，每天追踪一次回程；在这个区域右键可以立即测试"), func() {
+		rowi(c, tk, "cardnet", tr("主机卡片显示三网信息"), tr("会登录每台主机：每次采集测延迟和丢包，每天追踪回程"), func() {
 			on := a.cardNetOn()
 			v := on
 			ui.Switch(c.Key("on"), &v).Label(tr("显示三网信息"))
@@ -244,7 +244,7 @@ func (a *App) pageLook(c *ui.Context, tk *Tokens) {
 			}
 		})
 		if a.cardNetOn() {
-			a.cardNetInterval(c, tk, "cardnet-route", tr("回程线路测试间隔"), tr("多久追踪一次从主机到三网的回程路由"),
+			a.cardNetInterval(c, tk, "cardnet-route", tr("回程线路测试间隔"), "",
 				nettest.KeyCardNetRouteHours, nettest.DefaultRouteHours,
 				[]intervalChoice{{6, tr("6 小时")}, {12, tr("12 小时")}, {24, tr("每天")}, {168, tr("每周")}})
 		}
@@ -252,7 +252,7 @@ func (a *App) pageLook(c *ui.Context, tk *Tokens) {
 	a.modeBlock(c, tk)
 	a.fontBlock(c, tk)
 	a.block(c, tk, tr("语言"), nil, func() {
-		rowi(c, tk, "lang", tr("界面语言"), tr("跟随系统会按系统语言选择；助手也会用这里的语言回答"), func() {
+		rowi(c, tk, "lang", tr("界面语言"), "", func() {
 			opts := []string{tr("跟随系统")}
 			codes := []string{"auto"}
 			for _, l := range i18n.Languages() {
@@ -280,13 +280,13 @@ var pollChoices = []struct {
 
 func (a *App) pageMonitor(c *ui.Context, tk *Tokens) {
 	s := a.settings
-	pageTitle(c, tk, tr("监控与告警"), tr("超过阈值的服务器卡片会标为「需关注」，并在状态里写明原因。"))
+	pageTitle(c, tk, tr("监控与告警"), "")
 	cur := a.pollSec
 	if cur == 0 {
 		cur = defaultPollSec
 	}
 	a.block(c, tk, tr("轮询间隔"), nil, func() {
-		rowi(c, tk, "poll", tr("采集频率"), tr("打开详情的那台服务器始终每 5 秒采集一次"), func() {
+		rowi(c, tk, "poll", tr("采集频率"), tr("打开详情的服务器固定每 5 秒采集"), func() {
 			for _, p := range pollChoices {
 				if chip(c, tk, tr(p.label), tr(p.label), cur == p.sec).Clicked() {
 					a.setPoll(p.sec)
@@ -301,9 +301,9 @@ func (a *App) pageMonitor(c *ui.Context, tk *Tokens) {
 				ui.Text(c, "%").TextColor(tk.Faint)
 			})
 		}
-		num("cpu", "CPU", tr("持续高于这个值标为偏高"), &s.cpu)
-		num("mem", tr("内存"), tr("已用内存占比"), &s.mem)
-		num("disk", tr("磁盘"), tr("根分区占用"), &s.disk)
+		num("cpu", "CPU", "", &s.cpu)
+		num("mem", tr("内存"), "", &s.mem)
+		num("disk", tr("磁盘"), "", &s.disk)
 	})
 	a.setThresholds(monitor.Thresholds{CPU: clampPct(s.cpu), Mem: clampPct(s.mem), Disk: clampPct(s.disk)})
 	// The banner goes when nothing is open, so ignored prompts are also restored here.
@@ -316,7 +316,7 @@ func clampPct(v float64) float64 { return min(max(float64(int(v+0.5)), 1), 100) 
 
 func (a *App) pageGroups(c *ui.Context, tk *Tokens) {
 	s := a.settings
-	pageTitle(c, tk, tr("分组"), tr("分组显示为主页顶部的页签。卡片菜单里的「移动到分组」可以把服务器放进来。"))
+	pageTitle(c, tk, tr("分组"), "")
 	add := func() {
 		name := s.newGroup
 		if err := a.newGroup(name); err != nil {

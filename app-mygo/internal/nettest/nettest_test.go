@@ -271,6 +271,9 @@ type writeFunc func([]byte)
 func (f writeFunc) Write(p []byte) (int, error) { f(append([]byte(nil), p...)); return len(p), nil }
 
 func TestRunRouteLocalScript(t *testing.T) {
+	// route.sh also runs a nexttrace kept in ~/.vpsmaster/bin by an earlier run with ALLOW_DOWNLOAD=2: with another
+	// home, what this machine happens to have kept cannot decide the test.
+	t.Setenv("HOME", t.TempDir())
 	run := localRunner(t)
 	if _, err := exec.LookPath("traceroute"); err != nil {
 		if _, err := exec.LookPath("tracepath"); err != nil {
@@ -576,4 +579,52 @@ func TestSampleLatency(t *testing.T) {
 	if l := SampleLatency(ctx, "127.0.0.1", port, 3); l.Recv != 0 {
 		t.Errorf("a cancelled sample answers nothing: %+v", l)
 	}
+}
+
+// A nexttrace that dies from a signal ("Bus error") traced nothing: the script must go on to the next tool and not
+// report the crash message as a route (a copy in the PATH, or one kept in ~/.vpsmaster/bin).
+func TestRunRouteSkipsCrashingNexttrace(t *testing.T) {
+	if _, err := exec.LookPath("traceroute"); err != nil {
+		if _, err := exec.LookPath("tracepath"); err != nil {
+			t.Skip("no route tool on this machine")
+		}
+	}
+	crash := "#!/bin/sh\nkill -s BUS $$\n"
+	t.Run("in the PATH", func(t *testing.T) {
+		t.Setenv("HOME", t.TempDir())
+		bin := t.TempDir()
+		if err := os.WriteFile(filepath.Join(bin, "nexttrace"), []byte(crash), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+		r, err := RunRoute(context.Background(), localRunner(t), remote.Linux, "127.0.0.1", false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if r.Tool == "nexttrace" || r.Tool == "none" || len(r.Hops) == 0 {
+			t.Fatalf("the crash was reported as the route: %+v", r)
+		}
+	})
+	t.Run("kept copy", func(t *testing.T) {
+		home := t.TempDir()
+		t.Setenv("HOME", home)
+		keep := filepath.Join(home, ".vpsmaster", "bin")
+		if err := os.MkdirAll(keep, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		kept := filepath.Join(keep, "nexttrace")
+		if err := os.WriteFile(kept, []byte(crash), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		r, err := RunRoute(context.Background(), localRunner(t), remote.Linux, "127.0.0.1", false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if r.Tool == "nexttrace" || r.Tool == "none" || len(r.Hops) == 0 {
+			t.Fatalf("the crash was reported as the route: %+v", r)
+		}
+		if got, err := os.ReadFile(kept); err != nil || string(got) != crash {
+			t.Fatalf("the broken kept copy must be preserved unchanged: err=%v", err)
+		}
+	})
 }

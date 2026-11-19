@@ -171,7 +171,7 @@ func TestIPSettingsSwitches(t *testing.T) {
 	settle(tt)
 	wantTexts(t, tt, "IP 纯净度来源", "检查 IP 信誉会把主机的公网 IP 发给下列第三方服务：DNSBL、ip-api、Team Cymru、反向解析、IPPure", "流媒体解锁", "IPPure 官网", "Team Cymru")
 	noTexts(t, tt, "申请 Key", "保存 Key", "需要 API Key", "Key 已保存")
-	wantTexts(t, tt, "探测会在主机上用 curl 访问这些服务的公开页面，不登录、不注册，每项只有几 KB 流量。结果只代表测试那一刻的出口 IP。")
+	wantTexts(t, tt, "在主机上用 curl 访问公开页面，每项仅几 KB；结果只代表测试时的出口 IP")
 	if err := tt.Click("启用 ip-api"); err != nil {
 		t.Fatal(err)
 	}

@@ -288,7 +288,7 @@ func TestAgentSettingsPage(t *testing.T) {
 	if g := a.settings.agf; g == nil || g.routeCycle != 60 || len(g.custom) != 2 {
 		t.Fatalf("reloaded form %+v", g)
 	}
-	if !hasPrefixText(tt, "2 台的配置待同步") && !hasPrefixText(tt, "其中 2 台的配置待同步") {
+	if !hasPrefixText(tt, "2 台已安装，2 台待同步") {
 		t.Errorf("pending hosts not shown: %q", tt.Texts())
 	}
 	// Apply to all: the confirmation, then the call with both hosts.

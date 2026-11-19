@@ -102,7 +102,7 @@ func (a *App) pageUpdate(c *ui.Context, tk *Tokens) {
 	svc := a.updSvc()
 	st := svc.Status()
 	ctx := context.Background()
-	pageTitle(c, tk, tr("关于与更新"), tr("新版本经过签名校验后才会安装；检查和下载都走「代理」页的网络代理设置。"))
+	pageTitle(c, tk, tr("关于与更新"), "")
 	a.block(c, tk, "ServerMaster", nil, func() {
 		rowi(c, tk, "ver", tr("当前版本"), a.updLine(st), func() {
 			ui.Text(c.Key("cur"), st.Current).Font(fontMono).FontSize(13).Selectable()
@@ -130,7 +130,7 @@ func (a *App) pageUpdate(c *ui.Context, tk *Tokens) {
 	errorBox(c, tk, a.upd.err)
 	a.block(c, tk, tr("自动更新"), nil, func() {
 		on := svc.AutoCheck(ctx)
-		rowi(c, tk, "autocheck", tr("自动检查更新"), tr("每天在后台检查一次，发现新版本时弹出更新窗口；只读取发布服务器上的一个小清单文件"), func() {
+		rowi(c, tk, "autocheck", tr("自动检查更新"), tr("每天后台检查一次，只读取发布服务器上的小清单"), func() {
 			v := on
 			ui.Switch(c.Key("on"), &v).Label(tr("每天检查新版本"))
 			if v != on {
@@ -139,7 +139,7 @@ func (a *App) pageUpdate(c *ui.Context, tk *Tokens) {
 		})
 		if st.CanSelfUpdate {
 			inst := svc.AutoInstall(ctx)
-			rowi(c, tk, "autoinstall", tr("自动下载并安装更新"), tr("后台发现新版本时直接下载、校验并安装，下次启动 ServerMaster 时生效；助手不能打开这个开关"), func() {
+			rowi(c, tk, "autoinstall", tr("自动下载并安装更新"), tr("发现新版本直接安装，下次启动生效"), func() {
 				v := inst
 				ui.Switch(c.Key("on"), &v).Label(tr("自动安装新版本"))
 				if v != inst {

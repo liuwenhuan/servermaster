@@ -171,8 +171,8 @@ func (a *App) pageTemplates(c *ui.Context, tk *Tokens) {
 		a.templateEditor(c, tk, ts)
 		return
 	}
-	pageTitle(c, tk, tr("指令"), tr("批量执行里的「常用指令」。内置指令也可以编辑或删除（可以恢复）；自己加的指令按每个系统写一份脚本。"))
-	authorHint(c, tk, tr("不会写脚本？可以让应用自带的 AI 助手帮你写指令：它按规范写好、检查并试运行，你确认后才保存。"))
+	pageTitle(c, tk, tr("指令"), "")
+	authorHint(c, tk, tr("让 AI 助手帮你写指令，你确认后才保存"))
 	errorBox(c, tk, ts.err)
 	ui.Row(c).Wrap().GapY(8).Children(func() {
 		if accentButton(c, tk, tr("新建指令"), iPlus).Clicked() {
@@ -201,7 +201,7 @@ func (a *App) pageTemplates(c *ui.Context, tk *Tokens) {
 			title = tr("我的指令")
 			if len(list) == 0 {
 				a.block(c, tk, title, nil, func() {
-					rowi(c, tk, "none", tr("还没有自己的指令"), tr("点「新建指令」，写一次，批量执行时随时选用；也可以让 AI 助手帮你写"), nil)
+					rowi(c, tk, "none", tr("还没有自己的指令"), "", nil)
 				})
 				continue
 			}
@@ -270,14 +270,14 @@ func (a *App) templateEditor(c *ui.Context, tk *Tokens, ts *tplState) {
 		a.saveTemplate(ts)
 		return
 	}
-	pageTitle(c, tk, title, tr("保存时会按共享的风险规则检查：声明的风险不能低于脚本实际的风险。"))
+	pageTitle(c, tk, title, tr("声明的风险不能低于脚本实际风险"))
 	errorBox(c, tk, e.err)
 	fieldRow(c, tk, tr("名称"), "", func() { ui.TextInput(c, &e.name).Placeholder(tr("例如：重启 nginx")) })
 	fieldRow(c, tk, tr("分组"), tr("批量执行里按分组归类，可留空"), func() { ui.TextInput(c, &e.group).Placeholder(tr("例如：服务")) })
 	fieldRow(c, tk, tr("风险"), tr("只读的指令会自动执行；中、高风险执行前要确认"), func() {
 		ui.Segmented(c, &e.risk, tr("只读"), tr("中风险"), tr("高风险"))
 	})
-	ui.Text(c, tr("脚本（至少填一个；没写的系统会显示为「不适用」）")).FontSize(12).FontWeight(600).TextColor(tk.Muted)
+	ui.Text(c, tr("脚本（至少填一个）")).FontSize(12).FontWeight(600).TextColor(tk.Muted)
 	for _, k := range tplScriptKeys {
 		fieldRow(c, tk, k.label, "", func() {
 			ui.TextArea(c.Key("sc-"+k.key), e.scripts[k.key]).Height(64).Font(fontMono).FontSize(12)
@@ -289,7 +289,7 @@ func (a *App) templateEditor(c *ui.Context, tk *Tokens, ts *tplState) {
 		}
 	}, func() {
 		if len(e.params) == 0 {
-			rowi(c, tk, "np", tr("没有参数"), tr("脚本里用 {{名称}} 引用参数，{{#if 名称}}…{{/if}} 做条件"), nil)
+			rowi(c, tk, "np", tr("没有参数"), tr("用 {{名称}} 引用参数，{{#if 名称}}…{{/if}} 做条件"), nil)
 		}
 		for i, p := range e.params {
 			i, p := i, p

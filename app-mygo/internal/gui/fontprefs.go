@@ -8,8 +8,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/ui"
+	terminal "github.com/vpsmaster/app-mygo/internal/termui"
 
 	"github.com/vpsmaster/app-mygo/internal/actions"
 )
@@ -219,7 +219,12 @@ func (a *App) resetFonts() {
 
 // termFont is the font of the terminals: the monospaced family of 设置 › 外观 at 13 DIP (the window's zoom, 字体大小,
 // scales it with the rest).
-func termFont() terminal.Font { return terminal.Font{Family: fontMono, Size: 13} }
+func termFont() terminal.Font {
+	if onPhone() {
+		return terminal.Font{Family: fontMono, Size: phoneFontSize()}
+	}
+	return terminal.Font{Family: fontMono, Size: 13}
+}
 
 // termSetFont gives an open terminal a font (a variable for the tests: the terminal does not say its font).
 var termSetFont = func(t *terminal.Terminal, f terminal.Font) { t.SetFont(f) }

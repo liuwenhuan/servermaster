@@ -4,7 +4,6 @@
   "strings": {
     "共 %d 个对话": "%d conversations",
     "到目前为止没有需要隐藏的内容。": "Nothing has needed hiding so far.",
-    "助手与你的每次对话都保存在这台电脑上，按主机或主机组合分开。再次打开同一台主机（或同一组主机）的助手时，会接着上次的对话。": "Every conversation with the assistant is kept on this computer, separately for each host or combination of hosts. Opening the assistant for the same host (or the same hosts) again continues the last conversation.",
     "助手对话记录": "Assistant conversations",
     "在助手里继续": "Continue in the assistant",
     "复制全部输出": "Copy all output",

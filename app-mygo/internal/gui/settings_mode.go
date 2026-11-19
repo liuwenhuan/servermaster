@@ -25,7 +25,7 @@ func (a *App) modeBlock(c *ui.Context, tk *Tokens) {
 		a.modeForm = f
 	}
 	a.block(c, tk, tr("管理模式"), nil, func() {
-		rowi(c, tk, "startmode", tr("启动时的模式"), tr("查看模式下只能看主机和运行状态，不能执行指令、开终端和助手、做网络测试或改任何东西"), func() {
+		rowi(c, tk, "startmode", tr("启动时的模式"), tr("查看模式只读：不能执行指令、开终端或改设置"), func() {
 			f.modeIdx = 0
 			if a.setting(actions.KeyDefaultMode, actions.ModeManage) == actions.ModeView {
 				f.modeIdx = 1
@@ -36,9 +36,9 @@ func (a *App) modeBlock(c *ui.Context, tk *Tokens) {
 			}
 		})
 		has := a.managePassword() != ""
-		state := tr("未设置：任何人都可以从查看模式切换到管理模式，配置也不能导出")
+		state := tr("未设置：任何人都能切到管理模式，配置也无法导出")
 		if has {
-			state = tr("已设置：切换到管理模式要输入它，导出配置时自动用它加密")
+			state = tr("已设置：切到管理模式要输入；同时加密导出文件，忘记无法找回")
 		}
 		rowi(c, tk, "mgrpw", tr("管理密码"), state, nil)
 		if has {
@@ -59,7 +59,6 @@ func (a *App) modeBlock(c *ui.Context, tk *Tokens) {
 			}
 		})
 		errorBox(c, tk, f.err)
-		rowi(c, tk, "mgrnote", "", tr("管理密码同时是配置导出文件的加密密码，忘记后导出的文件无法解开。它保存在系统钥匙串里。"), nil)
 	})
 }
 

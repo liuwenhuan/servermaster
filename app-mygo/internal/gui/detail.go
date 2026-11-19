@@ -107,6 +107,11 @@ func (a *App) detailSheet(c *ui.Context, tk *Tokens, width float32, docked bool)
 						a.openRDP(s)
 					}
 				})
+				if a.isPhone() {
+					if a.ops(ui.Button(c, tr("用外部 SSH 应用打开")).FillWidth()).Clicked() {
+						a.openExternalSSH(s)
+					}
+				}
 			})
 		})
 	})

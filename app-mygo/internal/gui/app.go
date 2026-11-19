@@ -365,6 +365,15 @@ func (a *App) open(url string) {
 	}()
 }
 
+// openExternal opens a link with the device's default application and says whether it could (the actions use it).
+func (a *App) openExternal(url string) error {
+	f := a.openURL
+	if f == nil {
+		f = mygo.Shell.OpenExternal
+	}
+	return f(url)
+}
+
 // View is the main window's view.
 func (a *App) View(c *ui.Context) {
 	if a.isDark != nil {
@@ -434,7 +443,7 @@ func (a *App) View(c *ui.Context) {
 						a.sheetGrip(c, tk)
 					})
 				}
-				if a.termsDocked() {
+				if a.termsBeside() {
 					// The terminals share the row with the docked panel: their clamp is what the panel leaves.
 					total := w
 					if a.panelOpen() && dock {
@@ -473,6 +482,9 @@ func (a *App) View(c *ui.Context) {
 				a.selectionBar(c, tk, w) // over a covering panel the bar spans the window
 			})
 		})
+	}
+	if a.termsDocked() && a.isPhone() {
+		a.terms.phoneOverlay(c) // a phone: the terminals cover the window
 	}
 	if a.shr != nil {
 		a.shareModal(c, tk, w, h)

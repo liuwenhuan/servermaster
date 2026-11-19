@@ -191,15 +191,18 @@ func TestE2EDownloadFolderAndCancel(t *testing.T) {
 	}
 	payload := make([]byte, 200<<10)
 	rand.Read(payload)
+	dirs := map[string]string{}
 	for _, srv := range []string{"alpine", "ubuntu"} {
 		dir := r.workdir(srv)
+		dirs[srv] = dir
 		att := r.attach(srv+"-p.bin", payload)
 		r.run(r.dlcSession("", nil,
 			modelStep{calls: []llm.ToolCall{dlcCall("1", "upload", map[string]any{"file": att.ID, "servers": []string{srv}, "remote_path": dir + "/p.bin"})}}, modelStep{text: "ok"}), "upload", nil)
 	}
-	// both servers hold p.bin under different work dirs, so fetch each by its own path
+	// both servers hold p.bin under different work dirs, so fetch each by its own path (not by a /tmp/e2e-* glob: a
+	// directory left by an interrupted run of this test would be found first, with other content)
 	for _, srv := range []string{"alpine", "ubuntu"} {
-		out, _, _ := r.sh(srv, "ls -d /tmp/e2e-*/p.bin | head -1")
+		out := dirs[srv] + "/p.bin"
 		s := r.dlcSession("", nil, modelStep{calls: []llm.ToolCall{dlcCall("1", "download", map[string]any{"servers": []string{srv}, "remote_path": out})}}, modelStep{text: "ok"})
 		r.run(s, "fetch", nil)
 		b, err := os.ReadFile(filepath.Join(dl, srv, "p.bin"))

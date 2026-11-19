@@ -343,7 +343,7 @@ func (a *App) pageAIChats(c *ui.Context, tk *Tokens) {
 		a.chatDetail(c, tk, cs)
 		return
 	}
-	pageTitle(c, tk, tr("助手对话记录"), tr("助手与你的每次对话都保存在这台电脑上，按主机或主机组合分开。再次打开同一台主机（或同一组主机）的助手时，会接着上次的对话。"))
+	pageTitle(c, tk, tr("助手对话记录"), "")
 	errorBox(c, tk, cs.err)
 	ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 		ui.TextInput(c.Key("q"), &cs.query).Placeholder(tr("搜索：主机名、问题、命令、回答里的文字")).Grow(1).MinWidth(0)

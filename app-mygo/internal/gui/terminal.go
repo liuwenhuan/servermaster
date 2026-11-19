@@ -9,8 +9,8 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/ui"
+	terminal "github.com/vpsmaster/app-mygo/internal/termui"
 
 	"github.com/vpsmaster/app-mygo/internal/assistant"
 	"github.com/vpsmaster/app-mygo/internal/termexec"
@@ -29,6 +29,8 @@ type termTab struct {
 	exec     *termexec.Manager // runs the assistant's commands in this terminal (termexec.go); guarded by mu
 
 	mu sync.Mutex // guards term for the assistant's goroutine (termHost); the UI thread writes it through setTerm
+
+	latch *terminal.Latch // the phone key row's sticky Ctrl and Alt (phoneterm.go); guarded by mu
 }
 
 func (t *termTab) getTerm() *terminal.Terminal {
@@ -120,6 +122,10 @@ func (a *App) showTerminals() {
 		a.openTerminal(a.detail)
 		return
 	}
+	if a.isPhone() {
+		a.toastMsg = tr("在主机卡片或详情里点「终端」来打开")
+		return // the terminals would cover the hosts: nothing to click on behind them
+	}
 	// No host chosen: open the terminals empty, and say to click a host.
 	tw := a.terms
 	if tw == nil {
@@ -159,6 +165,9 @@ func (a *App) openTerminal(serverID string) {
 	floating := tw.win != nil && !tw.win.IsDestroyed()
 	switch {
 	case floating:
+	case a.isPhone():
+		tw.setDocked(true) // a phone has one screen: the terminals cover the window (phoneterm.go)
+		terminal.SetWindow(a.Win)
 	case tw.docked || a.isMaximized():
 		tw.setDocked(true) // maximized: split the screen instead of opening a window
 	default:
@@ -324,6 +333,9 @@ func (tw *TermWindow) connect(tab *termTab) {
 		return
 	}
 	tab.setExec(mgr)
+	if tw.app.isPhone() {
+		terminal.Attach(term, tab.latchOf())
+	}
 	tw.update(func() { tab.setTerm(term) })
 }
 
@@ -429,6 +441,11 @@ func (tw *TermWindow) content(c *ui.Context, tk *Tokens, w float32, embedded boo
 		tw.app.bar = &tw.bar
 	}
 	bar.Children(func() {
+		if tw.app.isPhone() {
+			if tw.app.iconButton(c, tk, iLeft, "", tr("返回"), false, 0).Clicked() {
+				tw.phoneBack()
+			}
+		}
 		ui.ScrollHorizontal(c).Grow(1).Basis(0).Gap(2).Children(func() {
 			for i, t := range tw.tabs {
 				b := tw.tabButton(c.Key(t.id), tk, i, t)
@@ -459,7 +476,17 @@ func (tw *TermWindow) content(c *ui.Context, tk *Tokens, w float32, embedded boo
 				tw.app.openTerminal(tw.tabs[tw.active].serverID)
 			}
 		}
-		if embedded {
+		if embedded && tw.app.isPhone() {
+			// a phone has no second window to pop out into: only the way to close every terminal
+			cl := ui.ButtonBase(c).Size(titleBtnSize, titleBtnSize).Radius(6).Center().Cursor(ui.CursorPointer).Tooltip(tr("关闭全部终端")).Label(tr("关闭全部终端"))
+			cl.Children(func() { ui.Icon(c, iX).FontSize(14).TextColor(tk.TermDim) })
+			if cl.Clicked() {
+				for len(tw.tabs) > 0 {
+					tw.closeTab(len(tw.tabs) - 1)
+				}
+				tw.setDocked(false)
+			}
+		} else if embedded {
 			pop := ui.ButtonBase(c).Size(titleBtnSize, titleBtnSize).Radius(6).Center().Cursor(ui.CursorPointer).Tooltip(tr("弹出为独立窗口")).Label(tr("弹出为独立窗口"))
 			if pop.Hovered() {
 				pop.Background(tk.TermLine)
@@ -546,7 +573,10 @@ func (tw *TermWindow) body(c *ui.Context, tk *Tokens) {
 				ui.Textf(c, tr("正在连接 %s…"), t.title).TextColor(tk.TermDim)
 			})
 		default:
-			terminal.View(c.Key(t.id), t.term).Grow(1).AutoFocus()
+			termView(c.Key(t.id), t.term).Grow(1).AutoFocus()
+			if tw.app.isPhone() {
+				tw.phoneKeys(c, tk, t)
+			}
 			tw.assistantStrip(c, tk, t)
 			if t.exited {
 				ui.Row(c).Padding(6, 12).Gap(8).Background(tk.TermLine).Children(func() {
@@ -562,6 +592,9 @@ func (tw *TermWindow) body(c *ui.Context, tk *Tokens) {
 		}
 	})
 }
+
+// termView is the terminal's element (tests replace it: a Terminal needs a real connection).
+var termView = terminal.View
 
 // termHost lets the engine type into and read from one tab's terminal.
 type termHost struct{ tab *termTab }

@@ -413,7 +413,7 @@ func TestSettingsTestsPage(t *testing.T) {
 	tt := ui.NewTester(a.View, 1100, 1500)
 	a.openSettings("测试")
 	settle(tt)
-	wantTexts(t, tt, "回程路由目标", "带宽测速", "延迟与丢包", "没有逐个验证", "恢复默认", "添加目标", "测速文件地址", "连接次数")
+	wantTexts(t, tt, "回程路由目标", "带宽测速", "延迟与丢包", "未逐个验证", "恢复默认", "添加目标", "测速文件地址", "连接次数")
 	shot(t, tt, "m3-settings-tests")
 	ts := a.settings.tst
 	ts.targets[0].Host = "my.node.example"

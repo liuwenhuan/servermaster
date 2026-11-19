@@ -1,7 +1,7 @@
 #!/bin/sh
 # ServerMaster route v1 — return route from this host to TARGET. Parsing happens in the client core.
 # Run as: sh -s -- TARGET [ALLOW_DOWNLOAD=0]   (script on stdin; 2 = also keep the verified download in ~/.vpsmaster/bin)
-# Tool priority: nexttrace (present) -> nexttrace (downloaded, only when ALLOW_DOWNLOAD=1, into mktemp -d,
+# Tool priority (a nexttrace that crashes or cannot run is skipped, not reported): nexttrace (present) -> nexttrace (downloaded, only when ALLOW_DOWNLOAD=1, into mktemp -d,
 # deleted afterwards) -> mtr -z -n -r -c 3 -> traceroute -A -n -> tracepath -n. None found: {"tool":"none"}.
 # Prints exactly one line:  __VPSM__{"v":1,"kind":"route","tool":"...","target":"...","raw":"<tool output, JSON-escaped>"}
 LC_ALL=C
@@ -42,11 +42,15 @@ limit() {
   if command -v timeout >/dev/null 2>&1; then timeout "$n" "$@"; else "$@"; fi
 }
 
-# run_nexttrace traces with the given binary and exits; it returns (to try the next tool) only when nexttrace may not
-# open the raw sockets it needs, as for a user that is not root.
+# run_nexttrace traces with the given binary and exits; it returns to try the next tool when nexttrace cannot
+# open raw sockets or cannot run successfully (including a crash).
 run_nexttrace() {
   limit 120 "$1" -C -q 3 "$TARGET" >"$out" 2>&1
+  rc=$?
   if grep -qiE 'operation not permitted|permission denied' "$out"; then return 1; fi
+  # A nexttrace that cannot run or dies from a signal (126/127, 128+n: "Bus error", "Segmentation fault") traced
+  # nothing: its message is not a route, so the next tool gets its turn. 124, a timeout, keeps the partial output.
+  if [ "$rc" -ge 125 ]; then return 1; fi
   emit nexttrace "$out"
   exit 0
 }
@@ -57,8 +61,17 @@ fi
 
 # A copy kept by an earlier ALLOW_DOWNLOAD=2 run.
 KEEP=${HOME:+$HOME/.vpsmaster/bin}
+keep_writable=1
 if [ -n "$KEEP" ] && [ -x "$KEEP/nexttrace" ]; then
-  run_nexttrace "$KEEP/nexttrace"
+  # Probe only: leave a broken copy in place for the user to inspect. Do not delete it or overwrite it with a new
+  # download; a verified temporary download may still run when allowed, otherwise the other tools answer.
+  limit 10 "$KEEP/nexttrace" -V >/dev/null 2>&1
+  probe_rc=$?
+  if [ "$probe_rc" -eq 0 ]; then
+    run_nexttrace "$KEEP/nexttrace"
+  fi
+  # Reaching here means either the probe or the trace failed; preserve the existing file in both cases.
+  keep_writable=0
 fi
 
 if [ "$ALLOW" = "1" ] || [ "$ALLOW" = "2" ]; then
@@ -102,7 +115,7 @@ if [ "$ALLOW" = "1" ] || [ "$ALLOW" = "2" ]; then
     if [ -s "$bin" ]; then
       chmod +x "$bin"
       # ALLOW_DOWNLOAD=2 keeps the verified binary for this user, so the next runs do not download it again.
-      if [ "$ALLOW" = "2" ] && [ -n "$KEEP" ] && mkdir -p "$KEEP" 2>/dev/null && cp "$bin" "$KEEP/nexttrace" 2>/dev/null; then
+      if [ "$ALLOW" = "2" ] && [ "$keep_writable" = "1" ] && [ -n "$KEEP" ] && mkdir -p "$KEEP" 2>/dev/null && cp "$bin" "$KEEP/nexttrace" 2>/dev/null; then
         chmod 755 "$KEEP/nexttrace" 2>/dev/null
       fi
       run_nexttrace "$bin"

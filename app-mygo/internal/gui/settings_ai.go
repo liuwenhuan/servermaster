@@ -108,10 +108,10 @@ func (a *App) refreshTokens(c *ui.Context, p *extPage) {
 func (a *App) pageExternal(c *ui.Context, tk *Tokens) {
 	p := a.extPageState()
 	a.refreshTokens(c, p)
-	pageTitle(c, tk, tr("AI 与自动化"), tr("让其他 AI 工具（MCP）和脚本通过本机操作 ServerMaster。每个修改动作默认都会在这里弹窗问你。"))
+	pageTitle(c, tk, tr("AI 与自动化"), tr("每个修改动作默认都会弹窗问你"))
 
 	a.block(c, tk, tr("外部接入"), nil, func() {
-		rowi(c, tk, "mcp", tr("允许外部程序连接"), tr("打开后，本机的 MCP 客户端和命令行（需要令牌）才能连上正在运行的 ServerMaster"), func() {
+		rowi(c, tk, "mcp", tr("允许外部程序连接"), "", func() {
 			ui.Switch(c, &p.enabled)
 		})
 		rowCustom(c, tk, "sock", func() {
@@ -126,7 +126,7 @@ func (a *App) pageExternal(c *ui.Context, tk *Tokens) {
 			}
 			ui.Text(c, a.controlPath()).Font(fontMono).FontSize(11).TextColor(tk.Faint).Selectable()
 		}, nil)
-		rowi(c, tk, "secrets", tr("允许外部调用直接传密码"), tr("默认由你在应用里输入密码，AI 工具看不到；打开后它们可以直接把密码写进参数"), func() {
+		rowi(c, tk, "secrets", tr("允许外部调用直接传密码"), tr("默认在应用里输入，AI 工具看不到；打开后可直接传"), func() {
 			ui.Switch(c, &p.secrets)
 		})
 	})
@@ -152,17 +152,17 @@ func (a *App) pageExternal(c *ui.Context, tk *Tokens) {
 		}
 		rowCustom(c, tk, "asst", func() {
 			ui.Text(c, tr("应用内助手")).FontSize(13)
-			ui.Text(c, tr("每个对话在输入框的「自动执行」里选档位；这里定上限和新对话的默认。高风险和写 authorized_keys 总是会问你。")).FontSize(11.5).TextColor(tk.Muted)
+			ui.Text(c, tr("高风险和写 authorized_keys 总会问你")).FontSize(11.5).TextColor(tk.Muted)
 		}, nil)
-		rowi(c, tk, "asst-max", tr("会话最高可选"), tr("对话里能选的最高档位"), func() {
+		rowi(c, tk, "asst-max", tr("会话最高可选"), "", func() {
 			ui.Select(c.Key("asst-max-sel"), &p.asstMax, asstLevelLabels()).Label(tr("会话最高可选"))
 		})
-		rowi(c, tk, "asst-def", tr("新对话默认"), tr("不会高于上限"), func() {
+		rowi(c, tk, "asst-def", tr("新对话默认"), "", func() {
 			ui.Select(c.Key("asst-def-sel"), &p.asstDef, asstLevelLabels()).Label(tr("新对话默认"))
 		})
 		level("ext", tr("外部调用"), &p.ext)
 		if p.ext == 3 || p.high {
-			rowi(c, tk, "high", tr("确认允许自动批准高风险"), tr("只对外部调用（MCP、命令行）有效。高风险包括删除服务器、覆盖数据、修改凭据。打开后选了「到高风险」的外部调用不再询问。"), func() {
+			rowi(c, tk, "high", tr("确认允许自动批准高风险"), tr("只对外部调用有效；高风险含删除服务器、覆盖数据、改凭据"), func() {
 				ui.Switch(c, &p.high)
 			})
 			ui.Row(c).Padding(0, 12, 10, 12).Children(func() {
@@ -241,7 +241,7 @@ func (a *App) tokenBlock(c *ui.Context, tk *Tokens, p *extPage) {
 			})
 		}
 		if len(p.toks) == 0 {
-			rowi(c, tk, "none", tr("还没有令牌"), tr("外部程序需要令牌才能连接"), nil)
+			rowi(c, tk, "none", tr("还没有令牌"), "", nil)
 		}
 	})
 
@@ -271,7 +271,7 @@ func (a *App) tokenBlock(c *ui.Context, tk *Tokens, p *extPage) {
 			fieldRow(c, tk, tr("名称"), tr("方便你以后认出它，例如 claude-desktop"), func() { ui.TextInput(c, &p.newName).Placeholder("claude-desktop") })
 			ui.Row(c.Key("newwrite")).Gap(10).AlignItems(ui.Center).Children(func() {
 				ui.Switch(c, &p.newWrite).Label(tr("允许修改"))
-				ui.Text(c, tr("允许它调用会修改数据的动作（每次仍要你批准，除非开了自动批准）")).FontSize(12).TextColor(tk.Muted).Grow(1).Basis(0).MinWidth(0)
+				ui.Text(c, tr("允许调用会修改数据的动作（仍需批准）")).FontSize(12).TextColor(tk.Muted).Grow(1).Basis(0).MinWidth(0)
 			})
 			fieldRow(c, tk, tr("可用动作"), tr("用逗号分隔，例如 server.list, billing.*；留空表示全部"), func() {
 				ui.TextInput(c, &p.newActions).Placeholder("server.list, billing.*").Font(fontMono).FontSize(12.5)

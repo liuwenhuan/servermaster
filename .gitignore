@@ -14,6 +14,7 @@ node_modules/
 /app-nsh/app/target/
 /app-nsh/app/.nsh/
 /app-mygo/app-mygo
+/app-mygo/cmd
 # not published: the stopped nsh version and its comparison notes
 /app-nsh/
 /spec/nsh-backlog.md

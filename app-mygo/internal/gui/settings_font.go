@@ -17,7 +17,7 @@ func (a *App) fontBlock(c *ui.Context, tk *Tokens) {
 		if cur <= 0 {
 			cur = 1
 		}
-		fontRow(c, tk, "fsize", tr("字体大小"), tr("整个界面按比例放大或缩小，最大 130%"), func() {
+		fontRow(c, tk, "fsize", tr("字体大小"), "", func() {
 			idx := nearestTextScaleLevel(cur)
 			ui.Row(c).Gap(6).Wrap().AlignItems(ui.Center).Children(func() {
 				for i, l := range textScaleLevels {
@@ -34,10 +34,10 @@ func (a *App) fontBlock(c *ui.Context, tk *Tokens) {
 				ui.Text(c, "root@host:~# uptime 12:30").Font(fontMono).FontSize(12).TextColor(tk.Muted).MaxLines(2)
 			})
 		})
-		fontRow(c, tk, "fui", tr("界面字体"), tr("中文等文字缺字时自动换用默认字体"), func() {
+		fontRow(c, tk, "fui", tr("界面字体"), "", func() {
 			a.fontPicker(c, tk, false)
 		})
-		fontRow(c, tk, "fmono", tr("等宽字体"), tr("终端、命令和代码处使用，只列等宽字体"), func() {
+		fontRow(c, tk, "fmono", tr("等宽字体"), "", func() {
 			a.fontPicker(c, tk, true)
 		})
 	})

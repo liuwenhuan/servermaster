@@ -214,10 +214,10 @@ func (f *agentForm) view(a *App, c *ui.Context, tk *Tokens, onMonitor func()) {
 		slices.Sort(cycles)
 	}
 	a.block(c, tk, tr("联网检查"), nil, func() {
-		agentRow(c, tk, "af-internet", tr("互联网检查目标"), tr("这些目标全部连续两次不通，才记为「互联网中断」；留空则不做互联网检查。"), func() {
+		agentRow(c, tk, "af-internet", tr("互联网检查目标"), tr("连续两次全部不通才记为中断；留空不检查"), func() {
 			f.targetEditor(c, tk, "in", &f.internet, &f.inInternet, maxInternetTargets, "1.1.1.1")
 		})
-		agentRow(c, tk, "af-custom", tr("自定义目标"), tr("业务服务器、网关等，域名或 IP；每个单独判断，连续两次不通才记录。"), func() {
+		agentRow(c, tk, "af-custom", tr("自定义目标"), tr("域名或 IP，每个单独判断"), func() {
 			f.targetEditor(c, tk, "cu", &f.custom, &f.inCustom, maxCustomTargets, "db.example.com")
 		})
 		agentRow(c, tk, "af-net", tr("检查间隔"), f.netHint(), func() {
@@ -225,7 +225,7 @@ func (f *agentForm) view(a *App, c *ui.Context, tk *Tokens, onMonitor func()) {
 		})
 	})
 	a.block(c, tk, tr("系统采样"), nil, func() {
-		agentRow(c, tk, "af-sys", tr("采样间隔"), tr("每隔这么久记录一次 CPU、负载、内存和磁盘；主机上保留 14 天。"), func() {
+		agentRow(c, tk, "af-sys", tr("采样间隔"), tr("主机上保留 14 天"), func() {
 			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 				ui.NumberInput(c, &f.sysMin, 1, 60, 1).Width(96)
 				ui.Text(c, tr("分钟（1–60）")).TextColor(tk.Faint).FontSize(12)
@@ -233,10 +233,10 @@ func (f *agentForm) view(a *App, c *ui.Context, tk *Tokens, onMonitor func()) {
 		})
 	})
 	a.block(c, tk, tr("路由检查"), nil, func() {
-		agentRow(c, tk, "af-route", tr("路由检查目标"), tr("最多 5 个。路径变化会记入历史运行日志，没变就不记。"), func() {
+		agentRow(c, tk, "af-route", tr("路由检查目标"), "", func() {
 			f.targetEditor(c, tk, "ro", &f.route, &f.inRoute, maxRouteTargets, "1.1.1.1")
 		})
-		agentRow(c, tk, "af-cycle", tr("检查周期"), tr("默认每 12 小时一次；traceroute 每次要二三十秒，不必太频繁。"), func() {
+		agentRow(c, tk, "af-cycle", tr("检查周期"), "", func() {
 			chips(c, tk, "cycle", cycles, &f.routeCycle, routeCycleLabel)
 		})
 	})
@@ -255,10 +255,10 @@ func (f *agentForm) view(a *App, c *ui.Context, tk *Tokens, onMonitor func()) {
 				})
 			}
 		})
-		agentRow(c, tk, "af-load", tr("负载阈值（每核）"), tr("1 分钟平均负载除以核数，超过就算。"), func() {
+		agentRow(c, tk, "af-load", tr("负载阈值（每核）"), tr("1 分钟平均负载 ÷ 核数"), func() {
 			ui.NumberInput(c, &f.thLoad, 0.1, 64, 0.5).Width(96)
 		})
-		agentRow(c, tk, "af-min", tr("持续分钟数"), tr("超过阈值并持续这么久才记录，避免瞬时波动。"), func() {
+		agentRow(c, tk, "af-min", tr("持续分钟数"), "", func() {
 			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 				ui.NumberInput(c, &f.thMin, 1, 120, 1).Width(96)
 				ui.Text(c, tr("分钟")).TextColor(tk.Faint).FontSize(12)
@@ -270,9 +270,9 @@ func (f *agentForm) view(a *App, c *ui.Context, tk *Tokens, onMonitor func()) {
 
 func (f *agentForm) netHint() string {
 	if f.windows {
-		return tr("Windows 主机默认每 2 分钟一次（PowerShell 启动比较重）；中断的判定会相应晚一些。")
+		return tr("Windows 默认每 2 分钟一次，中断判定会晚一些")
 	}
-	return tr("每隔这么久检查一次；连续两次不通才算中断，所以最晚约两个间隔后才能发现。")
+	return tr("连续两次不通才算中断")
 }
 
 // autosave writes the configuration when the fields hold a valid one that differs from what was saved last.

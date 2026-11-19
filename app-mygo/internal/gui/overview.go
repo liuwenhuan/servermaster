@@ -137,7 +137,7 @@ func (a *App) mainWidth(w float32) float32 {
 	if a.panelOpen() && w >= layout.DockBreakpoint {
 		out -= a.sheetWidth()
 	}
-	if t := a.terms; a.termsDocked() {
+	if t := a.terms; a.termsBeside() {
 		out -= t.dockWidth(w) + 7
 	}
 	return out
@@ -595,6 +595,9 @@ func (a *App) moreMenu(c *ui.Context, tk *Tokens, s store.Server) {
 		}
 		if m.Item(tr("查看详情")).Icon(menuIcon(iInfo)).Disabled(multi).Chosen() {
 			a.openDetail(s.ID)
+		}
+		if a.isPhone() && m.Item(tr("用外部 SSH 应用打开")).Icon(menuIcon(iExternal)).Subtitle(tr("Termux、ConnectBot 等")).Disabled(multi || a.viewOnly()).Chosen() {
+			a.openExternalSSH(s)
 		}
 		m.Separator()
 		fmWhy := a.fmBlocked(s.ID)

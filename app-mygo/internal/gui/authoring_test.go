@@ -59,7 +59,7 @@ func TestAuthoringAssistantForCommands(t *testing.T) {
 	a.openSettings("指令")
 	settle(tt)
 	for _, s := range []string{"指令", "我的指令", "新建指令", "用 AI 助手编写",
-		"不会写脚本？可以让应用自带的 AI 助手帮你写指令：它按规范写好、检查并试运行，你确认后才保存。"} {
+		"让 AI 助手帮你写指令，你确认后才保存"} {
 		if !tt.HasText(s) {
 			t.Errorf("templates page: missing %q in %q", s, tt.Texts())
 		}
@@ -138,7 +138,7 @@ func TestAuthoringAssistantForPlugins(t *testing.T) {
 	a.openSettings("插件")
 	settle(tt)
 	for _, s := range []string{"用 AI 助手编写",
-		"想接入别的服务？可以让应用自带的 AI 助手帮你写插件：它按规范写好并检查，交给你确认后导入，启用仍由你来开。"} {
+		"让 AI 助手帮你写插件；确认后导入，启用仍由你来开"} {
 		if !tt.HasText(s) {
 			t.Errorf("plugins page: missing %q in %q", s, tt.Texts())
 		}

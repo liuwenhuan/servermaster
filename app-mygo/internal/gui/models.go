@@ -64,7 +64,7 @@ func (a *App) pageModels(c *ui.Context, tk *Tokens) {
 		a.modelEditor(c, tk, ms)
 		return
 	}
-	pageTitle(c, tk, tr("模型"), tr("助手使用的大模型，需支持 OpenAI 兼容接口。API Key 只存在系统钥匙串里。"))
+	pageTitle(c, tk, tr("模型"), tr("需支持 OpenAI 兼容接口；API Key 只存系统钥匙串"))
 	errorBox(c, tk, ms.err)
 	ui.Row(c).Gap(8).Wrap().Children(func() {
 		if accentButton(c, tk, tr("添加模型"), iPlus).Clicked() {
@@ -76,7 +76,7 @@ func (a *App) pageModels(c *ui.Context, tk *Tokens) {
 	})
 	if len(ms.list) == 0 {
 		a.block(c, tk, tr("已配置的模型"), nil, func() {
-			rowi(c, tk, "none", tr("还没有模型"), tr("添加一个后，助手才能回答问题。本机模型不需要 Key，也不会发出任何数据。"), nil)
+			rowi(c, tk, "none", tr("还没有模型"), "", nil)
 		})
 	} else {
 		a.block(c, tk, fmt.Sprintf(tr("已配置的模型 · %d"), len(ms.list)), nil, func() {
@@ -128,7 +128,7 @@ func (a *App) pageModels(c *ui.Context, tk *Tokens) {
 		})
 	}
 	a.block(c, tk, tr("助手行为"), nil, func() {
-		rowi(c, tk, "steps", tr("每条消息最多调用工具的轮数"), fmt.Sprintf(tr("助手每次回答前可以连续查看、执行的次数，默认 %d。到了上限会停下来，对新开的对话生效。"), assistant.DefaultMaxSteps), func() {
+		rowi(c, tk, "steps", tr("每条消息最多调用工具的轮数"), fmt.Sprintf(tr("默认 %d；对新开的对话生效"), assistant.DefaultMaxSteps), func() {
 			ui.NumberInput(c, &a.settings.aiSteps, 1, maxAISteps, 5).Width(96)
 		})
 		if n := int(a.settings.aiSteps + 0.5); n >= 1 && n != a.aiSteps() {
@@ -137,7 +137,7 @@ func (a *App) pageModels(c *ui.Context, tk *Tokens) {
 		a.visionRow(c, tk)
 	})
 	a.block(c, tk, tr("关于脱敏"), nil, func() {
-		rowi(c, tk, "red", tr("发给云端模型前会替换真实信息"), tr("服务器 IP、用户名、密码等会换成占位符；读回来的信息发给模型前也会替换。模型写的命令在你确认后（只读命令直接执行）还原，原样发往主机，不再脱敏。"), nil)
+		rowi(c, tk, "red", tr("发给云端模型前会替换真实信息"), tr("IP、用户名、密码换成占位符；模型写的命令确认后还原"), nil)
 	})
 }
 
@@ -188,7 +188,7 @@ func (a *App) modelEditor(c *ui.Context, tk *Tokens, ms *modelState) {
 		hint = tr("已有 Key 存在钥匙串里；留空表示不修改")
 	}
 	fieldRow(c, tk, "API Key", hint, func() { ui.TextInput(c, &e.key).Password().Placeholder("sk-…") })
-	rowi(c, tk, "local", tr("这是本机模型"), tr("本机模型不需要 Key，发送前不做脱敏（数据不出这台电脑）"), func() {
+	rowi(c, tk, "local", tr("这是本机模型"), tr("数据不出本机，不需要 Key，不做脱敏"), func() {
 		ui.Switch(c, &e.local).Label(tr("这是本机模型"))
 	})
 	ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {

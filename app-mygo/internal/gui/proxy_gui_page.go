@@ -60,7 +60,7 @@ func (a *App) pxgTest(id string) *pxgTestState {
 
 func (a *App) pageProxy(c *ui.Context, tk *Tokens) {
 	api := a.proxyAPI()
-	pageTitle(c, tk, tr("代理"), tr("应用自己的联网（检查更新、IP 归属、模型接口、插件、网络测试等）可以经过代理。SSH 连接默认不走代理，除非在服务器的「跳板机」里选了一个代理。"))
+	pageTitle(c, tk, tr("代理"), tr("SSH 连接默认不走代理，除非在服务器的「跳板机」里选了代理。"))
 	if !a.pxgReady() {
 		errorBox(c, tk, tr("代理服务尚未就绪，暂时不能设置。"))
 	}
@@ -69,7 +69,7 @@ func (a *App) pageProxy(c *ui.Context, tk *Tokens) {
 		mode = pxgModeCustom
 	}
 	a.block(c, tk, tr("代理方式"), nil, func() {
-		rowi(c, tk, "pxg-mode", tr("应用联网使用"), tr("跟随系统会读取系统里设置的代理；直连则不使用任何代理"), func() {
+		rowi(c, tk, "pxg-mode", tr("应用联网使用"), "", func() {
 			a.pxg.modeIdx = max(slices.Index(pxgModes, mode), 0)
 			ui.Segmented(c, &a.pxg.modeIdx, tr("跟随系统"), tr("直连"), tr("自定义"))
 			if m := pxgModes[a.pxg.modeIdx]; m != mode {
@@ -113,7 +113,7 @@ func (a *App) pxgSystemBlock(c *ui.Context, tk *Tokens, sys pxgSystem) {
 			})
 		}
 		if sys.NoProxy != "" {
-			rowi(c, tk, "pxg-sys-np", "NO_PROXY", tr("这些地址不经过代理"), nil)
+			rowi(c, tk, "pxg-sys-np", "NO_PROXY", "", nil)
 			rowCustom(c, tk, "pxg-sys-npv", func() {
 				ui.Text(c, sys.NoProxy).Font(fontMono).FontSize(11.5).TextColor(tk.Muted).Selectable()
 			}, nil)
@@ -130,13 +130,13 @@ func (a *App) pxgListBlock(c *ui.Context, tk *Tokens, api proxyBackend) {
 		}
 	}, func() {
 		if len(list) == 0 {
-			rowi(c, tk, "pxg-none", tr("还没有代理"), tr("添加后可设为应用默认代理，或在服务器的「跳板机」里选用"), nil)
+			rowi(c, tk, "pxg-none", tr("还没有代理"), "", nil)
 		}
 		for _, p := range list {
 			a.pxgRow(c, tk, api, p, p.ID == def)
 		}
 		if len(list) > 0 {
-			rowi(c, tk, "pxg-srv", tr("测试 SSH 端口的服务器"), tr("选一台服务器后，测试可用于 SSH 的代理时会一并检查经代理连它的 SSH 端口"), func() {
+			rowi(c, tk, "pxg-srv", tr("测试 SSH 端口的服务器"), tr("测试代理时顺带检查经代理连它的 SSH 端口"), func() {
 				opts := []string{""}
 				for _, s := range a.servers {
 					opts = append(opts, s.Alias)
@@ -415,7 +415,7 @@ func (a *App) pxgEditBody(c *ui.Context, tk *Tokens, e *pxgEdit) {
 		ui.Switch(c, &e.p.SSH)
 		ui.Text(c, tr("可用于 SSH 连接")).FontSize(13).FontWeight(600)
 	})
-	ui.Text(c, tr("打开后，新增服务器时可以在「跳板机」里选择这个代理。需要代理支持 SOCKS5 或 HTTP CONNECT。")).FontSize(11.5).TextColor(tk.Faint)
+	ui.Text(c, tr("需代理支持 SOCKS5 或 HTTP CONNECT")).FontSize(11.5).TextColor(tk.Faint)
 	if e.wasSSH && !e.p.SSH {
 		if users := a.proxyAPI().ServersUsing(e.p.ID); len(users) > 0 {
 			ui.Text(c, fmt.Sprintf(tr("有 %d 台服务器在用它：%s。关掉后它们将回落为直连。"), len(users), strings.Join(users, "、"))).FontSize(11.5).TextColor(tk.Warn)

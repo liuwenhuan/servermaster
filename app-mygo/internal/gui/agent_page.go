@@ -17,7 +17,7 @@ func (a *App) pageAgent(c *ui.Context, tk *Tokens) {
 		s.agf = a.newAgentForm("")
 	}
 	f := s.agf
-	pageTitle(c, tk, tr("主机监控"), tr("在主机上装一个很小的后台服务，长期记录流量、CPU/内存/磁盘、联网是否中断和路由变化；应用没开着也照常记录。这里是所有主机的默认配置，单台主机可以在它的「…」菜单 → 主机监控服务 →「配置…」里单独改。"))
+	pageTitle(c, tk, tr("主机监控"), tr("所有主机的默认配置；单台主机可在它的「…」菜单里单独改。"))
 	f.view(a, c, tk, func() {
 		for i, t := range settingsTabs() {
 			if t.id == tabMonitor {
@@ -58,7 +58,7 @@ func (a *App) agentSyncBlock(c *ui.Context, tk *Tokens, f *agentForm) {
 			case len(pending) == 0:
 				ui.Text(c, fmt.Sprintf(tr("%d 台已安装，配置都已同步。"), len(installed))).FontSize(12).TextColor(tk.Muted)
 			default:
-				ui.Text(c, fmt.Sprintf(tr("%d 台已安装，其中 %d 台的配置待同步：%s。下次连上时会自动下发。"), len(installed), len(pending), a.hostNames(pending))).
+				ui.Text(c, fmt.Sprintf(tr("%d 台已安装，%d 台待同步：%s"), len(installed), len(pending), a.hostNames(pending))).
 					FontSize(12).TextColor(tk.Warn)
 			}
 			ui.Row(c).Gap(8).Wrap().Children(func() {

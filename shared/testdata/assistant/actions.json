@@ -1168,6 +1168,15 @@
    },
    "run": false,
    "expect": "ok"
+  },
+  {
+   "action": "server.open_external_ssh",
+   "prompt": "用手机上的 Termux 或别的 SSH 软件打开 web-1",
+   "args": {
+    "alias": "web-1"
+   },
+   "run": true,
+   "expect": "ok"
   }
  ]
 }

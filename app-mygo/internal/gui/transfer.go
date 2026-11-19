@@ -138,7 +138,7 @@ func (a *App) importPicked(x *xferState) {
 
 func (a *App) pageTransfer(c *ui.Context, tk *Tokens) {
 	x := a.settings.xfer()
-	pageTitle(c, tk, tr("导入与导出"), tr("从 ~/.ssh/config 带入服务器，或在电脑之间搬配置。导出的文件会自动用管理密码加密，里面包含密码和私钥，请妥善保管。"))
+	pageTitle(c, tk, tr("导入与导出"), tr("导出的文件含密码和私钥，会用管理密码加密，请妥善保管"))
 
 	a.block(c, tk, tr("从 ~/.ssh/config 导入"), nil, func() {
 		rowi(c, tk, "sshpath", tr("读取文件"), firstNonEmpty(x.path, sshconfig.DefaultPath()), func() {
@@ -175,7 +175,7 @@ func (a *App) pageTransfer(c *ui.Context, tk *Tokens) {
 					ui.Text(c, detail).FontSize(11.5).TextColor(tk.Muted).Font(fontMono).SingleLine()
 				}, nil)
 			}
-			rowi(c, tk, "grp", tr("放进分组"), tr("新服务器会放在这个分组里"), func() {
+			rowi(c, tk, "grp", tr("放进分组"), "", func() {
 				ui.TextInput(c, &x.group).Width(130)
 			})
 			rowCustom(c, tk, "go", func() {}, func() {
@@ -197,7 +197,7 @@ func (a *App) pageTransfer(c *ui.Context, tk *Tokens) {
 	}
 
 	a.block(c, tk, tr("配置文件"), nil, func() {
-		rowi(c, tk, "exp", tr("导出"), tr("服务器、分组、指令、模型、设置，连同密码、私钥和 API Key，自动用管理密码加密"), func() {
+		rowi(c, tk, "exp", tr("导出"), tr("含密码、私钥和 API Key，自动用管理密码加密"), func() {
 			if smallButton(c, tk, tr("导出…"), iSave).Clicked() {
 				x.expOpen, x.fileErr, x.fileMsg = !x.expOpen, "", ""
 			}
@@ -205,9 +205,9 @@ func (a *App) pageTransfer(c *ui.Context, tk *Tokens) {
 		if x.expOpen {
 			a.pguiExportOptions(c, tk)
 			if a.managePassword() == "" {
-				rowi(c, tk, "expnote", "", tr("导出文件里有所有主机的密码和私钥，必须加密：请先在「外观 › 管理模式」里设置管理密码，导出时会自动用它加密。"), nil)
+				rowi(c, tk, "expnote", "", tr("导出文件含所有主机的密码和私钥：请先在「外观 › 管理模式」设置管理密码"), nil)
 			} else {
-				rowi(c, tk, "expnote", "", tr("导出的文件会自动用管理密码加密。忘记管理密码后文件里的密码和私钥无法找回；换电脑导入时要输入同一个管理密码。"), nil)
+				rowi(c, tk, "expnote", "", tr("忘记管理密码后文件无法解开；换电脑导入要输入同一个密码"), nil)
 			}
 			rowCustom(c, tk, "expgo", func() {}, func() {
 				if smallButton(c, tk, tr("取消"), nil).Clicked() {
@@ -226,7 +226,7 @@ func (a *App) pageTransfer(c *ui.Context, tk *Tokens) {
 				}
 			})
 		}
-		rowi(c, tk, "imp", tr("导入"), tr("按别名合并：同名服务器更新，其余新增。加密的文件要输入导出密码，其中的密码、私钥会一并恢复"), func() {
+		rowi(c, tk, "imp", tr("导入"), tr("同名服务器更新，其余新增；加密文件需输入导出密码"), func() {
 			if smallButton(c, tk, tr("选择文件…"), iFolder).Clicked() {
 				a.importConfig(x)
 			}
@@ -430,7 +430,7 @@ func (a *App) pendingBlock(c *ui.Context, tk *Tokens, x *xferState) {
 		return
 	}
 	a.block(c, tk, fmt.Sprintf(tr("%d 项密码/私钥没有写入"), len(x.pending)), nil, func() {
-		rowi(c, tk, "pend-note", "", tr("这些服务器已导入，但连接时会因缺少密码或私钥而失败。系统钥匙串可能被锁定（请先解锁登录钥匙环），解锁后点「重试写入」。数据只保留在内存里，关闭本提示或退出程序后就没有了；之后可在服务器设置里手动填写。"), nil)
+		rowi(c, tk, "pend-note", "", tr("这些服务器缺少密码或私钥，连接会失败。钥匙串可能被锁定：解锁后点「重试写入」；关闭本提示后数据即丢失。"), nil)
 		for i, p := range x.pending {
 			if i >= 8 {
 				rowi(c, tk, "pend-more", "", fmt.Sprintf(tr("…还有 %d 项"), len(x.pending)-8), nil)

@@ -60,7 +60,7 @@ func (a *App) actionRegistry() *actions.Registry {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	if e.reg == nil {
-		env := &actions.Env{Core: a.Core, Host: a, Terminals: termService{a}}
+		env := &actions.Env{Core: a.Core, Host: a, Terminals: termService{a}, OpenExternal: a.openExternal}
 		e.reg = actions.Default(env)
 		e.reg.SetLocalGate(a.localGate)
 		a.buildPluginManager(env, e.reg)

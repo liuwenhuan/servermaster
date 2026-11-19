@@ -171,6 +171,9 @@ type Env struct {
 	Plugins PluginService
 	// Terminals gives the terminal actions the terminals the user has open (nil: there is no terminal window).
 	Terminals TerminalService
+	// OpenExternal opens a link with the device's default application (the app's Shell.OpenExternal); nil where the
+	// environment cannot (tests, headless).
+	OpenExternal func(url string) error
 }
 
 // Caller says who is calling and how approvals are given.

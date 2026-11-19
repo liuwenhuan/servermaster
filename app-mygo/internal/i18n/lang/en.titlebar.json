@@ -4,7 +4,6 @@
   "strings": {
     "浅色·玻璃": "Light · Glass",
     "深色·玻璃": "Dark · Glass",
-    "外观：%s（点击切换到 %s）": "Appearance: %s (click for %s)",
-    "标题栏、侧栏、卡片和对话框变成半透明的玻璃，透出后面的柔和色彩；标题栏上的外观按钮会在浅色、浅色·玻璃、深色、深色·玻璃之间轮换": "The title bar, side panels, cards and dialogs become panes of translucent glass over a soft colour backdrop. The appearance button in the title bar steps through Light, Light · Glass, Dark and Dark · Glass."
+    "外观：%s（点击切换到 %s）": "Appearance: %s (click for %s)"
   }
 }

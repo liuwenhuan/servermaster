@@ -60,7 +60,7 @@ func (a *App) pageHistory(c *ui.Context, tk *Tokens) {
 		a.historyDetail(c, tk, h)
 		return
 	}
-	pageTitle(c, tk, tr("执行记录"), tr("每次批量执行都会记在这里：命令、目标、结果和输出的头尾。"))
+	pageTitle(c, tk, tr("执行记录"), "")
 	errorBox(c, tk, h.err)
 	if len(h.list) == 0 && h.err == "" {
 		ui.Column(c).Padding(24, 12).Gap(4).AlignItems(ui.Center).Children(func() {

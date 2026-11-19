@@ -164,7 +164,7 @@ func (a *App) pagePlugins(c *ui.Context, tk *Tokens) {
 	pg := a.settings.pguiPage()
 	b := a.plugAPI()
 	if b == nil {
-		pageTitle(c, tk, tr("插件"), tr("插件给助手增加一组受管控的动作，比如管理 Cloudflare。"))
+		pageTitle(c, tk, tr("插件"), "")
 		note(c, tk, tr("这个版本里插件功能还不可用。"))
 		return
 	}
@@ -195,8 +195,8 @@ func (a *App) pguiAvatar(c *ui.Context, tk *Tokens, name string, size float32) {
 
 func (a *App) pguiListPage(c *ui.Context, tk *Tokens, pg *pguiPage) {
 	b := a.plugAPI()
-	pageTitle(c, tk, tr("插件"), tr("插件给助手增加一组受管控的动作（比如管理 Cloudflare），走和内置功能同一套审批和审计。安装不等于启用，启用由你来开。"))
-	authorHint(c, tk, tr("想接入别的服务？可以让应用自带的 AI 助手帮你写插件：它按规范写好并检查，交给你确认后导入，启用仍由你来开。"))
+	pageTitle(c, tk, tr("插件"), "")
+	authorHint(c, tk, tr("让 AI 助手帮你写插件；确认后导入，启用仍由你来开"))
 	ui.Row(c).Wrap().GapY(8).Children(func() { a.authorButton(c, tk, assistant.ScopeAuthorPlugin) })
 	errorBox(c, tk, pg.err)
 	if pg.msg != "" {
@@ -204,14 +204,14 @@ func (a *App) pguiListPage(c *ui.Context, tk *Tokens, pg *pguiPage) {
 	}
 
 	a.block(c, tk, tr("对外开放"), nil, func() {
-		rowi(c, tk, "pg-gmcp", tr("对 MCP 开放"), tr("外部 AI 客户端能不能用插件的动作 = 这个总开关 + 插件自己的开关 + 令牌授权。默认关闭。"), func() {
+		rowi(c, tk, "pg-gmcp", tr("对 MCP 开放"), tr("还需插件自己的开关和令牌授权；默认关闭"), func() {
 			on := pg.gMCP
 			ui.Switch(c.Key("pg-gmcp-sw"), &on).Label(tr("MCP 总开关"))
 			if on != pg.gMCP {
 				a.pguiSetGlobal(pg, "mcp", on)
 			}
 		})
-		rowi(c, tk, "pg-gcli", tr("对命令行开放"), tr("命令行（servermaster call …）能不能用插件的动作，规则同上。默认关闭。"), func() {
+		rowi(c, tk, "pg-gcli", tr("对命令行开放"), "", func() {
 			on := pg.gCLI
 			ui.Switch(c.Key("pg-gcli-sw"), &on).Label(tr("命令行总开关"))
 			if on != pg.gCLI {
@@ -222,7 +222,7 @@ func (a *App) pguiListPage(c *ui.Context, tk *Tokens, pg *pguiPage) {
 
 	a.block(c, tk, tr("已安装的插件"), nil, func() {
 		if len(pg.list) == 0 {
-			rowi(c, tk, "pg-none", tr("还没有插件"), tr("在下面导入压缩包或 git 链接，或让助手帮你写一个。"), nil)
+			rowi(c, tk, "pg-none", tr("还没有插件"), "", nil)
 		}
 		for _, in := range pg.list {
 			in := in
@@ -295,7 +295,7 @@ func (a *App) pguiImportBlock(c *ui.Context, tk *Tokens, pg *pguiPage, b pluginB
 		ui.Row(c).Padding(10, 14).Gap(8).AlignItems(ui.Center).Background(tk.Sunken.Alpha(0.4)).Children(func() {
 			ui.Text(c, tr("导入插件")).FontWeight(650).FontSize(12.5).Grow(1).SingleLine()
 		})
-		rowi(c, tk, "pg-imp", tr("压缩包或 git 链接"), tr("把 .zip / .tar.gz 拖到这里，或选择文件；也可以填 https 的 git 链接。导入前会先给你看权限和来源，确认后才安装，安装后还要你自己启用。"), func() {
+		rowi(c, tk, "pg-imp", tr("压缩包或 git 链接"), tr("导入前会先显示权限和来源，确认后才安装；安装后需自己启用"), func() {
 			if accentButton(c, tk, tr("导入…"), iPlus).Clicked() {
 				a.pguiOpenImport(nil)
 			}
@@ -467,7 +467,7 @@ func (a *App) pguiProfilesBlock(c *ui.Context, tk *Tokens, pg *pguiPage, det *pg
 	}
 	a.block(c, tk, tr("配置档"), nil, func() {
 		rowCustom(c, tk, "pg-prof", func() {
-			ui.Text(c, tr("一个配置档是一套设置和密钥，比如一个账号。动作里的 account 参数选用哪一个，不填用默认。")).FontSize(11.5).TextColor(tk.Muted)
+			ui.Text(c, tr("一个配置档对应一个账号；动作用 account 参数选，不填用默认")).FontSize(11.5).TextColor(tk.Muted)
 			ui.Row(c).Gap(6).Wrap().Padding(4, 0, 0, 0).Children(func() {
 				for _, p := range d.Profiles {
 					label := p
@@ -723,9 +723,9 @@ func (a *App) pguiTest(pg *pguiPage, det *pguiDet) {
 // pguiExposeBlock has the two switches that open the plug-in to MCP and CLI callers.
 func (a *App) pguiExposeBlock(c *ui.Context, tk *Tokens, pg *pguiPage, d pguiDetail) {
 	a.block(c, tk, tr("对外开放"), nil, func() {
-		hint := tr("默认关闭。")
+		hint := ""
 		if !pg.gMCP {
-			hint += tr("设置页顶部的 MCP 总开关现在是关的。")
+			hint += tr("MCP 总开关现在是关的。")
 		}
 		rowi(c, tk, "pg-xmcp", tr("对 MCP 开放"), hint, func() {
 			on := d.MCP
@@ -734,9 +734,9 @@ func (a *App) pguiExposeBlock(c *ui.Context, tk *Tokens, pg *pguiPage, d pguiDet
 				a.pguiToggleExpose(pg, d.pguiInfo, "mcp", on)
 			}
 		})
-		hint = tr("默认关闭。")
+		hint = ""
 		if !pg.gCLI {
-			hint += tr("设置页顶部的命令行总开关现在是关的。")
+			hint += tr("命令行总开关现在是关的。")
 		}
 		rowi(c, tk, "pg-xcli", tr("对命令行开放"), hint, func() {
 			on := d.CLI
@@ -818,7 +818,7 @@ func (a *App) pguiManageBlock(c *ui.Context, tk *Tokens, pg *pguiPage, det *pgui
 	d := det.d
 	a.block(c, tk, tr("管理"), nil, func() {
 		if d.Source != pguiSrcBuiltin {
-			rowi(c, tk, "pg-m-up", tr("更新"), tr("重新导入同一个插件的新版本。权限变大时会让你重新确认。"), func() {
+			rowi(c, tk, "pg-m-up", tr("更新"), tr("权限变大时会让你重新确认"), func() {
 				if smallButton(c, tk, tr("更新…"), iRefresh).Clicked() {
 					if d.Source == pguiSrcGit && d.SourceNote != "" {
 						a.pguiOpenImport(&pguiSource{Kind: "git", URL: d.SourceNote})
@@ -847,7 +847,7 @@ func (a *App) pguiManageBlock(c *ui.Context, tk *Tokens, pg *pguiPage, det *pgui
 				}
 			})
 		}
-		rowi(c, tk, "pg-m-exp", tr("导出"), tr("导出为 zip，方便分享。不含你的配置和密钥。"), func() {
+		rowi(c, tk, "pg-m-exp", tr("导出"), tr("不含你的配置和密钥"), func() {
 			if smallButton(c, tk, tr("导出…"), iSave).Clicked() {
 				a.pickSaveAny(tr("导出插件"), d.ID+"-"+d.Version+".zip", func(p string) {
 					if p == "" {
@@ -861,7 +861,7 @@ func (a *App) pguiManageBlock(c *ui.Context, tk *Tokens, pg *pguiPage, det *pgui
 				})
 			}
 		})
-		rowi(c, tk, "pg-m-man", tr("清单"), tr("插件的 plugin.yaml 原文。"), func() {
+		rowi(c, tk, "pg-m-man", tr("清单"), "", func() {
 			label := tr("查看清单")
 			if det.manifestOpen {
 				label = tr("收起清单")
@@ -887,7 +887,7 @@ func (a *App) pguiManageBlock(c *ui.Context, tk *Tokens, pg *pguiPage, det *pgui
 			})
 		}
 		if d.Source != pguiSrcBuiltin {
-			rowi(c, tk, "pg-m-del", tr("删除"), tr("删除插件本体；你的配置和密钥也会一起清掉。"), func() {
+			rowi(c, tk, "pg-m-del", tr("删除"), tr("同时清除你的配置和密钥"), func() {
 				label := tr("删除插件")
 				if det.delArmed {
 					label = tr("确认删除")
