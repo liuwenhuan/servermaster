@@ -88,6 +88,16 @@ func (a *App) openForm(id string) {
 	a.form = f
 }
 
+// formInnerWidth is the width of the form's fields: the sheet, or the window when that is narrower (a phone), less the
+// padding of the body.
+func (a *App) formInnerWidth() float32 {
+	w := a.sheetWidth()
+	if win := a.sizes().winW; win > 0 {
+		w = min(w, win)
+	}
+	return w - 28
+}
+
 // openFormCred opens the edit form of a server that lacks its password or private key, with the credential box focused.
 func (a *App) openFormCred(id string) {
 	if a.denyView() {

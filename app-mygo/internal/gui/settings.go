@@ -201,6 +201,16 @@ func (a *App) settingsPage(c *ui.Context, tk *Tokens, w float32) {
 	})
 }
 
+// settingsRowWidth is the width a control has in a row of a settings page: the page's column less its padding, the
+// block's border and the row's padding.
+func (a *App) settingsRowWidth() float32 {
+	w, pad := a.sizes().winW, float32(14)
+	if w >= settingsNavBreakpoint {
+		w, pad = w-232, 32
+	}
+	return min(w, 880) - 2*pad - 2 - 24
+}
+
 // settingsClose is the settings page's X: it closes the page as the X of the other pages and dialogs does.
 func (a *App) settingsClose(c *ui.Context, tk *Tokens) {
 	if a.iconButton(c, tk, iX, "", tr("关闭设置"), false, 0).Clicked() {
@@ -265,7 +275,7 @@ func (a *App) pageLook(c *ui.Context, tk *Tokens) {
 					s.langIdx = i
 				}
 			}
-			ui.Segmented(c, &s.langIdx, opts...)
+			a.segmentedFit(c, tk, "lang-seg", &s.langIdx, a.settingsRowWidth(), false, opts...)
 			if codes[s.langIdx] != a.langMode() {
 				a.setLang(codes[s.langIdx])
 			}

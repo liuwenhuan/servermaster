@@ -135,7 +135,7 @@ func (a *App) pageExternal(c *ui.Context, tk *Tokens) {
 		level := func(key, title string, idx *int) {
 			rowCustom(c, tk, key, func() {
 				ui.Text(c, title).FontSize(13)
-				ui.Segmented(c.Key(key+"-seg"), idx, approveLabels()...)
+				a.segmentedFit(c, tk, key+"-seg", idx, a.settingsRowWidth(), false, approveLabels()...)
 				ui.Text(c, approveHint(*idx)).FontSize(11.5).TextColor(tk.Muted)
 			}, nil)
 		}

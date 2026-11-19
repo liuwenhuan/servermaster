@@ -204,6 +204,52 @@ func fieldRow(c *ui.Context, tk *Tokens, label, hint string, build func()) {
 	})
 }
 
+// estTextWidth estimates how wide s is on one line at body size, in DIPs (CJK glyphs are about twice a Latin one).
+func estTextWidth(s string) float32 {
+	var w float32
+	for _, r := range s {
+		if r > 0x2e80 {
+			w += 13
+		} else {
+			w += 7
+		}
+	}
+	return w
+}
+
+// phoneNarrow is the window width under which the pages are laid out as on a phone.
+const phoneNarrow = 640
+
+// narrowWin reports whether the window is as narrow as a phone's.
+func (a *App) narrowWin() bool {
+	w := a.sizes().winW
+	return w > 0 && w < phoneNarrow
+}
+
+// segmentedFit is ui.Segmented that falls back to a wrapping row of chips when the window is narrow and the segments
+// (which cannot wrap, and cut their labels or run past the edge) would not fit in avail DIPs. fill makes the segments
+// share the width when they do fit. key tells the chips from those of other choices on the page.
+func (a *App) segmentedFit(c *ui.Context, tk *Tokens, key string, idx *int, avail float32, fill bool, labels ...string) {
+	need := float32(4)
+	for _, l := range labels {
+		need += estTextWidth(l) + 22
+	}
+	if !a.narrowWin() || need <= avail {
+		seg := ui.Segmented(c.Key(key), idx, labels...)
+		if fill {
+			seg.FillEqually()
+		}
+		return
+	}
+	ui.Row(c.Key(key)).Gap(6).Wrap().Children(func() {
+		for i, l := range labels {
+			if chip(c, tk, key+strconv.Itoa(i), l, *idx == i).Clicked() {
+				*idx = i
+			}
+		}
+	})
+}
+
 // plainNumber is a number typed into a plain input, without the step buttons NumberInput has: what is typed applies
 // as soon as it reads as a number, and the field shows the stored value whenever it is not being edited. width is in
 // DIPs; maxLen limits the characters typed (0 for no limit).

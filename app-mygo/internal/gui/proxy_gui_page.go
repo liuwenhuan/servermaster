@@ -371,19 +371,19 @@ func (a *App) pxgEditBody(c *ui.Context, tk *Tokens, e *pxgEdit) {
 	mono := func(x ui.Element) ui.Element { return x.Font(fontMono).FontSize(12.5) }
 	fieldRow(c, tk, tr("名称"), "", func() { ui.TextInput(c, &e.p.Name).AutoFocus() })
 	fieldRow(c, tk, tr("类型"), "", func() { ui.Segmented(c, &e.kindIdx, "SOCKS5", "HTTP", "HTTPS") })
-	ui.Row(c.Key("pxg-hp")).Gap(10).AlignItems(ui.Start).Children(func() {
-		ui.Column(c).Grow(1).Basis(0).MinWidth(0).Children(func() {
+	ui.Row(c.Key("pxg-hp")).GapX(10).GapY(12).Wrap().AlignItems(ui.Start).Children(func() {
+		ui.Column(c).Grow(1).Basis(170).MinWidth(0).Children(func() {
 			fieldRow(c, tk, tr("地址"), "", func() { mono(ui.TextInput(c, &e.p.Host)).Placeholder("127.0.0.1") })
 		})
 		ui.Column(c).Width(110).Children(func() {
 			fieldRow(c, tk, tr("端口"), "", func() { ui.NumberInput(c, &e.port, 1, 65535, 1) })
 		})
 	})
-	ui.Row(c.Key("pxg-up")).Gap(10).AlignItems(ui.Start).Children(func() {
-		ui.Column(c).Grow(1).Basis(0).MinWidth(0).Children(func() {
+	ui.Row(c.Key("pxg-up")).GapX(10).GapY(12).Wrap().AlignItems(ui.Start).Children(func() {
+		ui.Column(c).Grow(1).Basis(130).MinWidth(0).Children(func() {
 			fieldRow(c, tk, tr("用户名（可选）"), "", func() { mono(ui.TextInput(c, &e.p.User)) })
 		})
-		ui.Column(c).Grow(1).Basis(0).MinWidth(0).Children(func() {
+		ui.Column(c).Grow(1).Basis(130).MinWidth(0).Children(func() {
 			fieldRow(c, tk, tr("密码（可选）"), "", func() {
 				if e.p.HasPassword && !e.replacePw && !e.clearPw {
 					ui.Row(c).Gap(6).AlignItems(ui.Center).Wrap().Children(func() {
