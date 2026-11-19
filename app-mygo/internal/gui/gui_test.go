@@ -207,7 +207,7 @@ func TestDetailDockAndOverlay(t *testing.T) {
 }
 
 func TestTokensLoaded(t *testing.T) {
-	if light.Accent == dark.Accent || layout.CardMinWidth != 296 || thresholds.CPUWarn != 70 {
+	if light.Accent == dark.Accent || layout.CardMinWidth != 288 || thresholds.CPUWarn != 70 {
 		t.Fatalf("tokens not loaded: %+v %+v", layout, thresholds)
 	}
 	if c := parseColor("rgba(42,70,196,0.075)"); c.R != 42 || c.A == 255 {

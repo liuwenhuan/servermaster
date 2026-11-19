@@ -50,7 +50,7 @@ func (a *App) overview(c *ui.Context, tk *Tokens, w float32) {
 	switch {
 	case a.barBatch() != nil:
 		a.runBar(c, tk, a.barBatch())
-	case len(a.sel) > 0 && (!a.panelOpen() || w >= layout.DockBreakpoint):
+	case len(a.sel) > 0 && (!a.panelOpen() || a.docks(w)):
 		// With a panel beside the list (detail, assistant, forms …) the list stays usable: so does its batch bar. Only a
 		// panel that covers the whole window hides it.
 		a.selectionBar(c, tk, a.mainWidth(w))
@@ -134,7 +134,7 @@ func (a *App) groupStat(g string, all bool) (online, total int) {
 // mainWidth is the width the overview itself gets: the window less the docked panel and the docked terminals.
 func (a *App) mainWidth(w float32) float32 {
 	out := w
-	if a.panelOpen() && w >= layout.DockBreakpoint {
+	if a.panelOpen() && a.docks(w) {
 		out -= a.sheetWidth()
 	}
 	if t := a.terms; a.termsBeside() {
@@ -502,44 +502,61 @@ func (a *App) closeDetail() {
 // lead is the status dot that turns into a checkbox on hover or in selection mode.
 func (a *App) lead(c *ui.Context, tk *Tokens, id string, sn monitor.Snapshot, sel, showChk bool) {
 	fg, _ := tk.status(string(sn.Status))
-	b := ui.ButtonBase(c).Size(18, 18).Center().Radius(5).Cursor(ui.CursorPointer).Label(tr("选择"))
-	// vis is what is drawn: the button itself, or on a phone a 18x18 box in the middle of the button, whose 36x36 hit
-	// area reaches 9 beyond the dot on each side without taking any room (negative margin) in the header row.
-	vis := b
-	if a.isPhone() {
-		const dot, hit = 18, 2 * 18
-		b.Size(hit, hit).Margin(-9, -9, -9, -9)
-		vis = ui.Box(c.Key("lead-vis")).Size(dot, dot).Center().Radius(5)
-	}
-	if a.viewOnly() { // nothing to select in view mode: the dot only says how the host is, so it keeps its color
-		sel, showChk = false, false
-		b.Disabled(true).DimDisabled(false)
-	}
+	// On a phone the dot is drawn in an 18x18 box, the middle of a 36x36 button that floats (absolute) in an 18x18 slot of
+	// the header row: the hit area reaches 9 beyond the dot on each side and takes no room there, so the dot lines up with
+	// the text below it. On a desktop the button is the dot. (An element joins its parent when it is created, so the
+	// slot, the button and the box are made one inside the other.)
+	const dot, hit = 18, 2 * 18
+	phone := a.isPhone()
 	inner := func() {
-		dot := ui.Box(c).Size(8, 8).Radius(4).Background(fg)
+		d := ui.Box(c).Size(8, 8).Radius(4).Background(fg)
 		if sn.Status == monitor.OK {
 			// Status halo: a soft static ring (a breathing loop costs a repaint per frame).
-			dot.Draw(func(p *ui.Painter, r ui.Rect) {
+			d.Draw(func(p *ui.Painter, r ui.Rect) {
 				p.FillPath((&ui.Path{}).Circle(r.X+r.W/2, r.Y+r.H/2, 7), fg.Alpha(0.16))
 			})
 		}
+	}
+	look := func(el ui.Element) {} // the checkbox look, when there is one
+	if a.viewOnly() {              // nothing to select in view mode: the dot only says how the host is, so it keeps its color
+		sel, showChk = false, false
 	}
 	if sel || showChk {
 		bg, bd := tk.Panel, tk.Line2
 		if sel {
 			bg, bd = tk.Accent, tk.Accent
 		}
-		vis.Background(bg).Border(1.5, bd)
+		look = func(el ui.Element) { el.Background(bg).Border(1.5, bd) }
 		inner = func() {
 			if sel {
 				ui.Icon(c, iCheck).FontSize(12).TextColor(tk.AccentFg)
 			}
 		}
 	}
-	if !a.isPhone() {
+	var b ui.Element
+	button := func() ui.Element {
+		if phone {
+			b = ui.ButtonBase(c).Absolute().Left(-(hit-dot)/2).Top(-(hit-dot)/2).Size(hit, hit).Center().Cursor(ui.CursorPointer).Label(tr("选择"))
+		} else {
+			b = ui.ButtonBase(c).Size(dot, dot).Center().Radius(5).Cursor(ui.CursorPointer).Label(tr("选择"))
+		}
+		if a.viewOnly() {
+			b.Disabled(true).DimDisabled(false)
+		}
+		return b
+	}
+	if !phone {
+		button()
+		look(b)
 		b.Children(inner)
 	} else {
-		b.Children(func() { vis.Children(inner) })
+		ui.Box(c.Key("lead-slot")).Size(dot, dot).Shrink(0).Children(func() {
+			button().Children(func() {
+				v := ui.Box(c.Key("lead-vis")).Size(dot, dot).Center().Radius(5)
+				look(v)
+				v.Children(inner)
+			})
+		})
 	}
 	if b.Clicked() {
 		a.toggleSel(id)

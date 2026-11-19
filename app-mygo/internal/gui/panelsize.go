@@ -67,6 +67,9 @@ func (a *App) aiSheetKind() bool { return a.ai != nil || a.test != nil || a.agt.
 
 // sheetWidth is the docked panel width: the assistant, settings and tests get the wider sheet; the user may drag it.
 func (a *App) sheetWidth() float32 {
+	if a.phoneSplit() {
+		return a.phoneSheetWidth()
+	}
 	s := a.sizes()
 	def, user := layout.SheetWidth, s.sheet
 	if a.aiSheetKind() {

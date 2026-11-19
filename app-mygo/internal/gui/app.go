@@ -105,6 +105,8 @@ type App struct {
 	groupOrder   []string           // saved tab order
 	groupExtra   []string           // groups created by the user that have no server yet
 	systemDark   bool
+	barStyle     mygo.BarStyle       // the system bars' icon colour last asked for (phonebars.go)
+	setBars      func(mygo.BarStyle) // tests catch the request; nil asks the system
 	themeAnimAt  time.Time
 
 	// M3/M4: network tests, billing and traffic.
@@ -391,6 +393,7 @@ func (a *App) View(c *ui.Context) {
 		a.systemDark = mygo.Theme.IsDark()
 	}
 	tk := a.tokens()
+	a.syncSystemBars()
 	a.setUITheme(c, tk)
 	a.winZoom = c.Zoom()
 	if mw := a.mainMinWidth(); mw != a.minW || a.winZoom != a.minZoom {
@@ -398,6 +401,7 @@ func (a *App) View(c *ui.Context) {
 	}
 	c.SetMenuPresentation(ui.PopoverMenus)
 	w, h := c.Size()
+	a.sizes().winW = w
 	a.safeTop, a.safeRight, a.safeBottom, a.safeLeft = c.SafeArea()
 	a.noteDockGrowth(w)
 	a.fnow = c.Now()
@@ -438,8 +442,7 @@ func (a *App) View(c *ui.Context) {
 		a.Win.Update(t.dockWindow)
 	}
 
-	dock := w >= layout.DockBreakpoint
-	a.sizes().winW = w
+	dock := a.docks(w)
 	root := ui.Column(c).Fill().Background(tk.Win).Font(fontUI).FontSize(13).TextColor(tk.Fg)
 	fgVeil := a.fgMainDrop(root, c, tk)
 	root.Children(func() {
@@ -454,7 +457,9 @@ func (a *App) View(c *ui.Context) {
 				if a.panelOpen() && dock {
 					ui.Row(c.Key("sheetwrap")).Shrink(0).AlignItems(ui.Stretch).Children(func() {
 						a.panel(c, tk, a.sheetWidth(), true)
-						a.sheetGrip(c, tk)
+						if !a.isPhone() {
+							a.sheetGrip(c, tk) // the phone's split is always half and half
+						}
 					})
 				}
 				if a.termsBeside() {

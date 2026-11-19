@@ -10,7 +10,7 @@ import (
 // then two, then one, and the cards share the whole row each time.
 func TestCardColumnsFollowTheWidth(t *testing.T) {
 	for inner, want := range map[float32]int{
-		1892: 4, 1300: 4, 1214: 4, 1213: 3, 930: 3, 908: 3, 907: 2, 622: 2, 602: 2, 601: 1, 300: 1, 200: 1,
+		1892: 4, 1300: 4, 1182: 4, 1181: 3, 930: 3, 884: 3, 883: 2, 622: 2, 601.6: 2, 586: 2, 585: 1, 300: 1, 200: 1,
 	} {
 		if got := cardColumns(inner); got != want {
 			t.Errorf("inner width %v: %d columns, want %d", inner, got, want)

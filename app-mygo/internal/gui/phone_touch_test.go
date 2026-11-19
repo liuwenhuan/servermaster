@@ -121,6 +121,16 @@ func TestPhoneTouchSelectDot(t *testing.T) {
 		if phone && (name.X < r.X+r.W-9.5) {
 			t.Errorf("the name (%+v) starts under the dot's hit area (%+v) by more than the 9 it spills", name, r)
 		}
+		// The dot itself lines up with the text under it, and the name follows at the usual gap: the hit area spills over
+		// the card's padding and takes no room of the header.
+		if ip, ok := tt.Find("127.0.0.1:1"); ok {
+			if d := (r.X + r.W/2 - 9) - ip.X; d < -0.5 || d > 0.5 {
+				t.Errorf("phone=%v: the dot starts at %v, the text below it at %v", phone, r.X+r.W/2-9, ip.X)
+			}
+			if gap := name.X - (ip.X + 18); phone && (gap < 7.5 || gap > 8.5) {
+				t.Errorf("the name starts %v after the dot, want the header's gap of 8", gap)
+			}
+		}
 		// Tapping the hit area outside the 18x18 dot still selects the card.
 		if phone {
 			tt.ClickAt(r.X+2, r.Y+r.H/2)

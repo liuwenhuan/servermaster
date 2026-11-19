@@ -52,7 +52,7 @@ func (a *App) authorWithSettings() bool { return a.settings != nil && a.ai != ni
 // authorBeside says whether the writing assistant is docked beside the settings in a window w wide; when it is open
 // with the settings but this is false, it covers them (the narrow-window rule of every panel).
 func (a *App) authorBeside(w float32) bool {
-	return a.authorWithSettings() && w >= layout.DockBreakpoint && w-a.sheetWidth() >= minSettingsBeside
+	return a.authorWithSettings() && a.docks(w) && w-a.sheetWidth() >= minSettingsBeside
 }
 
 // settingsWithAuthor is the settings page with, when it fits, the writing assistant docked at its right. Closing the

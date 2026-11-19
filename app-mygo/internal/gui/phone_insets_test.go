@@ -3,6 +3,7 @@ package gui
 import (
 	"testing"
 
+	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -278,5 +279,45 @@ func TestPhoneBackClosesTheCoveringPanel(t *testing.T) {
 	settle(tt)
 	if a.form != nil {
 		t.Error("back should close the form")
+	}
+}
+
+// The system bars' icons follow what is under them: light over the dark theme and over the terminals, dark otherwise.
+func TestPhoneSystemBarIconsFollowWhatIsUnderThem(t *testing.T) {
+	old := onPhone
+	onPhone = func() bool { return true }
+	t.Cleanup(func() { onPhone = old })
+	a := fixture(t)
+	var asked []mygo.BarStyle
+	a.setBars = func(s mygo.BarStyle) { asked = append(asked, s) }
+	a.themeMode = ThemeLight
+	tt := ui.NewTester(a.View, 390, 800)
+	settle(tt)
+	if len(asked) != 1 || asked[0] != mygo.BarStyleDark {
+		t.Fatalf("a light overview wants dark icons, asked %v", asked)
+	}
+	a.themeMode = ThemeDark
+	settle(tt)
+	if got := asked[len(asked)-1]; got != mygo.BarStyleLight {
+		t.Errorf("the dark theme wants light icons, asked %v", asked)
+	}
+	a.themeMode = ThemeLight
+	settle(tt)
+	n := len(asked)
+	settle(tt)
+	if len(asked) != n {
+		t.Errorf("an unchanged style must not be asked again: %v", asked)
+	}
+}
+
+func TestPhoneSystemBarIconsAreLightOverTheTerminal(t *testing.T) {
+	a, tt, _, _ := phoneRig(t)
+	var asked []mygo.BarStyle
+	a.setBars = func(s mygo.BarStyle) { asked = append(asked, s) }
+	a.themeMode = ThemeLight
+	a.barStyle = ""
+	settle(tt)
+	if len(asked) == 0 || asked[len(asked)-1] != mygo.BarStyleLight {
+		t.Errorf("the terminal covers the window: light icons, asked %v", asked)
 	}
 }
