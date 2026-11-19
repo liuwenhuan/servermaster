@@ -96,6 +96,7 @@ func (fw *fmWin) copyModeDialog(c *ui.Context, tk *Tokens, w float32) {
 			return
 		}
 		back.Children(func() {
+			fw.claimBack(c)
 			fw.app.dialogSurface(ui.Column(c.Key("fm-copymode")).Width(min(480, w-32)).Radius(14), tk).Border(1, tk.Line).Padding(18).Gap(12).
 				Shadow(0, 20, 60, -10, ui.RGBA(0, 0, 0, 0.45)).Transition(popIn()).Children(func() {
 				ui.Text(c, fmt.Sprintf(tr("复制到 %s"), q.dstName)).FontWeight(650).FontSize(15)

@@ -57,9 +57,11 @@ type fmWin struct {
 	panes  [2]*fmPane
 	focus  int // the pane last used (0 left, 1 right)
 	narrow int // which pane a narrow window shows
-	queue  fmQueue
-	asks   []*fmAsk // questions waiting for the user, the first one shown
-	input  *fmInput // a name being typed (new folder, rename)
+	// narrowView: the last frame showed one pane at a time
+	narrowView bool
+	queue      fmQueue
+	asks       []*fmAsk // questions waiting for the user, the first one shown
+	input      *fmInput // a name being typed (new folder, rename)
 	// copyAsk is the open "how to copy" question of a copy between two servers; directCache the recent checks
 	copyAsk     *fmCopyAsk
 	directCache map[string]fmDirectResult
@@ -291,6 +293,8 @@ func (fw *fmWin) view(c *ui.Context) {
 		fw.note = ""
 	}
 	narrow := w < fmNarrowWidth
+	fw.narrowView = narrow
+	fw.backKey(c)
 	ui.Column(c).Fill().Background(tk.Win).Font(fontUI).FontSize(13).TextColor(tk.Fg).Children(func() {
 		a.glassBackdrop(c, tk) // the panes and bars are glass when the look is on: the backdrop is what they show
 		fw.titleBar(c, tk)
@@ -354,11 +358,16 @@ func (fw *fmWin) titleBar(c *ui.Context, tk *Tokens) {
 	fw.mu.Unlock()
 	a.bar = &fw.bar
 	bar.Children(func() {
+		if onPhone() { // a phone has no window to minimize or close: the arrow does what the back key does
+			if a.iconButton(c, tk, iLeft, "", tr("返回"), false, 0).Clicked() {
+				fw.back()
+			}
+		}
 		ui.Icon(c, iFolder).FontSize(16).TextColor(tk.Accent)
 		ui.Text(c, a.fmAlias(fw.hostID)).FontWeight(650).SingleLine().Shrink(1).MinWidth(0)
 		ui.Text(c, tr("文件")).TextColor(tk.Muted).SingleLine().Shrink(0)
 		ui.Spacer(c)
-		if w != nil {
+		if w != nil && !onPhone() {
 			windowControls(c, tk, w, tk.Muted, tk.Sunken)
 		}
 	})
@@ -504,6 +513,7 @@ func (fw *fmWin) dialogs(c *ui.Context, tk *Tokens, w, h float32) {
 			return
 		}
 		back.Children(func() {
+			fw.claimBack(c)
 			fw.app.dialogSurface(ui.Column(c.Key("fm-ask")).Width(min(440, w-32)).Radius(14), tk).Border(1, tk.Line).Padding(18).Gap(12).
 				Shadow(0, 20, 60, -10, ui.RGBA(0, 0, 0, 0.45)).Transition(popIn()).Children(func() {
 				ui.Text(c, q.title).FontWeight(650).FontSize(15)
@@ -562,6 +572,7 @@ func (fw *fmWin) inputDialog(c *ui.Context, tk *Tokens, w float32) {
 			return
 		}
 		back.Children(func() {
+			fw.claimBack(c)
 			fw.app.dialogSurface(ui.Column(c.Key("fm-input")).Width(min(400, w-32)).Radius(14), tk).Border(1, tk.Line).Padding(18).Gap(12).
 				Shadow(0, 20, 60, -10, ui.RGBA(0, 0, 0, 0.45)).Transition(popIn()).Children(func() {
 				ui.Text(c, in.title).FontWeight(650).FontSize(15)
