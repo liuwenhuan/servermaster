@@ -96,9 +96,20 @@ func pageTitle(c *ui.Context, tk *Tokens, title, desc string) {
 	})
 }
 
+// phoneTouchMin is the least size, in DIP, of a tap target on a phone.
+const phoneTouchMin = 38
+
+// touchSize is a control's size d on this device: on a phone at least phoneTouchMin, anywhere else d unchanged.
+func touchSize(d float32) float32 {
+	if onPhone() && d < phoneTouchMin {
+		return phoneTouchMin
+	}
+	return d
+}
+
 // smallButton is a quiet bordered button (design .btn.sm).
 func smallButton(c *ui.Context, tk *Tokens, label string, svg *ui.SVG) ui.Element {
-	b := ui.ButtonBase(c.Key("sb-"+label)).Height(26).Padding(0, 9).Radius(7).Row().AlignItems(ui.Center).Gap(5).Border(1, tk.Line).
+	b := ui.ButtonBase(c.Key("sb-"+label)).Height(touchSize(26)).Padding(0, 9).Radius(7).Row().AlignItems(ui.Center).Gap(5).Border(1, tk.Line).
 		Cursor(ui.CursorPointer).Shrink(0)
 	if b.Hovered() {
 		b.Background(tk.Sunken)
@@ -114,7 +125,7 @@ func smallButton(c *ui.Context, tk *Tokens, label string, svg *ui.SVG) ui.Elemen
 
 // dangerButton is smallButton in the bad color.
 func dangerButton(c *ui.Context, tk *Tokens, label string, armed bool) ui.Element {
-	b := ui.ButtonBase(c.Key("db-"+label)).Height(26).Padding(0, 9).Radius(7).Row().AlignItems(ui.Center).Cursor(ui.CursorPointer).Shrink(0)
+	b := ui.ButtonBase(c.Key("db-"+label)).Height(touchSize(26)).Padding(0, 9).Radius(7).Row().AlignItems(ui.Center).Cursor(ui.CursorPointer).Shrink(0)
 	if armed || b.Hovered() {
 		b.Background(tk.BadWeak)
 	}
@@ -124,7 +135,7 @@ func dangerButton(c *ui.Context, tk *Tokens, label string, armed bool) ui.Elemen
 
 // primaryChip is a small accent button.
 func accentButton(c *ui.Context, tk *Tokens, label string, svg *ui.SVG) ui.Element {
-	b := ui.ButtonBase(c.Key("ab-"+label)).Height(26).Padding(0, 10).Radius(7).Row().AlignItems(ui.Center).Gap(5).
+	b := ui.ButtonBase(c.Key("ab-"+label)).Height(touchSize(26)).Padding(0, 10).Radius(7).Row().AlignItems(ui.Center).Gap(5).
 		Background(tk.Accent).TextColor(tk.AccentFg).Cursor(ui.CursorPointer).Shrink(0)
 	b.Children(func() {
 		if svg != nil {
@@ -137,7 +148,7 @@ func accentButton(c *ui.Context, tk *Tokens, label string, svg *ui.SVG) ui.Eleme
 
 // chip is a toggle chip (design .tchip).
 func chip(c *ui.Context, tk *Tokens, key, label string, on bool) ui.Element {
-	b := ui.ButtonBase(c.Key("chip-"+key)).Height(26).Padding(0, 10).Radius(999).Row().AlignItems(ui.Center).Cursor(ui.CursorPointer).Shrink(0)
+	b := ui.ButtonBase(c.Key("chip-"+key)).Height(touchSize(26)).Padding(0, 10).Radius(999).Row().AlignItems(ui.Center).Cursor(ui.CursorPointer).Shrink(0)
 	bg, fg := ui.Transparent, tk.Muted
 	if on {
 		bg, fg = tk.AccentWeak, tk.Accent
@@ -161,7 +172,7 @@ func pillTabs(c *ui.Context, tk *Tokens, labels []string, cur int) int {
 	ui.ScrollHorizontal(c).Shrink(0).Padding(8, 14, 8, 14).Gap(4).BorderWidth(0, 0, 1, 0).BorderColor(tk.Line).Children(func() {
 		for i, l := range labels {
 			on := i == cur
-			b := ui.ButtonBase(c.Key("pt"+l)).Shrink(0).Height(28).Padding(0, 11).Radius(999).Row().AlignItems(ui.Center).Cursor(ui.CursorPointer)
+			b := ui.ButtonBase(c.Key("pt"+l)).Shrink(0).Height(touchSize(28)).Padding(0, 11).Radius(999).Row().AlignItems(ui.Center).Cursor(ui.CursorPointer)
 			bg, fg := ui.Transparent, tk.Muted
 			if on {
 				bg, fg = tk.AccentWeak, tk.Accent

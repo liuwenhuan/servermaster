@@ -67,7 +67,22 @@ func (a *App) netEmpty(c *ui.Context, tk *Tokens, id string, running bool) {
 	})
 }
 
-// netMenu is the right-click menu of the block.
+// netRunButton is the phone's own 立即测试 button in the header of the block: a touch screen has no right-click, and the
+// long-press menu is not something to find by chance.
+func (a *App) netRunButton(c *ui.Context, tk *Tokens, id string) {
+	b := ui.ButtonBase(c.Key("net-now-"+id)).Height(touchSize(24)).Padding(0, 10).Radius(7).Border(1, tk.Line).Row().AlignItems(ui.Center).
+		Cursor(ui.CursorPointer).Shrink(0).Label(tr("立即测试"))
+	if b.Hovered() {
+		b.Background(tk.Panel)
+	}
+	a.ops(b)
+	b.Children(func() { ui.Text(c, tr("立即测试")).FontSize(11.5).FontWeight(500).SingleLine() })
+	if b.Clicked() {
+		a.runCarrierTest(id)
+	}
+}
+
+// netMenu is the right-click menu of the block (the long-press menu on a phone).
 func (a *App) netMenu(m *ui.Menu, id string, running bool) {
 	if m.Item(tr("立即进行测试")).Disabled(running || a.viewOnly()).Chosen() {
 		a.runCarrierTest(id)
@@ -119,8 +134,12 @@ func (a *App) netTable(c *ui.Context, tk *Tokens, id string) {
 		a.netEmpty(c, tk, id, running)
 		return
 	}
+	tip := tr("延迟和丢包每次采集测一次，回程线路每天追踪一次；点击打开测试，右键可立即测试")
+	if a.isPhone() { // there is no right button on a touch screen
+		tip = tr("延迟和丢包每次采集测一次，回程线路每天追踪一次；点击打开测试，长按可立即测试")
+	}
 	b := ui.ButtonBase(c.Key("net-"+id)).FillWidth().Radius(9).Background(tk.Sunken).Padding(5, 10, 4, 10).Cursor(ui.CursorPointer).
-		Tooltip(tr("延迟和丢包每次采集测一次，回程线路每天追踪一次；点击打开测试，右键可立即测试")).Label(tr("三网回程与延迟"))
+		Tooltip(tip).Label(tr("三网回程与延迟"))
 	if running {
 		b.Opacity(0.6)
 	}
@@ -129,6 +148,9 @@ func (a *App) netTable(c *ui.Context, tk *Tokens, id string) {
 		ui.Column(c).FillWidth().Children(func() {
 			ui.Row(c.Key("nh")).FillWidth().Padding(0, 0, 2, 0).Children(func() {
 				ui.Text(c, tr("三网 · 回程")).FontSize(10).LineHeight(1.1).TextColor(tk.Faint).SingleLine().Grow(1).MinWidth(0)
+				if a.isPhone() && !running && !a.viewOnly() {
+					a.netRunButton(c, tk, id)
+				}
 				ui.Text(c, fmt.Sprintf(tr("最近 %d 次 · 现在 / 平均"), netSampleN)).FontSize(10).LineHeight(1.1).TextColor(tk.Faint).SingleLine().Shrink(0)
 			})
 			for _, r := range rows {
