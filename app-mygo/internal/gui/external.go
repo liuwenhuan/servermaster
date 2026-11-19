@@ -197,17 +197,18 @@ func (a *App) extDialog(c *ui.Context, tk *Tokens, w float32) {
 	if k == nil {
 		return
 	}
+	w, h := safeSize(c) // the room the bars and the keyboard leave
 	ui.Overlay(c, func() {
 		back := ui.Column(c).Absolute().Left(0).Top(0).Right(0).Bottom(0).AlignItems(ui.Center).Justify(ui.Center).
-			Padding(16).Background(tk.Scrim).Modal()
+			Padding(safePad(c, 16)...).Background(tk.Scrim).Modal()
 		back.Children(func() {
-			panel := a.dialogSurface(ui.Column(c.Key(fmt.Sprintf("ext-ask-%p", k))).Width(min(480, w-32)).Radius(14), tk).Border(1, tk.Line).Clip().
+			panel := a.dialogSurface(ui.Column(c.Key(fmt.Sprintf("ext-ask-%p", k))).Width(min(480, w-32)).MaxHeight(h-32).Radius(14), tk).Border(1, tk.Line).Clip().
 				Shadow(0, 20, 60, -10, ui.RGBA(0, 0, 0, 0.45)).Transition(popIn())
 			panel.Children(func() {
 				if k.kind == askSecret {
 					a.secretBody(c, tk, k, n)
 				} else {
-					a.confirmBody(c, tk, k, n)
+					a.confirmBody(c, tk, k, n, h)
 				}
 			})
 		})
@@ -227,11 +228,11 @@ func askHeader(c *ui.Context, tk *Tokens, title, who string, n int) {
 	})
 }
 
-func (a *App) confirmBody(c *ui.Context, tk *Tokens, k *ask, n int) {
+func (a *App) confirmBody(c *ui.Context, tk *Tokens, k *ask, n int, h float32) {
 	r := k.req
 	high := r.Level == risk.High
 	askHeader(c, tk, tr("外部程序请求执行操作"), callerLabel(r), n)
-	ui.Scroll(c).MaxHeight(380).Children(func() {
+	ui.Scroll(c).MaxHeight(max(min(380, h-170), 80)).Children(func() {
 		ui.Column(c).Padding(14, 16).Gap(10).Children(func() {
 			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 				fg, bg, label := tk.Warn, tk.WarnWeak, tr("会修改数据")
