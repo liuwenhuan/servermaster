@@ -554,6 +554,7 @@ func (p *aiPanel) newChat() {
 	p.msgs, p.showRaw, p.showHid, p.redacted = nil, false, false, 0
 	p.chatID, p.past, p.pick = "", nil, nil
 	p.hist = aiHistState{}
+	p.fgReset()
 	p.comp.autoOpen, p.comp.modelOpen, p.comp.histOpen = false, false, false
 	if p.app != nil {
 		p.approval = p.app.defaultApproval()

@@ -296,7 +296,13 @@ func TestFilesChangedFileIsInvalidAtSend(t *testing.T) {
 	typeAndSend(t, tt, "看看这个")
 	pumpUntil(t, a, tt, "done", func() bool { return !a.ai.busy })
 	settle(tt)
-	if !a.ai.fx.find("f1").Invalid || !tt.HasText("已失效") {
+	card := false
+	for _, m := range a.ai.msgs {
+		if m.kind == aiFiles && len(m.files) == 1 && m.files[0].Invalid {
+			card = true
+		}
+	}
+	if !card || !tt.HasText("已失效") {
 		t.Errorf("a changed file must be marked invalid: %q", tt.Texts())
 	}
 	shot(t, tt, "files-invalid-light")
@@ -512,10 +518,13 @@ func TestFilesConversationKeepsOnlyMetadataAndRevalidates(t *testing.T) {
 	settle(tt)
 	a.nextChat = chatID
 	a.openAssistant(assistant.Scope{Kind: assistant.ScopeAll})
-	pumpUntil(t, a, tt, "restored", func() bool { return a.ai != nil && a.ai.sess != nil && len(a.ai.fx.atts) == 1 })
+	pumpUntil(t, a, tt, "restored", func() bool { return a.ai != nil && a.ai.sess != nil && len(a.ai.fx.kept) == 1 })
 	settle(tt)
-	if a.ai.fx.atts[0].Name != "keep.txt" {
-		t.Errorf("only the unchanged file comes back as a chip: %+v", a.ai.fx.atts)
+	if len(a.ai.fx.atts) != 0 {
+		t.Errorf("the strip is for the next message: %+v", a.ai.fx.atts)
+	}
+	if a.ai.fx.kept[0].Name != "keep.txt" {
+		t.Errorf("only the unchanged file comes back to the assistant: %+v", a.ai.fx.kept)
 	}
 	var card *aiMsg
 	for _, m := range a.ai.msgs {

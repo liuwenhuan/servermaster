@@ -518,12 +518,12 @@ func TestQhisAttachmentsReopenAndPathsStayLocal(t *testing.T) {
 		t.Fatal(err)
 	}
 	p = qhisOpen(t, b, tb, sc)
-	pumpUntil(t, b, tb, "restored chips", func() bool { return len(p.fx.atts) >= 1 })
+	pumpUntil(t, b, tb, "restored files", func() bool { return len(p.fx.kept) >= 1 })
 	settle(tb)
-	if len(p.fx.atts) != 1 || p.fx.atts[0].Name != "keep.txt" {
-		t.Fatalf("chips after reopen: %+v", p.fx.atts)
+	if len(p.fx.atts) != 0 || len(p.fx.kept) != 1 || p.fx.kept[0].Name != "keep.txt" {
+		t.Fatalf("strip %+v, files given back %+v", p.fx.atts, p.fx.kept)
 	}
-	if lv := p.fx.atts[0].Level; lv > 1 {
+	if lv := p.fx.kept[0].Level; lv > 1 {
 		t.Errorf("the read level came back as %d, not the default", lv)
 	}
 	invalid := map[string]bool{}

@@ -5,17 +5,18 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 )
 
 // fgState is the attachments of one assistant conversation: the chips above the input and what has been said about them.
 type fgState struct {
 	sess     string // names the conversation to the file service
 	atts     []fgAttachment
-	sent     map[string]bool // shown in the stream already
-	adding   int             // files being read
-	errs     []string        // what could not be attached, until dismissed
-	askL3    string          // the attachment whose whole-text level waits for the second confirmation
-	askL4    string          // the picture whose "let the assistant see it" waits for the second confirmation
+	kept     []fgAttachment // already sent with a message: still in the file service for the assistant, not in the strip
+	adding   int            // files being read
+	errs     []string       // what could not be attached, until dismissed
+	askL3    string         // the attachment whose whole-text level waits for the second confirmation
+	askL4    string         // the picture whose "let the assistant see it" waits for the second confirmation
 	lvErr    map[string]string
 	unsub    func()
 	showVeil bool     // tests: paint the "drop here" veil
@@ -24,7 +25,7 @@ type fgState struct {
 
 // fgInit gives a new panel its attachments and listens to the file service for it.
 func (a *App) fgInit(p *aiPanel) {
-	p.fx = &fgState{sess: newChatID(), sent: map[string]bool{}, lvErr: map[string]string{}}
+	p.fx = &fgState{sess: newChatID(), lvErr: map[string]string{}}
 	fb := a.fileAPI()
 	if fb == nil {
 		return
@@ -193,7 +194,8 @@ func (p *aiPanel) fgAct(act fgAction, att fgAttachment) {
 	p.send(act.Prompt)
 }
 
-// fgFlush puts the attachments not yet shown into the stream as one card, just before the message that goes with them.
+// fgFlush puts the attachments of the message being sent into the stream as one card, just before that message, and
+// empties the strip: they stay in the file service for the assistant but belong to this message from now on.
 func (p *aiPanel) fgFlush() {
 	fx := p.fx
 	if fx == nil || p.app == nil {
@@ -210,16 +212,34 @@ func (p *aiPanel) fgFlush() {
 			}
 		}
 	}
-	var fresh []fgAttachment
-	for _, a := range fx.atts {
-		if !fx.sent[a.ID] {
-			fresh = append(fresh, a)
-			fx.sent[a.ID] = true
+	if len(fx.atts) > 0 {
+		p.msgs = append(p.msgs, &aiMsg{kind: aiFiles, files: slices.Clone(fx.atts)})
+		fx.kept = append(slices.DeleteFunc(fx.kept, func(k fgAttachment) bool { return fx.hasID(k.ID, fx.atts) }), fx.atts...)
+		fx.atts, fx.askL3, fx.askL4, fx.errs = nil, "", "", nil // the strip is for the message being written
+		clear(fx.lvErr)
+	}
+}
+
+func (fx *fgState) hasID(id string, list []fgAttachment) bool {
+	return slices.ContainsFunc(list, func(a fgAttachment) bool { return a.ID == id })
+}
+
+// fgReset empties the strip and lets the file service forget every attachment of the conversation: a new
+// conversation starts with no files.
+func (p *aiPanel) fgReset() {
+	fx := p.fx
+	if fx == nil {
+		return
+	}
+	if p.app != nil {
+		if fb := p.app.fileAPI(); fb != nil {
+			for _, a := range append(slices.Clone(fx.atts), fx.kept...) {
+				_ = fb.Remove(fx.sess, a.ID)
+			}
 		}
 	}
-	if len(fresh) > 0 {
-		p.msgs = append(p.msgs, &aiMsg{kind: aiFiles, files: fresh})
-	}
+	fx.atts, fx.kept, fx.askL3, fx.askL4, fx.errs = nil, nil, "", "", nil
+	clear(fx.lvErr)
 }
 
 // fgEvent applies what the file service reports: progress lines, generated files, notes.
@@ -276,8 +296,8 @@ func (p *aiPanel) fgSaveGen(m *aiMsg) {
 	})
 }
 
-// fgRestore re-attaches what a stored conversation had, if the files are still the same, and marks the cards of the
-// others "已失效". It runs aside because the files are read again.
+// fgRestore gives the assistant the files a stored conversation had again, if they are still the same (the strip stays
+// empty: they belong to the messages they were sent with), and marks the cards of the others "已失效". It runs aside because the files are read again.
 func (p *aiPanel) fgRestore() {
 	fx := p.fx
 	if fx == nil || p.app == nil {
@@ -334,8 +354,7 @@ func (p *aiPanel) fgRestore() {
 					continue
 				}
 				o.Actions = fb.Suggest(o, p.fgHost())
-				fx.atts = append(fx.atts, o)
-				fx.sent[o.ID] = true
+				fx.kept = append(fx.kept, o) // back in the conversation for the assistant, not in the strip
 			}
 		})
 	}()
