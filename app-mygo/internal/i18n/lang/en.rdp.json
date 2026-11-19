@@ -23,7 +23,7 @@
     "Remmina 的 RDP 功能来自 freerdp（可选依赖），要一起安装。": "Remmina's RDP support comes from freerdp (an optional dependency): install both.",
     "需要 root 权限：用 root 运行，或在命令前加 sudo / doas。Alpine 的 remmina 已包含 RDP 支持。": "Needs root: run as root, or put sudo / doas in front. Alpine's remmina already includes RDP support.",
     "请填写IP或域名": "Enter an IP address or a domain name",
-    "问助手": "Ask the assistant",
+    "问助手": "Ask AI",
     "内存 · 打开详情后": "Memory · since opened",
     "网速 · 打开详情后": "Network speed · since opened",
     "↓ 下载": "↓ Download",

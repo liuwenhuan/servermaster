@@ -120,23 +120,24 @@ type App struct {
 	billErr  string
 	billByID map[string]billRow
 
-	trafficCache    map[string]trafficInfo // usage for the cards; refreshed when snapshots arrive
-	netCache        map[string]netEntry    // the 三网 rows of the cards (see cardnet.go)
-	netRun          map[string]bool        // hosts whose three-carrier tests are running (started from a card)
-	cardNet         bool                   // the 三网 table is on (off until the user confirms it in the settings)
-	viewMode        atomic.Bool            // 查看 mode: only looking (see mode.go); read by the assistant's goroutines too
-	modeAsk         *modeAsk               // the question the mode button waits on
-	modeFails       int
-	modeLockedUntil time.Time
-	modeLoaded      bool
-	modeForm        *modeForm // the typing in the 管理模式 block of the settings
-	netConfirm      bool      // the dialog that asks before the 三网 switch is turned on
-	cal             *calState
-	shr             *shareState // the share dialog, above everything
-	ext             *extState   // external access: action registry, audit trail, control channel, questions (see extS)
-	extOnce         sync.Once
-	fnow            time.Time // frame time of the last build, for updates that run between frames
-	toastMsg        string    // shown (once) by the next build
+	trafficCache        map[string]trafficInfo // usage for the cards; refreshed when snapshots arrive
+	netCache            map[string]netEntry    // the 三网 rows of the cards (see cardnet.go)
+	netRun              map[string]bool        // hosts whose three-carrier tests are running (started from a card)
+	cardNet             bool                   // the 三网 table is on (off until the user confirms it in the settings)
+	safeTop, safeBottom float32                // how far the system bars (and the keyboard) cover the window: the root keeps inside them, the overlays must too
+	viewMode            atomic.Bool            // 查看 mode: only looking (see mode.go); read by the assistant's goroutines too
+	modeAsk             *modeAsk               // the question the mode button waits on
+	modeFails           int
+	modeLockedUntil     time.Time
+	modeLoaded          bool
+	modeForm            *modeForm // the typing in the 管理模式 block of the settings
+	netConfirm          bool      // the dialog that asks before the 三网 switch is turned on
+	cal                 *calState
+	shr                 *shareState // the share dialog, above everything
+	ext                 *extState   // external access: action registry, audit trail, control channel, questions (see extS)
+	extOnce             sync.Once
+	fnow                time.Time // frame time of the last build, for updates that run between frames
+	toastMsg            string    // shown (once) by the next build
 
 	terms            *TermWindow
 	dnd              *dndState // a card or group being dragged
@@ -374,6 +375,13 @@ func (a *App) openExternal(url string) error {
 	return f(url)
 }
 
+// backHasWork says whether the main window has something the Escape / back key would close: a drag, the settings, a panel
+// that is docked (a covering panel and the terminals have shortcuts of their own) or a selection.
+func (a *App) backHasWork(w float32) bool {
+	return a.dnd != nil && a.dnd.started && !a.dnd.cancelled || a.settings != nil ||
+		a.panelOpen() && w >= layout.DockBreakpoint || len(a.sel) > 0
+}
+
 // View is the main window's view.
 func (a *App) View(c *ui.Context) {
 	if a.isDark != nil {
@@ -389,6 +397,7 @@ func (a *App) View(c *ui.Context) {
 	}
 	c.SetMenuPresentation(ui.PopoverMenus)
 	w, h := c.Size()
+	a.safeTop, _, a.safeBottom, _ = c.SafeArea()
 	a.noteDockGrowth(w)
 	a.fnow = c.Now()
 	if a.toastMsg != "" {
@@ -399,7 +408,9 @@ func (a *App) View(c *ui.Context) {
 		a.landed, a.rects, a.rectsPrev, a.heads, a.headPrev = map[string]bool{}, map[string]ui.Rect{}, map[string]ui.Rect{}, map[string]ui.Rect{}, map[string]ui.Rect{}
 	}
 
-	if c.Shortcut(0, ui.KeyEscape) {
+	// On a phone Escape is the system's back: it is only taken while there is something to go back from (a settings page, a
+	// selection, a drag), so that back at the overview leaves the app as it does everywhere on Android.
+	if (!a.isPhone() || a.backHasWork(w)) && c.Shortcut(0, ui.KeyEscape) {
 		switch {
 		case a.cancelDrag():
 		case a.authorWithSettings() && !a.authorBeside(w): // the writing assistant covers the settings: back to them
@@ -467,7 +478,8 @@ func (a *App) View(c *ui.Context) {
 			if len(a.sel) > 0 {
 				bottom += selbarReserve(w)
 			}
-			back := ui.Column(c).Absolute().Left(0).Top(titleBarHeight).Right(0).Bottom(bottom).Background(tk.Win).Modal()
+			// the root sits inside the system bars, so the title bar and the status bar are that far in
+			back := ui.Column(c).Absolute().Left(0).Top(a.safeTop + titleBarHeight).Right(0).Bottom(a.safeBottom + bottom).Background(tk.Win).Modal()
 			back.Children(func() { a.panel(c, tk, w, false) })
 			if back.OverlayShortcut(0, ui.KeyEscape) {
 				a.closePanel()
@@ -478,7 +490,7 @@ func (a *App) View(c *ui.Context) {
 		// A panel that covers the window hides the list, but the selection is still there: its batch bar floats above the
 		// panel, and an action closes the panel (the openers take its place) before it runs.
 		ui.Overlay(c, func() {
-			ui.Column(c.Key("selbar-over")).Absolute().Left(0).Right(0).Bottom(statusBarHeight).Background(tk.Win).Children(func() {
+			ui.Column(c.Key("selbar-over")).Absolute().Left(0).Right(0).Bottom(a.safeBottom + statusBarHeight).Background(tk.Win).Children(func() {
 				a.selectionBar(c, tk, w) // over a covering panel the bar spans the window
 			})
 		})
@@ -640,7 +652,9 @@ func (a *App) titleBar(c *ui.Context, tk *Tokens, w float32) {
 					a.openSettings("")
 				}
 			}
-			windowControls(c, tk, a.Win, tk.Muted, tk.Sunken)
+			if !a.isPhone() { // a phone has no window to minimize, maximize or close
+				windowControls(c, tk, a.Win, tk.Muted, tk.Sunken)
+			}
 		})
 	})
 }

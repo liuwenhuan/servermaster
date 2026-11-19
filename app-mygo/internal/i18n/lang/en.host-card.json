@@ -12,8 +12,8 @@
     "已用 ": "Used ",
     "暂无数据": "No data",
     "负载 %.2f %.2f %.2f": "Load %.2f %.2f %.2f",
-    "本周期 ↑%s ↓%s": "This period ↑%s ↓%s",
-    "本周期 ↑— ↓—": "This period ↑— ↓—",
+    "本周期 ↑%s ↓%s": "Cycle ↑%s ↓%s",
+    "本周期 ↑— ↓—": "Cycle ↑— ↓—",
     "计费周期 %s – %s（没设置账单周期时按自然月）": "Billing period %s – %s (the calendar month when no billing period is set)",
     "1 小时": "1 hour",
     "6 小时": "6 hours",
@@ -55,6 +55,7 @@
     "经跳板机或代理的主机，不测本机到主机的延迟": "A host reached through a jump host or proxy has no latency measured from this machine",
     "这个节点不回应 ping（最近 %d 次一次都没有应答），所以不显示延迟和丢包": "This node does not answer pings (none of the last %d got an answer), so no latency or loss is shown",
     "跳板机不允许转发（它的 sshd 设了 AllowTcpForwarding no）": "The jump host does not allow forwarding (its sshd has AllowTcpForwarding no)",
-    "跳板机连不上这台服务器": "The jump host cannot connect to this server"
+    "跳板机连不上这台服务器": "The jump host cannot connect to this server",
+    "负载 %.2f %.2f": "Load %.2f %.2f"
   }
 }

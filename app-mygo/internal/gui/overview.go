@@ -393,7 +393,7 @@ func (a *App) card(c *ui.Context, tk *Tokens, s store.Server, i int) {
 		}
 		// Header: the name, how long it has been up, and the OS as a picture (its full name is the tooltip).
 		ui.Row(c).Gap(8).Children(func() {
-			a.lead(c, tk, s.ID, sn, sel, card.Hovered() || len(a.sel) > 0)
+			a.lead(c, tk, s.ID, sn, sel, (card.Hovered() && !a.isPhone()) || len(a.sel) > 0)
 			ui.Text(c, s.Alias).FontWeight(650).FontSize(14).SingleLine().Grow(1).Shrink(1).MinWidth(0).Tooltip(s.Alias) // the whole name when it is cut
 			// The warning (or the reason it is down) takes the place of the uptime: with both the host's name would be cut.
 			if sn.Status == monitor.Warn || off {
@@ -502,7 +502,11 @@ func (a *App) closeDetail() {
 // lead is the status dot that turns into a checkbox on hover or in selection mode.
 func (a *App) lead(c *ui.Context, tk *Tokens, id string, sn monitor.Snapshot, sel, showChk bool) {
 	fg, _ := tk.status(string(sn.Status))
-	b := a.ops(ui.ButtonBase(c).Size(18, 18).Center().Radius(5).Cursor(ui.CursorPointer).Label(tr("选择")))
+	b := ui.ButtonBase(c).Size(18, 18).Center().Radius(5).Cursor(ui.CursorPointer).Label(tr("选择"))
+	if a.viewOnly() { // nothing to select in view mode: the dot only says how the host is, so it keeps its color
+		sel, showChk = false, false
+		b.Disabled(true)
+	}
 	if sel || showChk {
 		bg, bd := tk.Panel, tk.Line2
 		if sel {

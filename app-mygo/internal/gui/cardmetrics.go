@@ -35,6 +35,9 @@ func (a *App) metrics(c *ui.Context, tk *Tokens, card ui.Element, id string, sn 
 	cpuSub := "—"
 	if sn.HasRates {
 		cpuSub = fmt.Sprintf(tr("负载 %.2f %.2f %.2f"), sn.Load[0], sn.Load[1], sn.Load[2])
+		if a.isPhone() { // half a phone's card is too narrow for three: the one- and five-minute loads
+			cpuSub = fmt.Sprintf(tr("负载 %.2f %.2f"), sn.Load[0], sn.Load[1])
+		}
 	}
 	cells := []metricCell{
 		{key: "cpu", label: "CPU", icon: iCpu, tint: ui.Hex("#3B8EE8"), v: sn.CPU, have: sn.HasRates, warn: cpuWarn, meter: true, sub: cpuSub},

@@ -78,10 +78,11 @@ func (tw *TermWindow) phoneBack() {
 func (tw *TermWindow) phoneOverlay(c *ui.Context) {
 	tk := &dark
 	w, _ := c.Size()
+	top, right, bottom, left := c.SafeArea() // the status bar, the gesture bar and the keyboard: the terminal's own bars stay clear of them
 	ui.Overlay(c, func() {
 		back := ui.Column(c.Key("term-phone")).Absolute().Left(0).Top(0).Right(0).Bottom(0).Background(tk.TermBg).Modal().
-			Font(fontUI).FontSize(12.5).TextColor(tk.TermFg)
-		back.Children(func() { tw.content(c, tk, w, true) })
+			Padding(top, right, bottom, left).Font(fontUI).FontSize(12.5).TextColor(tk.TermFg)
+		back.Children(func() { tw.content(c, tk, w-left-right, true) })
 		if back.OverlayShortcut(0, ui.KeyEscape) {
 			tw.phoneBack()
 		}

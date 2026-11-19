@@ -98,7 +98,7 @@ func (a *App) fgDropBarView(c *ui.Context, tk *Tokens, w float32) {
 		return
 	}
 	ui.Overlay(c, func() {
-		ui.Row(c.Key("fgbar")).Absolute().Left(0).Right(0).Bottom(statusBarHeight + 12).Justify(ui.Center).PassThrough().Children(func() {
+		ui.Row(c.Key("fgbar")).Absolute().Left(0).Right(0).Bottom(a.safeBottom + statusBarHeight + 12).Justify(ui.Center).PassThrough().Children(func() {
 			card := a.surface(ui.Row(c.Key("fgbarcard")).Gap(10).Padding(9, 12).Radius(11), tk).Border(1, tk.Line).
 				Shadow(0, 6, 22, -4, ui.RGBA(0, 0, 0, 0.25)).AlignItems(ui.Center).Wrap().MaxWidth(min(w-24, 640))
 			card.Children(func() {

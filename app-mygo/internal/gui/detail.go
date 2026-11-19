@@ -85,14 +85,14 @@ func (a *App) detailSheet(c *ui.Context, tk *Tokens, width float32, docked bool)
 				}
 				// The buttons share the line evenly: the same width each, whether there are three or four.
 				ui.Row(c).FillWidth().Gap(8).Children(func() {
-					if a.ops(ui.Button(c, tr("问助手")).Grow(1).Basis(0)).Clicked() {
+					if a.ops(ui.Button(c, tr("问助手")).Grow(1).Basis(0).MinWidth(0).Padding(0, 6)).Clicked() {
 						a.askServer(s.ID)
 					}
-					if a.ops(ui.Button(c, tr("打开终端")).Grow(1).Basis(0)).Clicked() {
+					if a.ops(ui.Button(c, tr("打开终端")).Grow(1).Basis(0).MinWidth(0).Padding(0, 6)).Clicked() {
 						a.openTerminal(s.ID)
 					}
 					why := a.fmBlocked(s.ID)
-					files := a.ops(ui.Button(c, tr("传文件")).Grow(1).Basis(0))
+					files := a.ops(ui.Button(c, tr("传文件")).Grow(1).Basis(0).MinWidth(0).Padding(0, 6))
 					if why != "" {
 						files.Opacity(0.45).Tooltip(why)
 					}
@@ -103,7 +103,7 @@ func (a *App) detailSheet(c *ui.Context, tk *Tokens, width float32, docked bool)
 							a.openFiles(s.ID)
 						}
 					}
-					if s.OSFamily == "windows" && a.ops(ui.Button(c, tr("远程桌面")).Grow(1).Basis(0)).Clicked() {
+					if s.OSFamily == "windows" && a.ops(ui.Button(c, tr("远程桌面")).Grow(1).Basis(0).MinWidth(0).Padding(0, 6)).Clicked() {
 						a.openRDP(s)
 					}
 				})

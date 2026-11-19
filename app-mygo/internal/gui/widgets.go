@@ -76,8 +76,10 @@ func rowi(c *ui.Context, tk *Tokens, key, title, hint string, end func()) {
 
 // rowCustom is rowi with a free-form left side.
 func rowCustom(c *ui.Context, tk *Tokens, key string, left, end func()) {
-	ui.Row(c.Key(key)).Padding(9, 12).Gap(10).BorderWidth(1, 0, 0, 0).BorderColor(tk.Line).AlignItems(ui.Center).Children(func() {
-		ui.Column(c).Grow(1).Basis(0).MinWidth(0).Gap(1).Children(left)
+	// The label wants 150 and the control its own width; when they do not fit in a row (a phone) the control goes under
+	// the label instead of squeezing it to a letter a line.
+	ui.Row(c.Key(key)).Padding(9, 12).Gap(9).BorderWidth(1, 0, 0, 0).BorderColor(tk.Line).AlignItems(ui.Center).Wrap().Children(func() {
+		ui.Column(c).Grow(1).Basis(150).MinWidth(0).Gap(1).Children(left)
 		if end != nil {
 			ui.Row(c).Gap(6).Shrink(0).AlignItems(ui.Center).Children(end)
 		}
