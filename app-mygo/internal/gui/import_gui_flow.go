@@ -227,9 +227,10 @@ func (a *App) igWindow(c *ui.Context, tk *Tokens, w, h float32) {
 	if f == nil {
 		return
 	}
+	w, h = safeSize(c) // the room the bars and the keyboard leave (the caller's size is the whole window)
 	ui.Overlay(c, func() {
 		back := ui.Column(c).Absolute().Left(0).Top(0).Right(0).Bottom(0).AlignItems(ui.Center).Justify(ui.Center).
-			Padding(16).Background(tk.Scrim).Modal()
+			Padding(safePad(c, 16)...).Background(tk.Scrim).Modal()
 		if back.OverlayShortcut(0, ui.KeyEscape) {
 			a.igClose()
 			return

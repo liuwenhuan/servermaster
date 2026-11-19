@@ -450,15 +450,16 @@ func (a *App) showRDPHelp(sv store.Server, why string) {
 
 func (a *App) rdpHelpWindow(c *ui.Context, tk *Tokens, w float32) {
 	d := a.rdpHelp
+	w, h := safeSize(c) // the room the bars and the keyboard leave (the caller's size is the whole window)
 	ui.Overlay(c, func() {
 		back := ui.Column(c).Absolute().Left(0).Top(0).Right(0).Bottom(0).AlignItems(ui.Center).Justify(ui.Center).
-			Padding(16).Background(tk.Scrim).Modal()
+			Padding(safePad(c, 16)...).Background(tk.Scrim).Modal()
 		if back.OverlayShortcut(0, ui.KeyEscape) {
 			a.rdpHelp = nil
 			return
 		}
 		back.Children(func() {
-			a.dialogSurface(ui.Column(c.Key("rdphelp")).Width(min(560, w-32)).MaxHeight(620).Radius(14), tk).Border(1, tk.Line).Padding(18).Gap(10).
+			a.dialogSurface(ui.Column(c.Key("rdphelp")).Width(min(560, w-32)).MaxHeight(min(620, h-32)).Radius(14), tk).Border(1, tk.Line).Padding(18).Gap(10).
 				Shadow(0, 20, 60, -10, ui.RGBA(0, 0, 0, 0.45)).Transition(popIn()).Children(func() {
 				ui.Text(c, tr("需要安装远程桌面客户端")).FontWeight(650).FontSize(15)
 				msg := tr("这台电脑上没有找到可以连接 Windows 远程桌面（RDP）的程序。装好 Remmina 或 FreeRDP 之后，点「重新检测并连接」即可。")
@@ -471,7 +472,7 @@ func (a *App) rdpHelpWindow(c *ui.Context, tk *Tokens, w float32) {
 					sys = tr("未知的 Linux 发行版")
 				}
 				ui.Text(c, fmt.Sprintf(tr("检测到的系统：%s"), sys)).FontSize(11.5).TextColor(tk.Faint)
-				ui.Scroll(c).MaxHeight(400).Children(func() {
+				ui.Scroll(c).MaxHeight(max(min(400, h-250), 80)).Children(func() {
 					ui.Column(c).Gap(10).Children(func() {
 						for i, h := range d.hints {
 							h := h

@@ -167,6 +167,7 @@ func (a *App) updLine(st appupdate.Status) string {
 
 // updateWindow is the update window over the app.
 func (a *App) updateWindow(c *ui.Context, tk *Tokens, w, h float32) {
+	w, h = safeSize(c) // the room the bars and the keyboard leave
 	st := a.updSvc().Status()
 	closeIt := func() { a.upd.dlg, a.upd.err = false, "" }
 	if !st.Available() && st.Ready == "" && st.Phase != appupdate.PhaseDownloading && !a.upd.manual {
@@ -186,7 +187,7 @@ func (a *App) updateWindow(c *ui.Context, tk *Tokens, w, h float32) {
 	}
 	ui.Overlay(c, func() {
 		back := ui.Column(c).Absolute().Left(0).Top(0).Right(0).Bottom(0).AlignItems(ui.Center).Justify(ui.Center).
-			Padding(16).Background(tk.Scrim).Modal()
+			Padding(safePad(c, 16)...).Background(tk.Scrim).Modal()
 		if back.OverlayShortcut(0, ui.KeyEscape) && st.Phase != appupdate.PhaseDownloading {
 			closeIt()
 			return

@@ -125,6 +125,7 @@ type App struct {
 	netRun              map[string]bool        // hosts whose three-carrier tests are running (started from a card)
 	cardNet             bool                   // the 三网 table is on (off until the user confirms it in the settings)
 	safeTop, safeBottom float32                // how far the system bars (and the keyboard) cover the window: the root keeps inside them, the overlays must too
+	safeLeft, safeRight float32                // the same at the sides (landscape, a cutout)
 	viewMode            atomic.Bool            // 查看 mode: only looking (see mode.go); read by the assistant's goroutines too
 	modeAsk             *modeAsk               // the question the mode button waits on
 	modeFails           int
@@ -397,7 +398,7 @@ func (a *App) View(c *ui.Context) {
 	}
 	c.SetMenuPresentation(ui.PopoverMenus)
 	w, h := c.Size()
-	a.safeTop, _, a.safeBottom, _ = c.SafeArea()
+	a.safeTop, a.safeRight, a.safeBottom, a.safeLeft = c.SafeArea()
 	a.noteDockGrowth(w)
 	a.fnow = c.Now()
 	if a.toastMsg != "" {
@@ -479,8 +480,8 @@ func (a *App) View(c *ui.Context) {
 				bottom += selbarReserve(w)
 			}
 			// the root sits inside the system bars, so the title bar and the status bar are that far in
-			back := ui.Column(c).Absolute().Left(0).Top(a.safeTop + titleBarHeight).Right(0).Bottom(a.safeBottom + bottom).Background(tk.Win).Modal()
-			back.Children(func() { a.panel(c, tk, w, false) })
+			back := ui.Column(c).Absolute().Left(a.safeLeft).Top(a.safeTop + titleBarHeight).Right(a.safeRight).Bottom(a.safeBottom + bottom).Background(tk.Win).Modal()
+			back.Children(func() { a.panel(c, tk, w-a.safeLeft-a.safeRight, false) })
 			if back.OverlayShortcut(0, ui.KeyEscape) {
 				a.closePanel()
 			}
@@ -490,8 +491,8 @@ func (a *App) View(c *ui.Context) {
 		// A panel that covers the window hides the list, but the selection is still there: its batch bar floats above the
 		// panel, and an action closes the panel (the openers take its place) before it runs.
 		ui.Overlay(c, func() {
-			ui.Column(c.Key("selbar-over")).Absolute().Left(0).Right(0).Bottom(a.safeBottom + statusBarHeight).Background(tk.Win).Children(func() {
-				a.selectionBar(c, tk, w) // over a covering panel the bar spans the window
+			ui.Column(c.Key("selbar-over")).Absolute().Left(a.safeLeft).Right(a.safeRight).Bottom(a.safeBottom + statusBarHeight).Background(tk.Win).Children(func() {
+				a.selectionBar(c, tk, w-a.safeLeft-a.safeRight) // over a covering panel the bar spans the window
 			})
 		})
 	}

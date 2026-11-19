@@ -93,9 +93,10 @@ func (a *App) closeAgentDialog() { a.agt.dlg = nil }
 // agentDialogWindow draws the open window (above everything, like the other confirmations).
 func (a *App) agentDialogWindow(c *ui.Context, tk *Tokens, w, h float32) {
 	d := a.agt.dlg
+	w, h = safeSize(c) // the room the bars and the keyboard leave (the caller's size is the whole window)
 	ui.Overlay(c, func() {
 		back := ui.Column(c).Absolute().Left(0).Top(0).Right(0).Bottom(0).AlignItems(ui.Center).Justify(ui.Center).
-			Padding(16).Background(tk.Scrim).Modal()
+			Padding(safePad(c, 16)...).Background(tk.Scrim).Modal()
 		if back.OverlayShortcut(0, ui.KeyEscape) {
 			a.closeAgentDialog()
 			return

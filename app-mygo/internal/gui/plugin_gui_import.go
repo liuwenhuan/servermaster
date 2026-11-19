@@ -183,9 +183,10 @@ func (a *App) pickOpenKinds(title string, filters []mygo.FileFilter, done func(p
 
 func (a *App) pguiImportWindow(c *ui.Context, tk *Tokens, w, h float32) {
 	f := a.pg.imp
+	w, h = safeSize(c) // the room the bars and the keyboard leave (the caller's size is the whole window)
 	ui.Overlay(c, func() {
 		back := ui.Column(c.Key("pg-imp-back")).Absolute().Left(0).Top(0).Right(0).Bottom(0).AlignItems(ui.Center).Justify(ui.Center).
-			Padding(16).Background(tk.Scrim).Modal()
+			Padding(safePad(c, 16)...).Background(tk.Scrim).Modal()
 		if a.pg.risk == nil && back.OverlayShortcut(0, ui.KeyEscape) {
 			a.pguiCloseImport()
 			return
@@ -397,9 +398,10 @@ func (a *App) pguiGoSettings(id string) {
 // pguiRiskWindow asks the question of a pguiRisk.
 func (a *App) pguiRiskWindow(c *ui.Context, tk *Tokens, w, h float32) {
 	r := a.pg.risk
+	w, h = safeSize(c) // the room the bars and the keyboard leave (the caller's size is the whole window)
 	ui.Overlay(c, func() {
 		back := ui.Column(c.Key("pg-risk-back")).Absolute().Left(0).Top(0).Right(0).Bottom(0).AlignItems(ui.Center).Justify(ui.Center).
-			Padding(16).Background(tk.Scrim).Modal()
+			Padding(safePad(c, 16)...).Background(tk.Scrim).Modal()
 		if back.OverlayShortcut(0, ui.KeyEscape) {
 			a.pg.risk = nil
 			return
