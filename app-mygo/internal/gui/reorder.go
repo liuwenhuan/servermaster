@@ -37,6 +37,21 @@ type dndState struct {
 	name      string   // what the top of the stack says
 }
 
+// On a phone a swipe over the cards is a scroll, so a card is picked up only by a press held still for holdToDrag: a finger
+// that moves earlier than that (more than holdSlop) is scrolling and the press never becomes a drag.
+const (
+	holdToDrag = 450 * time.Millisecond
+	holdSlop   = 10
+)
+
+// holdState follows the press on a card on a phone.
+type holdState struct {
+	id     string
+	at     time.Time
+	moved  float32
+	scroll bool // the finger moved before it was held long enough: a scroll, not a drag
+}
+
 // dragStartDistance is how far the pointer goes before a press is a drag and not a click.
 const dragStartDistance = 5
 
@@ -65,7 +80,13 @@ func (a *App) dragStep(el ui.Element, s store.Server) (lifted bool) {
 	a.rects[s.ID] = b
 	g := a.catOf(s)
 	d := a.dnd
+	if a.isPhone() && el.Pressed() && a.hold.id != s.ID {
+		a.hold = holdState{id: s.ID, at: a.fnow}
+	}
 	if dx, dy, ok := el.Dragged(); ok {
+		if a.isPhone() && (d == nil || !d.started) && !a.holdArmed(s.ID, dx, dy) {
+			return a.lifted(s.ID) // a swipe over the card: the list scrolls, nothing is picked up
+		}
 		if d == nil || d.lead != s.ID {
 			if d != nil && d.started {
 				return a.lifted(s.ID) // another element's drag goes on
@@ -105,7 +126,30 @@ func (a *App) dragStep(el ui.Element, s store.Server) (lifted bool) {
 	} else if d != nil && d.lead == s.ID && !el.Pressed() {
 		a.endDrag()
 	}
+	if a.hold.id == s.ID && !el.Pressed() {
+		a.hold = holdState{}
+	}
 	return a.lifted(s.ID)
+}
+
+// holdArmed says whether the press on the card has been held long enough, and still enough, to pick the card up. A
+// finger that goes further than holdSlop before holdToDrag has passed is scrolling: the press stays one for good.
+func (a *App) holdArmed(id string, dx, dy float32) bool {
+	h := &a.hold
+	if h.id != id {
+		*h = holdState{id: id, at: a.fnow}
+	}
+	if h.scroll {
+		return false
+	}
+	if a.fnow.Sub(h.at) >= holdToDrag {
+		return true
+	}
+	h.moved += float32(math.Abs(float64(dx)) + math.Abs(float64(dy)))
+	if h.moved > holdSlop {
+		h.scroll = true
+	}
+	return false
 }
 
 // headDragStep follows a press on the handle of a section's header: dragging it lifts the whole section (all its
