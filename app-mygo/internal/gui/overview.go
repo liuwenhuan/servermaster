@@ -505,7 +505,7 @@ func (a *App) lead(c *ui.Context, tk *Tokens, id string, sn monitor.Snapshot, se
 	b := ui.ButtonBase(c).Size(18, 18).Center().Radius(5).Cursor(ui.CursorPointer).Label(tr("选择"))
 	if a.viewOnly() { // nothing to select in view mode: the dot only says how the host is, so it keeps its color
 		sel, showChk = false, false
-		b.Disabled(true)
+		b.Disabled(true).DimDisabled(false)
 	}
 	if sel || showChk {
 		bg, bd := tk.Panel, tk.Line2
