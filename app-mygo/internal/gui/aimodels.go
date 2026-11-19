@@ -275,7 +275,7 @@ func (a *App) modelChip(c *ui.Context, tk *Tokens, p *aiPanel, tier int) {
 	}
 	ui.PopoverBase(c, b, &p.comp.modelOpen, func(panel ui.Element) {
 		menuPanel(panel, tk, p, 320).Transition(a.menuIn(c))
-		panel.AttachTo(b, ui.AnchorTopEnd, ui.AnchorBottomEnd)
+		panel.AttachTo(b, ui.AnchorTopEnd, ui.AnchorBottomEnd).MaxHeight(roomAbove(c, b, 400))
 		panel.Children(func() { a.modelMenuBody(c, tk, p) })
 	})
 }

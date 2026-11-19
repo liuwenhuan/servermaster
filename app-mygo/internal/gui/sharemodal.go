@@ -76,7 +76,7 @@ func (a *App) shareModal(c *ui.Context, tk *Tokens, w, h float32) {
 	s := a.shr
 	ui.Overlay(c, func() {
 		back := ui.Column(c).Absolute().Left(0).Top(0).Right(0).Bottom(0).AlignItems(ui.Center).Justify(ui.Center).
-			Padding(16).Background(tk.Scrim).Modal()
+			Padding(safePad(c, 16)...).Background(tk.Scrim).Modal()
 		back.Children(func() {
 			wide := w >= 640
 			panel := a.dialogSurface(ui.Column(c.Key("share")).Width(min(760, w-32)).Height(min(h-32, 640)).Radius(14), tk).Border(1, tk.Line).Clip().

@@ -260,7 +260,7 @@ func (a *App) histPanel(c *ui.Context, tk *Tokens, p *aiPanel, box ui.Element, w
 		if w <= 0 {
 			w = 340
 		}
-		panel.AttachTo(box, ui.AnchorTopStart, ui.AnchorBottomStart).Width(w).MaxHeight(min(340, winH*0.55)).
+		panel.AttachTo(box, ui.AnchorTopStart, ui.AnchorBottomStart).Width(w).MaxHeight(roomAbove(c, box, min(340, winH*0.55))).
 			Radius(10).Border(1, tk.Line).Margin(2, 0, 2, 0).Shadow(0, 8, 28, -6, ui.RGBA(16, 24, 40, 0.22)).
 			TextColor(tk.Fg).Font(fontUI).FontSize(13).Column()
 		a.popoverSurface(panel, tk)

@@ -197,7 +197,7 @@ func (p *aiPanel) placeholder() string {
 }
 
 func (a *App) aiComposer(c *ui.Context, tk *Tokens, p *aiPanel) {
-	_, winH := c.Size()
+	_, winH := safeSize(c) // the keyboard takes its share of the room the input and its panels have
 	svc := c.Services()
 	p.syncCap()
 	a.aiNotice(p)
@@ -381,18 +381,26 @@ func (a *App) approvalChip(c *ui.Context, tk *Tokens, p *aiPanel, tier int) {
 		p.comp.modelOpen, p.comp.histOpen = false, false
 	}
 	ui.PopoverBase(c, b, &p.comp.autoOpen, func(panel ui.Element) {
-		menuPanel(panel, tk, p, 300).Transition(a.menuIn(c))
+		// It opens upward, as the chip is at the bottom: the window is not the room it has when the keyboard covers the
+		// bottom, and it scrolls where the room is small.
+		menuPanel(panel, tk, p, 300).Transition(a.menuIn(c)).AttachTo(b, ui.AnchorTopStart, ui.AnchorBottomStart).MaxHeight(roomAbove(c, b, 400))
 		panel.Children(func() {
-			ui.Text(c, tr("本对话的自动执行")).FontSize(11).FontWeight(600).TextColor(tk.Faint).Padding(6, 8, 4, 8)
-			cp := p.approvalCap()
-			def := a.defaultApproval()
-			for _, l := range assistant.Approvals {
-				a.approvalItem(c, tk, p, l, approvalRank(l) > approvalRank(cp), l == def, cp)
-			}
-			ui.Row(c.Key("foot")).Gap(8).Padding(7, 7, 3, 7).Margin(4, 0, 0, 0).BorderWidth(1, 0, 0, 0).BorderColor(tk.Line).AlignItems(ui.Start).Children(func() {
-				ui.Icon(c, iShield).FontSize(12).TextColor(tk.Faint).Shrink(0)
-				ui.Text(c, tr("高风险和写 authorized_keys 总会问你。只对这个对话有效。")).FontSize(11.5).TextColor(tk.Faint).Grow(1).Basis(0).MinWidth(0)
-			})
+			ui.Scroll(c.Key("lvscroll")).Children(func() { a.approvalMenuBody(c, tk, p) })
+		})
+	})
+}
+
+func (a *App) approvalMenuBody(c *ui.Context, tk *Tokens, p *aiPanel) {
+	ui.Column(c).Children(func() {
+		ui.Text(c, tr("本对话的自动执行")).FontSize(11).FontWeight(600).TextColor(tk.Faint).Padding(6, 8, 4, 8)
+		cp := p.approvalCap()
+		def := a.defaultApproval()
+		for _, l := range assistant.Approvals {
+			a.approvalItem(c, tk, p, l, approvalRank(l) > approvalRank(cp), l == def, cp)
+		}
+		ui.Row(c.Key("foot")).Gap(8).Padding(7, 7, 3, 7).Margin(4, 0, 0, 0).BorderWidth(1, 0, 0, 0).BorderColor(tk.Line).AlignItems(ui.Start).Children(func() {
+			ui.Icon(c, iShield).FontSize(12).TextColor(tk.Faint).Shrink(0)
+			ui.Text(c, tr("高风险和写 authorized_keys 总会问你。只对这个对话有效。")).FontSize(11.5).TextColor(tk.Faint).Grow(1).Basis(0).MinWidth(0)
 		})
 	})
 }

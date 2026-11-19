@@ -498,29 +498,30 @@ func (a *App) View(c *ui.Context) {
 	if a.termsDocked() && a.isPhone() {
 		a.terms.phoneOverlay(c) // a phone: the terminals cover the window
 	}
+	sw, sh := safeSize(c) // the room a dialog has: the window less the system's bars and the keyboard
 	if a.shr != nil {
-		a.shareModal(c, tk, w, h)
+		a.shareModal(c, tk, sw, sh)
 	}
 	if a.newGrp != nil {
-		a.groupDialog(c, tk, w)
+		a.groupDialog(c, tk, sw)
 	}
 	if a.outBig != nil {
-		a.outputWindow(c, tk, w, h)
+		a.outputWindow(c, tk, sw, sh)
 	}
 	if a.rdpHelp != nil {
 		a.rdpHelpWindow(c, tk, w)
 	}
 	if a.netConfirm {
-		a.cardNetDialog(c, tk, w)
+		a.cardNetDialog(c, tk, sw)
 	}
 	if a.modeAsk != nil {
-		a.modeDialog(c, tk, w)
+		a.modeDialog(c, tk, sw)
 	}
 	if a.delHost != nil {
-		a.delHostWindow(c, tk, w)
+		a.delHostWindow(c, tk, sw)
 	}
 	if a.fm.drop != nil {
-		a.fmDropWindow(c, tk, w, h)
+		a.fmDropWindow(c, tk, sw, sh)
 	}
 	if a.agt.dlg != nil {
 		a.agentDialogWindow(c, tk, w, h)
@@ -529,7 +530,7 @@ func (a *App) View(c *ui.Context) {
 		a.pxgEditWindow(c, tk, w, h)
 	}
 	if a.result != nil {
-		a.resultWindow(c, tk, w, h)
+		a.resultWindow(c, tk, sw, sh)
 	}
 	if a.upd.dlg {
 		a.updateWindow(c, tk, w, h)
@@ -539,6 +540,7 @@ func (a *App) View(c *ui.Context) {
 	}
 	a.pguiWindows(c, tk, w, h)
 	a.extDialog(c, tk, w) // approval and secret questions of external callers, above everything
+	a.phoneToasts(c, tk)  // a phone: above its gesture bar and keyboard
 	a.dragGhost(c, tk)
 	a.themeCrossfade(c, tk)
 }

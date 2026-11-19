@@ -27,7 +27,7 @@ func (a *App) groupDialog(c *ui.Context, tk *Tokens, w float32) {
 	}
 	ui.Overlay(c, func() {
 		back := ui.Column(c).Absolute().Left(0).Top(0).Right(0).Bottom(0).AlignItems(ui.Center).Justify(ui.Center).
-			Padding(16).Background(tk.Scrim).Modal()
+			Padding(safePad(c, 16)...).Background(tk.Scrim).Modal()
 		if back.OverlayShortcut(0, ui.KeyEscape) {
 			a.newGrp = nil
 			return

@@ -479,11 +479,11 @@ func (a *App) imgViewer(c *ui.Context, tk *Tokens, im *chatImg) {
 		st.view = nil
 		return
 	}
-	ww, wh := c.Size()
+	ww, wh := safeSize(c)
 	close := func() { st.view = nil }
 	ui.Overlay(c, func() {
 		back := ui.Column(c.Key("imgview")).Absolute().Left(0).Top(0).Right(0).Bottom(0).AlignItems(ui.Center).Justify(ui.Center).
-			Padding(16).Background(tk.Scrim).Modal()
+			Padding(safePad(c, 16)...).Background(tk.Scrim).Modal()
 		if back.OverlayShortcut(0, ui.KeyEscape) {
 			close()
 			return

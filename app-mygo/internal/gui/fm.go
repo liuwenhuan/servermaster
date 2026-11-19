@@ -285,7 +285,7 @@ func (fw *fmWin) view(c *ui.Context) {
 	fw.mu.Unlock()
 	syncMinSize(c, w0, 420, 340, &fw.minZoom)
 	c.SetMenuPresentation(ui.PopoverMenus)
-	w, h := c.Size()
+	w, _ := c.Size()
 	if fw.note != "" && time.Since(fw.noteAt) > 8*time.Second {
 		fw.note = ""
 	}
@@ -338,7 +338,8 @@ func (fw *fmWin) view(c *ui.Context) {
 		}
 		fw.queueView(c, tk, w)
 	})
-	fw.dialogs(c, tk, w, h)
+	sw, sh := safeSize(c)
+	fw.dialogs(c, tk, sw, sh)
 }
 
 func (fw *fmWin) titleBar(c *ui.Context, tk *Tokens) {
@@ -495,7 +496,7 @@ func (fw *fmWin) dialogs(c *ui.Context, tk *Tokens, w, h float32) {
 	q := fw.asks[0]
 	ui.Overlay(c, func() {
 		back := ui.Column(c).Absolute().Left(0).Top(0).Right(0).Bottom(0).AlignItems(ui.Center).Justify(ui.Center).
-			Padding(16).Background(tk.Scrim).Modal()
+			Padding(safePad(c, 16)...).Background(tk.Scrim).Modal()
 		if back.OverlayShortcut(0, ui.KeyEscape) {
 			q.answer(fmNo)
 			fw.invalidate()
@@ -554,7 +555,7 @@ func (fw *fmWin) inputDialog(c *ui.Context, tk *Tokens, w float32) {
 	in := fw.input
 	ui.Overlay(c, func() {
 		back := ui.Column(c).Absolute().Left(0).Top(0).Right(0).Bottom(0).AlignItems(ui.Center).Justify(ui.Center).
-			Padding(16).Background(tk.Scrim).Modal()
+			Padding(safePad(c, 16)...).Background(tk.Scrim).Modal()
 		if back.OverlayShortcut(0, ui.KeyEscape) {
 			fw.input = nil
 			return
