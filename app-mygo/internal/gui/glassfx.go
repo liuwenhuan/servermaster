@@ -146,7 +146,12 @@ func (a *App) surface(e ui.Element, tk *Tokens) ui.Element {
 
 // glassBackdrop paints the soft colour field the glass shows. It is the first child of the root, over the window
 // background and under everything else.
-func (a *App) glassBackdrop(c *ui.Context, tk *Tokens) {
+func (a *App) glassBackdrop(c *ui.Context, tk *Tokens) { a.glassBackdropIn(c, tk, 0, 0) }
+
+// glassBackdropIn is glassBackdrop for a layer that covers only part of the window (a panel over the window): it
+// paints the same field, laid out over the whole window, of which the layer shows its part. top and bottom are how far
+// the layer's edges are from the window's; the layer clips what is outside it.
+func (a *App) glassBackdropIn(c *ui.Context, tk *Tokens, top, bottom float32) {
 	if !a.glassOn() {
 		return
 	}
@@ -160,7 +165,7 @@ func (a *App) glassBackdrop(c *ui.Context, tk *Tokens) {
 				Stops: []ui.GradientStop{{Color: col.Alpha(k), At: 0}, {Color: col.Alpha(0), At: 1}}}, 0)
 		}
 	}
-	box := ui.Box(c.Key("glass-backdrop")).Absolute().Left(0).Top(0).Right(0).Bottom(0).PassThrough()
+	box := ui.Box(c.Key("glass-backdrop")).Absolute().Left(0).Top(-top).Right(0).Bottom(-bottom).PassThrough()
 	draws := []func(p *ui.Painter, rc ui.Rect){
 		blob(tk.Accent, 0.12, 0.10, 0.55),
 		blob(tk.C2, 0.92, 0.28, 0.5),
