@@ -79,7 +79,7 @@ func (a *App) emptyState(c *ui.Context, tk *Tokens) {
 
 // groupPicker is the dropdown that chooses which group the home page shows: all, each group with its server
 // count, and at the end "new group", which asks for a name.
-func (a *App) groupPicker(c *ui.Context, tk *Tokens, compact bool) {
+func (a *App) groupPicker(c *ui.Context, tk *Tokens, compact, bar bool) {
 	cur := tr("全部")
 	on, n := a.groupStat("", true)
 	if k, ok := a.catCurrent(); ok {
@@ -104,7 +104,9 @@ func (a *App) groupPicker(c *ui.Context, tk *Tokens, compact bool) {
 		}
 		ui.Text(c, cur).FontWeight(600).SingleLine().Shrink(1).MinWidth(0)
 		ui.Textf(c, "%d/%d", on, n).FontSize(11.5).TextColor(tk.Muted).FontFeatures("tnum").Shrink(0).SingleLine()
-		ui.Icon(c, iDown).FontSize(13).TextColor(tk.Faint).Shrink(0)
+		if !bar { // in the phone's title bar every dp is wanted: the whole button is the arrow
+			ui.Icon(c, iDown).FontSize(13).TextColor(tk.Faint).Shrink(0)
+		}
 	})
 	b.PopoverMenuButton(func(m *ui.Menu) {
 		k, picked := a.catCurrent()
@@ -120,6 +122,10 @@ func (a *App) groupPicker(c *ui.Context, tk *Tokens, compact bool) {
 			if m.Item(fmt.Sprintf("%s  %d/%d", a.catLabel(g), on, n)).Checked(picked && k == g).Chosen() {
 				a.pickCat(g, true)
 			}
+		}
+		if bar { // the grouping picker has no button of its own here
+			m.Separator()
+			m.Submenu(tr("分组方式"), a.groupByItems)
 		}
 		if a.byGroup() { // countries and providers come from the hosts: there is nothing to create
 			m.Separator()
@@ -157,11 +163,8 @@ func (a *App) mainWidth(w float32) float32 {
 }
 
 func (a *App) toolRow(c *ui.Context, tk *Tokens, mw float32) {
-	warn := 0
-	for _, s := range a.servers {
-		if a.snap(s.ID).Status == monitor.Warn {
-			warn++
-		}
+	if a.mergedBar() {
+		return // on a phone these controls are in the title bar (titlebarphone.go)
 	}
 	// One line at any width: the group picker (with the online count of each group) shrinks, the buttons do not.
 	compact := mw < groupByCompactWidth
@@ -173,52 +176,75 @@ func (a *App) toolRow(c *ui.Context, tk *Tokens, mw float32) {
 	// each column of icons stands under the one above it: the window controls over 添加, the theme and settings buttons
 	// over the view switch and the mode button.
 	ui.Row(c).Padding(10, 8, 6, 14).Gap(gap).AlignItems(ui.Center).Children(func() {
+		a.toolControls(c, tk, mw, false)
+	})
+}
+
+// toolControls are the controls of the overview's tool row: the grouping and group pickers at the left, at the right the
+// attention filter, the mode button, the view switch and 添加. bar is when they stand in a phone's title bar: the
+// grouping picker's button is not there (its choices are a submenu of the group picker's), and the buttons are narrower
+// and without the divider, so that all fit with the theme and settings buttons in one line.
+func (a *App) toolControls(c *ui.Context, tk *Tokens, mw float32, bar bool) {
+	warn := 0
+	for _, s := range a.servers {
+		if a.snap(s.ID).Status == monitor.Warn {
+			warn++
+		}
+	}
+	compact := mw < groupByCompactWidth
+	if !bar {
 		a.groupByPicker(c, tk, compact)
-		a.groupPicker(c, tk, compact)
-		ui.Spacer(c)
+	}
+	a.groupPicker(c, tk, compact, bar)
+	ui.Spacer(c)
+	ui.Row(c).Gap(titleBarGap).Shrink(0).AlignItems(ui.Center).Children(func() {
 		ui.Row(c).Gap(titleBarGap).Shrink(0).AlignItems(ui.Center).Children(func() {
-			ui.Row(c).Gap(titleBarGap).Shrink(0).AlignItems(ui.Center).Children(func() {
-				tip := tr("只看需关注")
-				if warn > 0 {
-					tip = fmt.Sprintf(tr("有 %d 台主机需关注"), warn)
-				}
-				// the tips of this row show below the buttons: above, they covered the window buttons of the title bar
-				if a.iconButtonCore(c, tk, iInfo, "", tip, a.attnOnly, 0, warn > 0, true).Clicked() {
-					a.attnOnly = !a.attnOnly
-				}
-				a.modeButton(c, tk) // between the attention filter and the view switch
-				// One button for both views: its picture is the view showing now, a click shows the other.
-				viewIcon, viewTip := iCards, tr("卡片视图，点击切换到列表视图")
-				if a.listView {
-					viewIcon, viewTip = iList, tr("列表视图，点击切换到卡片视图")
-				}
-				if a.iconButtonCore(c, tk, viewIcon, "", viewTip, false, 0, false, true).Clicked() {
-					a.listView = !a.listView
-				}
-			})
-			ui.Box(c).Size(1, 16).Shrink(0).Background(tk.Line).Margin(0, 4) // the title bar's divider, again
-			// 添加 is as wide as the three window controls above it (minimize, maximize, close); in a narrow window, where
-			// the group picker needs the room, it is a square with the plus alone
-			addW := float32(3*titleBtnSize + 2*titleBarGap)
-			if compact {
-				addW = titleBtnSize
+			tip := tr("只看需关注")
+			if warn > 0 {
+				tip = fmt.Sprintf(tr("有 %d 台主机需关注"), warn)
 			}
-			add := ui.ButtonBase(c).Size(addW, titleBtnSize).Radius(7).Row().AlignItems(ui.Center).Justify(ui.Center).Gap(5).
-				Background(tk.Accent).TextColor(tk.AccentFg).Cursor(ui.CursorPointer).Shrink(0).Label(tr("添加"))
-			add.Children(func() {
-				ui.Icon(c, iPlus).FontSize(14)
-				if !compact {
-					ui.Text(c, tr("添加")).FontWeight(600).SingleLine()
-				}
-			})
-			a.tipBelow(c, tk, add, tr("添加服务器 (Ctrl N)"))
-			if a.viewOnly() {
-				add.Disabled(true).Opacity(0.4)
+			// the tips of this row show below the buttons: above, they covered the window buttons of the title bar
+			if a.iconButtonCore(c, tk, iInfo, "", tip, a.attnOnly, 0, warn > 0, true).Clicked() {
+				a.attnOnly = !a.attnOnly
 			}
-			if add.Clicked() {
-				a.openForm("")
+			a.modeButton(c, tk) // between the attention filter and the view switch
+			// One button for both views: its picture is the view showing now, a click shows the other.
+			viewIcon, viewTip := iCards, tr("卡片视图，点击切换到列表视图")
+			if a.listView {
+				viewIcon, viewTip = iList, tr("列表视图，点击切换到卡片视图")
+			}
+			if a.iconButtonCore(c, tk, viewIcon, "", viewTip, false, 0, false, true).Clicked() {
+				a.listView = !a.listView
 			}
 		})
+		if !bar {
+			ui.Box(c).Size(1, 16).Shrink(0).Background(tk.Line).Margin(0, 4) // the title bar's divider, again
+		}
+		// 添加 is as wide as the three window controls above it (minimize, maximize, close); in a narrow window, where
+		// the group picker needs the room, it is a square with the plus alone
+		addW := float32(3*titleBtnSize + 2*titleBarGap)
+		if compact {
+			addW = titleBtnSize
+		}
+		addH := float32(titleBtnSize)
+		if bar { // a square like the buttons beside it
+			addW, addH = phoneBarBtn, phoneBarBtn
+		}
+		add := ui.ButtonBase(c).Size(addW, addH).Radius(7).Row().AlignItems(ui.Center).Justify(ui.Center).Gap(5).
+			Background(tk.Accent).TextColor(tk.AccentFg).Cursor(ui.CursorPointer).Shrink(0).Label(tr("添加"))
+		add.Children(func() {
+			ui.Icon(c, iPlus).FontSize(14)
+			if !compact {
+				ui.Text(c, tr("添加")).FontWeight(600).SingleLine()
+			}
+		})
+		a.tipBelow(c, tk, add, tr("添加服务器 (Ctrl N)"))
+		if a.viewOnly() {
+			add.Disabled(true).Opacity(0.4)
+		}
+		if add.Clicked() {
+			a.openForm("")
+		}
 	})
 }
 
