@@ -679,14 +679,19 @@ func (a *App) iconButtonTone(c *ui.Context, tk *Tokens, svg *ui.SVG, label, tip 
 
 // iconButtonCore is iconButtonTone whose tip, with below, shows under the button (tipBelow).
 func (a *App) iconButtonCore(c *ui.Context, tk *Tokens, svg *ui.SVG, label, tip string, pressed bool, badge int, warn, below bool) ui.Element {
-	b := ui.ButtonBase(c).Height(30).Padding(0, 8).Radius(7).Gap(6).Cursor(ui.CursorPointer)
+	// A phone has no window controls to line up with, and a finger needs more than titleBtnSize.
+	size := float32(titleBtnSize)
+	if a.isPhone() {
+		size = phoneTouchMin
+	}
+	b := ui.ButtonBase(c).Height(size).Padding(0, 8).Radius(7).Gap(6).Cursor(ui.CursorPointer)
 	if below {
 		a.tipBelow(c, tk, b, tip)
 	} else {
 		a.tooltip(c, tk, b, tip)
 	}
 	if label == "" {
-		b.Width(30).Padding(0)
+		b.Width(size).Padding(0)
 	}
 	bg := ui.Transparent
 	switch {

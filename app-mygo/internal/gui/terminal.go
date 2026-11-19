@@ -432,7 +432,11 @@ func (tw *TermWindow) content(c *ui.Context, tk *Tokens, w float32, embedded boo
 	if c.Shortcut(ui.Ctrl, ui.KeyTab) && len(tw.tabs) > 1 {
 		tw.active = (tw.active + 1) % len(tw.tabs)
 	}
-	bar := ui.Row(c).Height(38).Shrink(0).Padding(0, 8, 0, 8).Gap(2).BorderWidth(0, 0, 1, 0).BorderColor(tk.TermLine)
+	barH := float32(38)
+	if tw.app.isPhone() { // the phone's 返回 / 助手 buttons are phoneTouchMin tall: room for them and the border line
+		barH = phoneTouchMin + 2
+	}
+	bar := ui.Row(c).Height(barH).Shrink(0).Padding(0, 8, 0, 8).Gap(2).BorderWidth(0, 0, 1, 0).BorderColor(tk.TermLine)
 	if !embedded {
 		bar.DragWindow()
 	}

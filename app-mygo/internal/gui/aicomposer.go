@@ -321,9 +321,10 @@ func (a *App) composerTools(c *ui.Context, tk *Tokens, p *aiPanel, tier int) {
 	})
 }
 
-// toolIcon is a 28×28 icon button of the row.
+// toolIcon is a 28×28 icon button of the row (38×38 on a phone).
 func toolIcon(c *ui.Context, tk *Tokens, key string, svg *ui.SVG, tip, label string, on bool) ui.Element {
-	b := ui.ButtonBase(c.Key(key)).Size(28, 28).Radius(7).Center().Shrink(0).Cursor(ui.CursorPointer).Tooltip(tip).Label(label)
+	sz := touchSize(28)
+	b := ui.ButtonBase(c.Key(key)).Size(sz, sz).Radius(7).Center().Shrink(0).Cursor(ui.CursorPointer).Tooltip(tip).Label(label)
 	col := tk.Muted
 	switch {
 	case on:
@@ -341,10 +342,10 @@ func toolIcon(c *ui.Context, tk *Tokens, key string, svg *ui.SVG, tip, label str
 func (a *App) approvalChip(c *ui.Context, tk *Tokens, p *aiPanel, tier int) {
 	lv := p.level()
 	full, short, _, svg := approvalText(lv)
-	b := ui.ButtonBase(c.Key("auto")).Height(28).Radius(7).Shrink(0).Row().AlignItems(ui.Center).Gap(4).Cursor(ui.CursorPointer).
+	b := ui.ButtonBase(c.Key("auto")).Height(touchSize(28)).Radius(7).Shrink(0).Row().AlignItems(ui.Center).Gap(4).Cursor(ui.CursorPointer).
 		Tooltip(tr("自动执行：") + full).Label(tr("自动执行：") + full)
 	if tier == tierIcon {
-		b.Width(28).Justify(ui.Center)
+		b.Width(touchSize(28)).Justify(ui.Center)
 	} else {
 		b.Padding(0, 6)
 	}
@@ -485,7 +486,8 @@ func (a *App) fadeColor(c *ui.Context, e ui.Element, key string, to ui.Color) ui
 
 // sendKey is send, or stop while an answer comes.
 func (a *App) sendKey(c *ui.Context, tk *Tokens, p *aiPanel) {
-	b := ui.ButtonBase(c.Key("send")).Size(30, 30).Radius(8).Center().Shrink(0)
+	sz := touchSize(30)
+	b := ui.ButtonBase(c.Key("send")).Size(sz, sz).Radius(8).Center().Shrink(0)
 	if p.busy {
 		b.Background(a.fadeColor(c, b, "bg", tk.Fg)).Label(tr("停止")).Tooltip(tr("停止（Esc）")).Cursor(ui.CursorPointer)
 		b.Children(func() { ui.Icon(c, iStop).FontSize(13).TextColor(tk.Panel) })

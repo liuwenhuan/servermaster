@@ -503,31 +503,43 @@ func (a *App) closeDetail() {
 func (a *App) lead(c *ui.Context, tk *Tokens, id string, sn monitor.Snapshot, sel, showChk bool) {
 	fg, _ := tk.status(string(sn.Status))
 	b := ui.ButtonBase(c).Size(18, 18).Center().Radius(5).Cursor(ui.CursorPointer).Label(tr("选择"))
+	// vis is what is drawn: the button itself, or on a phone a 18x18 box in the middle of the button, whose 36x36 hit
+	// area reaches 9 beyond the dot on each side without taking any room (negative margin) in the header row.
+	vis := b
+	if a.isPhone() {
+		const dot, hit = 18, 2 * 18
+		b.Size(hit, hit).Margin(-9, -9, -9, -9)
+		vis = ui.Box(c.Key("lead-vis")).Size(dot, dot).Center().Radius(5)
+	}
 	if a.viewOnly() { // nothing to select in view mode: the dot only says how the host is, so it keeps its color
 		sel, showChk = false, false
 		b.Disabled(true).DimDisabled(false)
+	}
+	inner := func() {
+		dot := ui.Box(c).Size(8, 8).Radius(4).Background(fg)
+		if sn.Status == monitor.OK {
+			// Status halo: a soft static ring (a breathing loop costs a repaint per frame).
+			dot.Draw(func(p *ui.Painter, r ui.Rect) {
+				p.FillPath((&ui.Path{}).Circle(r.X+r.W/2, r.Y+r.H/2, 7), fg.Alpha(0.16))
+			})
+		}
 	}
 	if sel || showChk {
 		bg, bd := tk.Panel, tk.Line2
 		if sel {
 			bg, bd = tk.Accent, tk.Accent
 		}
-		b.Background(bg).Border(1.5, bd)
-		b.Children(func() {
+		vis.Background(bg).Border(1.5, bd)
+		inner = func() {
 			if sel {
 				ui.Icon(c, iCheck).FontSize(12).TextColor(tk.AccentFg)
 			}
-		})
+		}
+	}
+	if !a.isPhone() {
+		b.Children(inner)
 	} else {
-		b.Children(func() {
-			dot := ui.Box(c).Size(8, 8).Radius(4).Background(fg)
-			if sn.Status == monitor.OK {
-				// Status halo: a soft static ring (a breathing loop costs a repaint per frame).
-				dot.Draw(func(p *ui.Painter, r ui.Rect) {
-					p.FillPath((&ui.Path{}).Circle(r.X+r.W/2, r.Y+r.H/2, 7), fg.Alpha(0.16))
-				})
-			}
-		})
+		b.Children(func() { vis.Children(inner) })
 	}
 	if b.Clicked() {
 		a.toggleSel(id)
