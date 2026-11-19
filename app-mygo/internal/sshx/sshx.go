@@ -136,6 +136,25 @@ func authMethods(t Target) ([]ssh.AuthMethod, func(), error) {
 	return nil, nil, fmt.Errorf("unknown auth type %q", t.Auth)
 }
 
+// ErrJumpNoForwarding is what Dial returns (wrapped) when the jump host refuses to open the connection to the target: its
+// sshd forbids forwarding (AllowTcpForwarding no, or a restricted account).
+var ErrJumpNoForwarding = errors.New("does not allow forwarding")
+
+// ErrJumpCannotReach is what Dial returns (wrapped) when the jump host accepted the request but could not connect to the target.
+var ErrJumpCannotReach = errors.New("could not connect to the target")
+
+// jumpDialError says what went wrong when a jump host would not open the way to the target.
+func jumpDialError(jump, target string, err error) error {
+	var oc *ssh.OpenChannelError
+	if errors.As(err, &oc) {
+		if oc.Reason == ssh.Prohibited {
+			return fmt.Errorf("jump host %s %w (AllowTcpForwarding is off in its sshd_config, or its account may not forward)", jump, ErrJumpNoForwarding)
+		}
+		return fmt.Errorf("jump host %s %w %s: %s: %w", jump, ErrJumpCannotReach, target, oc.Message, err)
+	}
+	return fmt.Errorf("jump host %s: %w", jump, err)
+}
+
 // Dial opens a new SSH connection to t (through t.Jump when set).
 func Dial(ctx context.Context, t Target, hk HostKeys) (*ssh.Client, error) {
 	if t.Proxy != nil && t.Jump != nil {
@@ -160,6 +179,9 @@ func Dial(ctx context.Context, t Target, hk HostKeys) (*ssh.Client, error) {
 			return nil, fmt.Errorf("jump host %s: %w", t.Jump.Host, err)
 		}
 		conn, err = jump.DialContext(ctx, "tcp", t.addr())
+		if err != nil {
+			err = jumpDialError(t.Jump.Host, t.addr(), err)
+		}
 	} else if t.Proxy != nil {
 		conn, err = netproxy.DialVia(ctx, *t.Proxy, t.ProxyPassword, "tcp", t.addr())
 	} else {

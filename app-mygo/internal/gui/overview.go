@@ -781,6 +781,10 @@ func shortErr(s string) string {
 		return tr("认证失败")
 	case strings.Contains(s, "no route to host"):
 		return tr("网络不可达")
+	case strings.Contains(s, "does not allow forwarding"):
+		return tr("跳板机不允许转发（它的 sshd 设了 AllowTcpForwarding no）")
+	case strings.Contains(s, "could not connect to the target"):
+		return tr("跳板机连不上这台服务器")
 	case strings.Contains(s, "waiting to reconnect"):
 		return tr("等待重连 · ") + shortErr(strings.TrimPrefix(s, "waiting to reconnect: "))
 	}

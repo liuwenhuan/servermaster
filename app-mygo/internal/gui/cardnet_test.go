@@ -336,3 +336,15 @@ func TestLocalRow(t *testing.T) {
 		t.Errorf("no samples: %+v", e)
 	}
 }
+
+// The jump host errors are shown in a few words.
+func TestShortErrOfJumpHosts(t *testing.T) {
+	for in, want := range map[string]string{
+		"jump host 1.2.3.4 does not allow forwarding (AllowTcpForwarding is off in its sshd_config)": "跳板机不允许转发（它的 sshd 设了 AllowTcpForwarding no）",
+		"jump host 1.2.3.4 could not connect to the target 5.6.7.8:22: connect failed":               "跳板机连不上这台服务器",
+	} {
+		if got := shortErr(in); got != want {
+			t.Errorf("shortErr(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

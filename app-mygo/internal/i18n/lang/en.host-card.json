@@ -53,6 +53,8 @@
     "你的电脑到这台主机 SSH 端口的 TCP 连接，每次采集测 10 次": "TCP connects from this computer to the host's SSH port, ten at every collection",
     "到主机": "to host",
     "经跳板机或代理的主机，不测本机到主机的延迟": "A host reached through a jump host or proxy has no latency measured from this machine",
-    "这个节点不回应 ping（最近 %d 次一次都没有应答），所以不显示延迟和丢包": "This node does not answer pings (none of the last %d got an answer), so no latency or loss is shown"
+    "这个节点不回应 ping（最近 %d 次一次都没有应答），所以不显示延迟和丢包": "This node does not answer pings (none of the last %d got an answer), so no latency or loss is shown",
+    "跳板机不允许转发（它的 sshd 设了 AllowTcpForwarding no）": "The jump host does not allow forwarding (its sshd has AllowTcpForwarding no)",
+    "跳板机连不上这台服务器": "The jump host cannot connect to this server"
   }
 }
