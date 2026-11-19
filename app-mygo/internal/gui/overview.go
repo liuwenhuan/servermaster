@@ -14,6 +14,15 @@ import (
 )
 
 func (a *App) overview(c *ui.Context, tk *Tokens, w float32) {
+	if pending := a.scrollHost; pending != "" {
+		// a request made in the last frame: the cards ask for it as they are built; one that nobody took (the host is
+		// not on screen) is dropped at the end of this frame
+		defer func() {
+			if a.scrollHost == pending {
+				a.scrollHost = ""
+			}
+		}()
+	}
 	a.rectsPrev, a.rects = a.rects, map[string]ui.Rect{} // where the cards were last frame, for the drop
 	a.headPrev, a.heads = a.heads, map[string]ui.Rect{}
 	a.bodyPrev, a.bodies = a.bodies, map[string]ui.Rect{}
@@ -374,13 +383,14 @@ func (a *App) card(c *ui.Context, tk *Tokens, s store.Server, i int) {
 		card.BorderColor(tk.Accent.Alpha(0.6))
 	}
 
-	open := a.hostOpen(s.ID) // its detail or its log is showing at the side: tinted, with a bar on the left edge
+	open := a.hostOpen(s.ID) // its detail or its log is showing at the side: tinted, and ringed like a selected card
 	if open && !lifted && !mark {
 		card.Background(tk.AccentWeak)
 		if !sel {
-			card.BorderColor(tk.Accent.Alpha(0.55))
+			card.BorderColor(tk.Accent).Shadow(0, 0, 0, 1, tk.Accent) // the same width on all four sides
 		}
 	}
+	a.scrollToHost(card, s.ID)
 	if fs := card.DroppedFiles(); fs != nil { // files dropped on the card: ask which folder of this host they go to
 		a.fmDropped(s.ID, fs)
 	}
@@ -389,9 +399,6 @@ func (a *App) card(c *ui.Context, tk *Tokens, s store.Server, i int) {
 		card.BorderColor(tk.Accent).Shadow(0, 0, 0, 2, tk.Accent.Alpha(0.45))
 	}
 	card.Children(func() {
-		if open {
-			ui.Box(c.Key("cur")).Absolute().Top(0).Bottom(0).Left(0).Width(4).Background(tk.Accent).PassThrough()
-		}
 		if dropOver {
 			a.fmDropHint(c, tk, s.ID)
 		}
@@ -499,6 +506,7 @@ func (a *App) openDetail(id string) {
 	a.stowTerminals() // docked terminals make room: the detail shows in their place, not as a third column beside them
 	a.takeSlot()
 	a.detail = id
+	a.scrollHost = id // the list brings the host to its middle
 	a.Core.Monitor.SetFocus(id)
 }
 

@@ -105,6 +105,7 @@ type App struct {
 	groupOrder   []string           // saved tab order
 	groupExtra   []string           // groups created by the user that have no server yet
 	systemDark   bool
+	scrollHost   string              // the host to bring to the middle of the list (hostscroll.go)
 	hold         holdState           // the press on a card on a phone (reorder.go)
 	barStyle     mygo.BarStyle       // the system bars' icon colour last asked for (phonebars.go)
 	setBars      func(mygo.BarStyle) // tests catch the request; nil asks the system

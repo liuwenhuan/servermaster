@@ -43,18 +43,18 @@ func settingsTabs() []settingsTab {
 	return []settingsTab{
 		{tabLook, "外观", "通用", iTheme, (*App).pageLook},
 		{tabProxy, "代理", "通用", iGlobe, (*App).pageProxy},
-		{tabMonitor, "监控与告警", "通用", iBell, (*App).pageMonitor},
 		{tabGroups, "分组", "通用", iFolder, (*App).pageGroups},
 		{tabUpdate, "关于与更新", "通用", iRefresh, (*App).pageUpdate},
 		{tabModels, "模型", "助手与指令", iChat, (*App).pageModels},
 		{tabTemplates, "指令", "助手与指令", iSnip, (*App).pageTemplates},
 		{tabPlugins, "插件", "助手与指令", iPlug, (*App).pagePlugins},
 		{tabExternal, "AI 与自动化", "助手与指令", iShield, (*App).pageExternal},
-		{tabHistory, "执行记录", "助手与指令", iList, (*App).pageHistory},
-		{tabAIChats, "助手对话记录", "助手与指令", iChat, (*App).pageAIChats},
-		{tabTests, "测试", "服务与费用", iRoute, (*App).pageTests},
-		{tabBilling, "费用", "服务与费用", iWallet, (*App).pageBilling},
-		{tabAgent, "主机监控", "服务与费用", iPulse, (*App).pageAgent},
+		{tabMonitor, "监控与告警", "服务器运维", iBell, (*App).pageMonitor},
+		{tabTests, "测试", "服务器运维", iRoute, (*App).pageTests},
+		{tabAgent, "主机监控", "服务器运维", iPulse, (*App).pageAgent},
+		{tabBilling, "费用", "数据", iWallet, (*App).pageBilling},
+		{tabHistory, "执行记录", "数据", iList, (*App).pageHistory},
+		{tabAIChats, "助手对话记录", "数据", iChat, (*App).pageAIChats},
 		{tabTransfer, "导入与导出", "数据", iSave, (*App).pageTransfer},
 	}
 }
@@ -224,6 +224,26 @@ const settingsNavBreakpoint = 640
 func (a *App) pageLook(c *ui.Context, tk *Tokens) {
 	s := a.settings
 	pageTitle(c, tk, tr("外观"), "")
+	a.block(c, tk, tr("语言"), nil, func() {
+		rowi(c, tk, "lang", tr("界面语言"), "", func() {
+			opts := []string{tr("跟随系统")}
+			codes := []string{"auto"}
+			for _, l := range i18n.Languages() {
+				opts = append(opts, l.Name)
+				codes = append(codes, string(l.Lang))
+			}
+			s.langIdx = 0
+			for i, code := range codes {
+				if code == a.langMode() {
+					s.langIdx = i
+				}
+			}
+			a.segmentedFit(c, tk, "lang-seg", &s.langIdx, a.settingsRowWidth(), false, opts...)
+			if codes[s.langIdx] != a.langMode() {
+				a.setLang(codes[s.langIdx])
+			}
+		})
+	})
 	a.block(c, tk, tr("主题"), nil, func() {
 		rowi(c, tk, "theme", tr("界面主题"), "", func() {
 			s.themeIdx = int(a.themeMode)
@@ -261,26 +281,6 @@ func (a *App) pageLook(c *ui.Context, tk *Tokens) {
 	})
 	a.modeBlock(c, tk)
 	a.fontBlock(c, tk)
-	a.block(c, tk, tr("语言"), nil, func() {
-		rowi(c, tk, "lang", tr("界面语言"), "", func() {
-			opts := []string{tr("跟随系统")}
-			codes := []string{"auto"}
-			for _, l := range i18n.Languages() {
-				opts = append(opts, l.Name)
-				codes = append(codes, string(l.Lang))
-			}
-			s.langIdx = 0
-			for i, code := range codes {
-				if code == a.langMode() {
-					s.langIdx = i
-				}
-			}
-			a.segmentedFit(c, tk, "lang-seg", &s.langIdx, a.settingsRowWidth(), false, opts...)
-			if codes[s.langIdx] != a.langMode() {
-				a.setLang(codes[s.langIdx])
-			}
-		})
-	})
 }
 
 var pollChoices = []struct {

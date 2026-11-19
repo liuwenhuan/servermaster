@@ -472,7 +472,7 @@
     "有 %d 台主机需关注": "%d hosts need attention",
     "有机器执行失败，已暂停：不再启动新的任务，正在执行的会继续完成。": "A server failed, so the run is paused: no new tasks start, those running will finish.",
     "服务": "Service",
-    "服务与费用": "Tests & costs",
+    "服务器运维": "Server operations",
     "服务商": "Provider",
     "服务商怎么算：进出合计，或只算出站，或取进出中较大的一个": "How the provider counts: inbound + outbound, outbound only, or the larger of the two",
     "服务商控制台": "Provider console",

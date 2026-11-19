@@ -245,6 +245,7 @@ func (a *App) listRow(c *ui.Context, tk *Tokens, s store.Server, i int, cols []l
 	if open && !sel && !lifted {
 		r.Background(tk.AccentWeak)
 	}
+	a.scrollToHost(r, s.ID)
 	if fs := r.DroppedFiles(); fs != nil { // files dropped on the row: ask which folder of this host they go to
 		a.fmDropped(s.ID, fs)
 	}
@@ -253,8 +254,10 @@ func (a *App) listRow(c *ui.Context, tk *Tokens, s store.Server, i int, cols []l
 		r.Background(tk.AccentWeak).Shadow(0, 0, 0, 2, tk.Accent.Alpha(0.45))
 	}
 	r.Children(func() {
-		if open {
-			ui.Box(c.Key("cur")).Absolute().Top(0).Bottom(0).Left(0).Width(4).Background(tk.Accent).PassThrough()
+		if open { // a ring of the same width on all four sides, drawn over the row
+			ui.Box(c.Key("cur")).Absolute().Top(0).Bottom(0).Left(0).Right(0).PassThrough().Draw(func(p *ui.Painter, rc ui.Rect) {
+				p.Stroke(ui.Rect{X: rc.X + 0.75, Y: rc.Y + 0.75, W: rc.W - 1.5, H: rc.H - 1.5}, tk.Accent, 0, 1.5)
+			})
 		}
 		if dropOver {
 			a.fmDropHint(c, tk, s.ID)
