@@ -117,7 +117,8 @@ func (p *fmPane) load(path string) {
 	fw := p.fw
 	if host == "" {
 		go func() {
-			l, err := fmLocalList(path)
+			var l fmListing
+			err := fmGuard("read "+path, func() (err error) { l, err = fmListLocal(path); return })
 			fw.update(func() { p.loaded(seq, l, err) })
 		}()
 		return
@@ -126,15 +127,21 @@ func (p *fmPane) load(path string) {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
 		defer cancel()
-		m, err := fw.app.fmCall(ctx, fw.caller(nil), "fs.list", map[string]any{"server": alias, "path": path, "hidden": true})
 		var l fmListing
-		if err == nil {
-			b, _ := json.Marshal(m)
-			err = json.Unmarshal(b, &l)
-		}
+		err := fmGuard("list "+path, func() error {
+			m, err := fw.app.fmCall(ctx, fw.caller(nil), "fs.list", map[string]any{"server": alias, "path": path, "hidden": true})
+			if err == nil {
+				b, _ := json.Marshal(m)
+				err = json.Unmarshal(b, &l)
+			}
+			return err
+		})
 		fw.update(func() { p.loaded(seq, l, err) })
 	}()
 }
+
+// fmListLocal reads a folder of this computer (tests put a stand-in that fails).
+var fmListLocal = fmLocalList
 
 type fmListing struct {
 	Path      string    `json:"path"`
