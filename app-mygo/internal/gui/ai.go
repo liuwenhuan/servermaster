@@ -334,7 +334,9 @@ func (p *aiPanel) drain(ch <-chan assistant.Event, cancel context.CancelFunc) {
 		p.update(func() {
 			cancel()
 			p.busy = false
-			p.redacted = p.sess.RedactedCount()
+			if p.sess != nil { // a new conversation may have replaced the session meanwhile
+				p.redacted = p.sess.RedactedCount()
+			}
 			p.stopTools() // a call that never got its result does not run on
 		})
 	}()
