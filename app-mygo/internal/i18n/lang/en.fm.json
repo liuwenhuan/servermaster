@@ -4,6 +4,8 @@
   "strings": {
     " · %d 失败": " · %d failed",
     " · 只显示了前一部分": " · only the first part is shown",
+    "内部错误：%v": "Internal error: %v",
+    "文件窗口出错：%v（已记录，可以关闭后重新打开）": "The file window hit an error: %v (logged; close it and open it again)",
     " 等 %d 项": " and %d more",
     "%d 完成": "%d done",
     "%d 进行中 · %d 排队": "%d running · %d queued",

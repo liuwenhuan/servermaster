@@ -277,6 +277,7 @@ func (fw *fmWin) say(msg string) {
 const fmNarrowWidth = 720
 
 func (fw *fmWin) view(c *ui.Context) {
+	defer fw.viewGuard()
 	a := fw.app
 	tk := a.tokens()
 	a.setUITheme(c, tk)
