@@ -233,7 +233,7 @@ func (a *App) groupHeader(c *ui.Context, tk *Tokens, g string, rows []store.Serv
 			grip.Cursor(ui.CursorGrabbing)
 		}
 		a.tipBelow(c, tk, grip, tr("拖动可调整顺序"))
-		a.headDragStep(grip, g, "grip")
+		a.headDragStep(c, grip, g, "grip")
 		grip.Children(func() {
 			col := tk.Faint
 			if grip.Hovered() {
@@ -348,16 +348,19 @@ func (a *App) card(c *ui.Context, tk *Tokens, s store.Server, i int) {
 	an := ui.Animation{Duration: motion.ms("cardIn"), Ease: ease(), Delay: time.Duration(min(i, 12)) * motion.ms("cardStagger")}
 	card.AnimatePose(pose, an)
 
-	// Hover spotlight follows the pointer; repaint only, no rebuild.
-	card.Draw(func(p *ui.Painter, r ui.Rect) {
-		if x, y, ok := card.PointerPosition(); ok {
-			p.FillRadialGradient(r, ui.RadialGradient{Center: ui.Point{X: max(x/r.W, 0.001), Y: max(y/r.H, 0.001)}, Radius: 180,
-				Stops: []ui.GradientStop{{Color: tk.Spot, At: 0}, {Color: ui.Transparent, At: 1}}}, 11)
-			p.Stroke(r, tk.Line2, 11, 1)
-		}
-	})
+	// Hover spotlight follows the pointer; repaint only, no rebuild. Not on a phone: reading the pointer makes the card
+	// claim a finger that moves over it, and the list could not be scrolled from there (reorder.go touchHold).
+	if !a.isPhone() {
+		card.Draw(func(p *ui.Painter, r ui.Rect) {
+			if x, y, ok := card.PointerPosition(); ok {
+				p.FillRadialGradient(r, ui.RadialGradient{Center: ui.Point{X: max(x/r.W, 0.001), Y: max(y/r.H, 0.001)}, Radius: 180,
+					Stops: []ui.GradientStop{{Color: tk.Spot, At: 0}, {Color: ui.Transparent, At: 1}}}, 11)
+				p.Stroke(r, tk.Line2, 11, 1)
+			}
+		})
+	}
 
-	lifted := a.dragStep(card, s)
+	lifted := a.dragStep(c, card, s)
 	th, tg, after := a.dropTarget()
 	mark := th == s.ID && !a.dnd.whole // a host is dropped here
 	if lifted {

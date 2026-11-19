@@ -37,21 +37,41 @@ type dndState struct {
 	name      string   // what the top of the stack says
 }
 
-// On a phone a swipe over the cards is a scroll, so a card is picked up only by a press held still for holdToDrag: a finger
-// that moves earlier than that (more than holdSlop) is scrolling and the press never becomes a drag.
-const (
-	holdToDrag = 450 * time.Millisecond
-	holdSlop   = 10
-	// holdClickGrace is how long after a swipe moved over a card a release on it still counts as the end of the swipe.
-	holdClickGrace = 350 * time.Millisecond
-)
+// On a phone a swipe over the cards (rows, group headers) is a scroll. The toolkit hands a finger to an element that asks
+// for drags (Dragged, DragVelocity, PointerPosition) instead of to the Scroll around it, so such an element must not ask
+// until its press has been held still for holdToDrag: a finger that moves earlier pans the list (the toolkit ends the
+// press then), and only a press that stays down that long is offered to the drag code. See touchHold. The toolkit presses
+// 100 ms after the finger lands (a scrolling area waits for that long to tell a swipe from a press), so with 350 ms here
+// the card is picked up about 450 ms after the finger landed.
+const holdToDrag = 350 * time.Millisecond
 
-// holdState follows the press on a card on a phone.
+// holdState follows the press on a card, row or header handle on a phone.
 type holdState struct {
-	id     string
-	at     time.Time
-	moved  float32
-	scroll bool // the finger moved before it was held long enough: a scroll, not a drag
+	id string
+	at time.Time
+}
+
+// touchHold says whether the press on el may be a drag now. On a desktop it always may. On a phone it may once the press
+// has lasted holdToDrag; until then the element must not read Dragged, so that a finger moving over it scrolls the list.
+// key names the press (the host, or the section's handle). Frames are asked for while the press waits.
+func (a *App) touchHold(c *ui.Context, el ui.Element, key string) bool {
+	if !a.isPhone() {
+		return true
+	}
+	if !el.Pressed() {
+		if a.hold.id == key {
+			a.hold = holdState{}
+		}
+		return false
+	}
+	if a.hold.id != key {
+		a.hold = holdState{id: key, at: a.fnow}
+	}
+	if a.fnow.Sub(a.hold.at) >= holdToDrag {
+		return true
+	}
+	c.Invalidate() // the build at holdToDrag turns the press into a drag the toolkit lets move
+	return false
 }
 
 // dragStartDistance is how far the pointer goes before a press is a drag and not a click.
@@ -74,7 +94,7 @@ func (a *App) groupSelected(g string) bool {
 
 // dragStep runs for each card or row, while it is built: it follows a press on the element, starts the drag, ends it
 // when the pointer lets go, and says whether this host is lifted (the element then draws nothing).
-func (a *App) dragStep(el ui.Element, s store.Server) (lifted bool) {
+func (a *App) dragStep(c *ui.Context, el ui.Element, s store.Server) (lifted bool) {
 	if a.viewOnly() { // the order of hosts and groups is changed by dragging
 		return false
 	}
@@ -82,13 +102,12 @@ func (a *App) dragStep(el ui.Element, s store.Server) (lifted bool) {
 	a.rects[s.ID] = b
 	g := a.catOf(s)
 	d := a.dnd
-	if a.isPhone() && el.Pressed() && a.hold.id != s.ID {
-		a.hold = holdState{id: s.ID, at: a.fnow}
+	var dx, dy float32
+	ok := false
+	if a.touchHold(c, el, s.ID) {
+		dx, dy, ok = el.Dragged()
 	}
-	if dx, dy, ok := el.Dragged(); ok {
-		if a.isPhone() && (d == nil || !d.started) && !a.holdArmed(s.ID, dx, dy) {
-			return a.lifted(s.ID) // a swipe over the card: the list scrolls, nothing is picked up
-		}
+	if ok {
 		if d == nil || d.lead != s.ID {
 			if d != nil && d.started {
 				return a.lifted(s.ID) // another element's drag goes on
@@ -128,41 +147,21 @@ func (a *App) dragStep(el ui.Element, s store.Server) (lifted bool) {
 	} else if d != nil && d.lead == s.ID && !el.Pressed() {
 		a.endDrag()
 	}
-	if a.hold.id == s.ID && !el.Pressed() {
-		a.hold = holdState{}
-	}
 	return a.lifted(s.ID)
-}
-
-// holdArmed says whether the press on the card has been held long enough, and still enough, to pick the card up. A
-// finger that goes further than holdSlop before holdToDrag has passed is scrolling: the press stays one for good.
-func (a *App) holdArmed(id string, dx, dy float32) bool {
-	h := &a.hold
-	if h.id != id {
-		*h = holdState{id: id, at: a.fnow}
-	}
-	if h.scroll {
-		a.dndUntil = a.fnow.Add(holdClickGrace) // a swipe that ends on the card is no click on it
-		return false
-	}
-	if a.fnow.Sub(h.at) >= holdToDrag {
-		return true
-	}
-	h.moved += float32(math.Abs(float64(dx)) + math.Abs(float64(dy)))
-	if h.moved > holdSlop {
-		h.scroll = true
-		a.dndUntil = a.fnow.Add(holdClickGrace)
-	}
-	return false
 }
 
 // headDragStep follows a press on the handle of a section's header: dragging it lifts the whole section (all its
 // hosts), which is dropped on another section to take its place, as with a fully selected section.
 // src names the handle: a section has several (its header's grip, and in the list its column titles), and only the
 // one held ends the drag when the pointer lets go.
-func (a *App) headDragStep(el ui.Element, g, src string) {
+func (a *App) headDragStep(c *ui.Context, el ui.Element, g, src string) {
 	d := a.dnd
-	if dx, dy, ok := el.Dragged(); ok {
+	var dx, dy float32
+	ok := false
+	if a.touchHold(c, el, "head:"+g+":"+src) {
+		dx, dy, ok = el.Dragged()
+	}
+	if ok {
 		if d == nil || d.head != g || d.src != src {
 			if d != nil && d.started {
 				return

@@ -142,7 +142,7 @@ func (a *App) listTitleButton(c *ui.Context, tk *Tokens, g, key, label string, w
 	b := ui.ButtonBase(c.Key("th-" + key)).Row().AlignItems(ui.Center).Justify(ui.Start).Gap(3).Cursor(ui.CursorPointer).Label(label).MinWidth(0)
 	if a.sectioned() {
 		// pressed and moved past the drag threshold, a title moves the whole section; a click still sorts
-		a.headDragStep(b, g, "th-"+key)
+		a.headDragStep(c, b, g, "th-"+key)
 	}
 	switch {
 	case w > 0:
@@ -195,7 +195,7 @@ func (a *App) table(c *ui.Context, tk *Tokens, g string, rows []store.Server, w 
 		titles := ui.Row(c.Key("titles")).Padding(6, 12).Gap(listGap).Background(tk.Sunken.Alpha(0.5))
 		if a.sectioned() { // the row is a handle of the section too (the column names sort on a click)
 			titles.Cursor(ui.CursorGrab)
-			a.headDragStep(titles, g, "titles")
+			a.headDragStep(c, titles, g, "titles")
 			a.tipBelow(c, tk, titles, tr("拖动可调整顺序，点列名排序"))
 		}
 		titles.Children(func() {
@@ -225,7 +225,7 @@ func (a *App) listRow(c *ui.Context, tk *Tokens, s store.Server, i int, cols []l
 	} else if r.Hovered() {
 		r.Background(tk.Sunken.Alpha(0.6))
 	}
-	lifted := a.dragStep(r, s)
+	lifted := a.dragStep(c, r, s)
 	th, _, after := a.dropTarget()
 	if lifted {
 		r.Opacity(0)
