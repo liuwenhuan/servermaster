@@ -1,0 +1,137 @@
+# Builds ServerMaster (app-mygo) for every platform and publishes the packages on the GitHub release of the tag.
+#
+# - pushing a tag v* builds that tag and publishes it;
+# - "Run workflow" (or `gh workflow run release.yml -f tag=v0.2.1`) builds the tag given, and publishes it too;
+#   with no tag it builds the branch and only keeps the packages as artifacts of the run.
+#
+# mygo needs no cgo, but the Windows installer is made with NSIS (which mygo fetches on Windows) and the macOS disk
+# image needs macOS, so each platform builds on its own system. The APK is signed with a debug key: set the secret
+# ANDROID_DEBUG_KEYSTORE (base64 of a debug.keystore) to keep the same key between builds, so an APK installs over
+# the last one; without it every run makes a new key.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to build and publish (e.g. v0.2.1); empty builds the branch without publishing"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: build (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux
+            os: ubuntu-latest
+            platform: linux/amd64
+          - name: android
+            os: ubuntu-latest
+            platform: android/arm64
+          - name: windows
+            os: windows-latest
+            platform: windows/amd64
+          - name: macos
+            os: macos-latest
+            platform: darwin/universal
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: app-mygo
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: app-mygo/go.mod
+          cache-dependency-path: app-mygo/go.sum
+
+      - name: JDK (Android)
+        if: matrix.name == 'android'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android debug key (optional)
+        if: matrix.name == 'android'
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_DEBUG_KEYSTORE }}
+        run: |
+          if [ -n "$KEYSTORE" ]; then
+            mkdir -p ~/.android
+            echo "$KEYSTORE" | base64 -d > ~/.android/debug.keystore
+            echo "using the debug key from the secret"
+          else
+            echo "::warning::no ANDROID_DEBUG_KEYSTORE secret: the APK is signed with a new debug key and will not install over an earlier one"
+          fi
+
+      - name: Toolchain check (Android)
+        if: matrix.name == 'android'
+        continue-on-error: true
+        run: go tool mygo doctor || true
+
+      - name: Build
+        run: go tool mygo build -platform ${{ matrix.platform }} -o dist
+
+      - name: Collect packages
+        run: |
+          mkdir -p ../out
+          find dist -type f \( -name '*.deb' -o -name '*.rpm' -o -name '*.tar.gz' -o -name '*.apk' -o -name '*.aab' \
+            -o -name '*.dmg' -o -name '*.exe' \) -exec cp {} ../out/ \;
+          ls -la ../out
+          test -n "$(ls ../out)"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: servermaster-${{ matrix.name }}
+          path: out/*
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/') || github.event.inputs.tag != ''
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+
+      - name: Release notes from CHANGELOG
+        run: |
+          v="${TAG#v}"
+          awk -v h="## $v" '$0==h {on=1; next} on && /^## / {exit} on {print}' app-mygo/CHANGELOG.md > notes.md
+          [ -s notes.md ] || echo "ServerMaster $v" > notes.md
+          cat notes.md
+
+      - name: Publish
+        run: |
+          ls -la out
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" out/* --clobber -R "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" out/* -R "$GITHUB_REPOSITORY" --title "ServerMaster ${TAG#v}" --notes-file notes.md --verify-tag
+          fi
