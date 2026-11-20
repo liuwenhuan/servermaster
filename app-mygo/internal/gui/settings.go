@@ -28,6 +28,7 @@ const (
 	tabPlugins
 	tabProxy
 	tabUpdate
+	tabTerminal
 )
 
 type settingsTab struct {
@@ -48,6 +49,7 @@ func settingsTabs() []settingsTab {
 		{tabMonitor, "监控与告警", "服务器运维", iBell, (*App).pageMonitor},
 		{tabTests, "网络测试参数", "服务器运维", iRoute, (*App).pageTests},
 		{tabAgent, "主机监控代理", "服务器运维", iPulse, (*App).pageAgent},
+		{tabTerminal, "终端", "服务器运维", iTerm, (*App).pageTerminal},
 		{tabTemplates, "指令", "服务器运维", iSnip, (*App).pageTemplates},
 		{tabPlugins, "插件", "服务器运维", iPlug, (*App).pagePlugins},
 		{tabBilling, "费用", "数据", iWallet, (*App).pageBilling},

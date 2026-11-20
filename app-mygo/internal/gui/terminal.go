@@ -14,6 +14,7 @@ import (
 
 	"github.com/vpsmaster/app-mygo/internal/assistant"
 	"github.com/vpsmaster/app-mygo/internal/termexec"
+	"github.com/vpsmaster/app-mygo/internal/termlink"
 )
 
 // termTab is one SSH session in the floating terminal window.
@@ -27,6 +28,10 @@ type termTab struct {
 	started  time.Time
 	ai       *aiPanel          // the assistant for this tab's server, created on first use
 	exec     *termexec.Manager // runs the assistant's commands in this terminal (termexec.go); guarded by mu
+	link     *termlink.Link    // reconnects the shell when the connection drops (termlink.go); guarded by mu
+	// keep is the tmux session on the server the tab runs in (设置 › 终端 › 保持会话), "" for a plain shell. Set when
+	// the tab is made and never changed.
+	keep string
 
 	mu sync.Mutex // guards term for the assistant's goroutine (termHost); the UI thread writes it through setTerm
 
@@ -178,7 +183,7 @@ func (a *App) openTerminal(serverID string) {
 		a.terminalsTakeDock(true) // not beside a docked assistant: in its place
 	}
 	tw.nextID++
-	tab := &termTab{id: tw.nextID, serverID: serverID, title: s.Alias, started: time.Now()}
+	tab := &termTab{id: tw.nextID, serverID: serverID, title: s.Alias, started: time.Now(), keep: a.newKeepName(serverID)}
 	tw.tabs = append(tw.tabs, tab)
 	termIndexAdd(a, tab)
 	tw.active = len(tw.tabs) - 1
@@ -219,6 +224,7 @@ func (tw *TermWindow) windowClosed(win *mygo.Window) {
 			t.term.Close()
 		}
 		t.ai.shutdown()
+		tw.app.endKept(t)
 		termIndexDel(tw.app, t)
 	}
 	tw.tabs, tw.waiting = nil, false
@@ -299,18 +305,21 @@ func (tw *TermWindow) update(fn func()) {
 }
 
 func (tw *TermWindow) connect(tab *termTab) {
+	const cols, rows = 100, 30
+	dial := tw.app.shellDialer(tab.serverID, tab.keep)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
-	sh, err := tw.app.Core.OpenShell(ctx, tab.serverID, 100, 30)
+	sh, err := dial(ctx, cols, rows)
 	if err != nil {
 		tw.update(func() { tab.err = err.Error() })
 		return
 	}
 	tk := tw.app.tokens()
 	// the executor of the assistant's commands sees what the terminal receives and what is written to it
-	mgr := termexec.NewManager(tabPane{tab}, termexec.Options{OnChange: func() { tw.update(func() {}) }})
+	mgr := termexec.NewManager(tabPane{tab}, termexec.Options{OnChange: func() { tw.update(func() {}) }, Kept: tab.keep != ""})
+	link := newTermLink(sh, dial, cols, rows, mgr, func() { tw.update(func() {}) })
 	term, err := terminal.New(terminal.Options{
-		Conn:  &teeConn{rwc: sh, m: mgr},
+		Conn:  &teeConn{rwc: link, m: mgr},
 		Font:  termFont(),
 		Theme: termTheme(tk),
 		OnTitle: func(t string) {
@@ -328,11 +337,12 @@ func (tw *TermWindow) connect(tab *termTab) {
 	})
 	if err != nil {
 		mgr.Close()
-		sh.Close()
+		link.Close()
 		tw.update(func() { tab.err = tr("终端组件: ") + err.Error() })
 		return
 	}
 	tab.setExec(mgr)
+	tab.setLink(link)
 	if tw.app.isPhone() {
 		terminal.Attach(term, tab.latchOf())
 	}
@@ -357,6 +367,7 @@ func (tw *TermWindow) closeTab(i int) {
 		t.Close()
 	}
 	tw.tabs[i].ai.shutdown()
+	tw.app.endKept(tw.tabs[i])
 	termIndexDel(tw.app, tw.tabs[i])
 	tw.tabs = append(tw.tabs[:i], tw.tabs[i+1:]...)
 	if tw.active >= len(tw.tabs) {
@@ -582,6 +593,7 @@ func (tw *TermWindow) body(c *ui.Context, tk *Tokens) {
 				tw.phoneKeys(c, tk, t)
 			}
 			tw.assistantStrip(c, tk, t)
+			tw.linkStrip(c, tk, t)
 			if t.exited {
 				ui.Row(c).Padding(6, 12).Gap(8).Background(tk.TermLine).Children(func() {
 					ui.Text(c, tr("会话已结束")).TextColor(tk.TermDim)
@@ -692,9 +704,11 @@ func (tw *TermWindow) tabList(c *ui.Context, tk *Tokens) {
 	b.PopoverMenuButton(func(m *ui.Menu) {
 		for i, t := range tw.tabs {
 			state := ""
-			switch {
-			case t.err != "" || t.exited:
+			switch st := t.linkStatus(); {
+			case t.err != "" || t.exited || st == termlink.Stopped:
 				state = tr("已断开")
+			case st == termlink.Reconnecting:
+				state = tr("重连中")
 			case t.term == nil:
 				state = tr("连接中")
 			}
@@ -721,10 +735,10 @@ func (tw *TermWindow) tabButton(c *ui.Context, tk *Tokens, i int, t *termTab) ui
 	}
 	b.Children(func() {
 		col := tk.TermGreen
-		switch {
-		case t.err != "" || t.exited:
+		switch st := t.linkStatus(); {
+		case t.err != "" || t.exited || st == termlink.Stopped:
 			col = tk.Bad
-		case t.term == nil:
+		case t.term == nil || st == termlink.Reconnecting:
 			col = tk.TermYellow
 		}
 		if t.assistantRunning() != nil {

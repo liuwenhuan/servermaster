@@ -9,7 +9,7 @@ import (
 )
 
 // The settings pages are in four groups: 通用 (the AI assistant, models and external access in one page, before 关于与更新),
-// 服务器运维 (监控与告警, 网络测试参数, 主机监控代理, 指令, 插件) and 数据 (费用, the two records and 导入与导出). The nav
+// 服务器运维 (监控与告警, 网络测试参数, 主机监控代理, 终端, 指令, 插件) and 数据 (费用, the two records and 导入与导出). The nav
 // lists a group's pages one after the other, so a group is never split.
 func TestSettingsPagesAreGrouped(t *testing.T) {
 	want := []struct {
@@ -17,7 +17,7 @@ func TestSettingsPagesAreGrouped(t *testing.T) {
 		pages []string
 	}{
 		{"通用", []string{"外观", "代理", "分组", "AI助手", "关于与更新"}},
-		{"服务器运维", []string{"监控与告警", "网络测试参数", "主机监控代理", "指令", "插件"}},
+		{"服务器运维", []string{"监控与告警", "网络测试参数", "主机监控代理", "终端", "指令", "插件"}},
 		{"数据", []string{"费用", "执行记录", "助手对话记录", "导入与导出"}},
 	}
 	tabs := settingsTabs()

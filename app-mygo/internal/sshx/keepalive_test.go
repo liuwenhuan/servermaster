@@ -86,7 +86,7 @@ func TestKeepAliveGivesUpOnADeadConnection(t *testing.T) {
 		}
 		t.Fatal(err)
 	}
-	go keepAlive(c, 50*time.Millisecond, 2)
+	go keepAlive(c, 50*time.Millisecond, 20*time.Millisecond, 20*time.Millisecond, 2)
 	c.Close() // the connection is gone: keepAlive must end rather than spin
 	time.Sleep(300 * time.Millisecond)
 }

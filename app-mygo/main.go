@@ -121,7 +121,8 @@ func main() {
 	c.Billing.FxSources = billing.DefaultFxSources // the real rate services; a Core without them never fetches rates
 	app.Secrets = keychains
 	defer c.Close()
-	defer app.StopControl() // removes the control socket
+	defer app.EndKeptTerminals(3 * time.Second) // before c.Close: the tmux sessions of tabs still open (设置 › 终端)
+	defer app.StopControl()                     // removes the control socket
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()

@@ -339,6 +339,44 @@ func ExpandPath(p string) string {
 
 // OpenShell opens an interactive shell on a server through the pool's connection.
 func (c *Core) OpenShell(ctx context.Context, id string, cols, rows int) (*sshx.Shell, error) {
+	return c.openShell(ctx, id, cols, rows, "")
+}
+
+// OpenKeptShell is OpenShell in the tmux session keep on the server (created the first time, attached again after
+// the connection dropped), so what runs in the terminal survives a change of network. A Windows server, or one
+// without tmux, gets the plain login shell.
+func (c *Core) OpenKeptShell(ctx context.Context, id string, cols, rows int, keep string) (*sshx.Shell, error) {
+	if c.Family(id) == remote.Windows {
+		keep = ""
+	}
+	return c.openShell(ctx, id, cols, rows, keep)
+}
+
+// EndKeptShell ends the tmux session keep that OpenKeptShell started, once its terminal is closed for good.
+func (c *Core) EndKeptShell(ctx context.Context, id, keep string) error {
+	if c.Family(id) == remote.Windows {
+		return nil
+	}
+	cmd, err := sshx.KillKeepCommand(keep)
+	if err != nil {
+		return err
+	}
+	t, err := c.Resolve(ctx, id)
+	if err != nil {
+		return err
+	}
+	_, err = c.Pool.Exec(ctx, t, cmd, nil, nil)
+	return err
+}
+
+func (c *Core) openShell(ctx context.Context, id string, cols, rows int, keep string) (*sshx.Shell, error) {
+	cmd := ""
+	if keep != "" {
+		var err error
+		if cmd, err = sshx.KeepCommand(keep, i18n.Tr("[ServerMaster] 服务器上没有 tmux：断线后无法接回这个会话")); err != nil {
+			return nil, err
+		}
+	}
 	t, err := c.Resolve(ctx, id)
 	if err != nil {
 		return nil, err
@@ -349,7 +387,7 @@ func (c *Core) OpenShell(ctx context.Context, id string, cols, rows int) (*sshx.
 	}
 	// An open terminal keeps its connection: the pool does not close it as idle while the tab is open.
 	release := c.Pool.Hold(id)
-	sh, err := sshx.OpenShell(cl, cols, rows, "xterm-256color")
+	sh, err := sshx.OpenShellCmd(cl, cols, rows, "xterm-256color", cmd)
 	if err != nil {
 		release()
 		return nil, err

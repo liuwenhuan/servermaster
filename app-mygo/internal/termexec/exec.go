@@ -84,6 +84,9 @@ type Options struct {
 	OnChange func()
 	// Limit is the largest output returned in one piece (head and tail are kept); 0 means 12 KiB.
 	Limit int
+	// Kept: the terminal runs inside a tmux session kept on the server across dropped connections. tmux redraws the
+	// screen itself, so a command typed into it cannot be followed, and none is sent.
+	Kept bool
 }
 
 const (
@@ -99,9 +102,12 @@ type Manager struct {
 	cb   func()
 	lim  int
 
+	kept bool
+
 	mu        sync.Mutex
 	active    *Run
 	closed    bool
+	down      bool // the connection dropped and the terminal is reconnecting (SetConnected)
 	alt       bool
 	altTail   []byte
 	userDirty bool
@@ -119,7 +125,7 @@ func NewManager(p Pane, o Options) *Manager {
 	if o.Limit <= 0 {
 		o.Limit = defaultLimit
 	}
-	return &Manager{pane: p, tm: o.Timing, cb: o.OnChange, lim: o.Limit}
+	return &Manager{pane: p, tm: o.Timing, cb: o.OnChange, lim: o.Limit, kept: o.Kept}
 }
 
 // State is what the interface shows about a terminal.
@@ -275,6 +281,22 @@ func (m *Manager) Close() {
 	}
 }
 
+// SetConnected says whether the connection under the terminal is up. When it drops, a running command ends as Closed
+// (its output stops where the connection did) and none is sent until it is back; the alternate screen of a program
+// that ran in the old shell is forgotten.
+func (m *Manager) SetConnected(up bool) {
+	m.mu.Lock()
+	m.down = !up
+	if !up {
+		m.alt, m.altTail, m.userDirty = false, nil, false
+		if r := m.active; r != nil {
+			r.finish(Closed)
+		}
+	}
+	m.mu.Unlock()
+	m.changed()
+}
+
 // Start checks that the terminal can take a command, types the wrapped line and returns the run to wait on.
 func (m *Manager) Start(req Request) (*Run, error) {
 	shell := req.Shell
@@ -364,6 +386,10 @@ func (m *Manager) busy(req Request, prompt string) *BusyError {
 		return &BusyError{BusyClosed, "the terminal is closed or disconnected"}
 	case m.active != nil:
 		return &BusyError{BusyRunning, "the previous command (" + m.active.ID + ") has not ended: use terminal.wait or terminal.interrupt"}
+	case m.down:
+		return &BusyError{BusyClosed, "the terminal's connection dropped and it is reconnecting; try again once it is connected"}
+	case m.kept:
+		return &BusyError{BusyFullscreen, "this terminal runs inside a tmux session that is kept across dropped connections (setting term.keep_session), so a command typed into it cannot be followed; run the command without the terminal instead"}
 	case m.alt:
 		return &BusyError{BusyFullscreen, "a full-screen program (editor, pager, top, tmux) is open in the terminal; ask the user to leave it"}
 	case m.userDirty:

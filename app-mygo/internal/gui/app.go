@@ -272,6 +272,7 @@ func (a *App) Load(ctx context.Context) error {
 	}
 	a.loadPrefs()
 	a.followSystemLanguage()
+	a.watchNetwork()
 	list, err := a.Core.Reload(ctx)
 	if err != nil {
 		return err

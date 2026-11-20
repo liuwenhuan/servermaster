@@ -1,0 +1,23 @@
+{
+  "code": "en",
+  "name": "English",
+  "strings": {
+    "[ServerMaster] 服务器上没有 tmux：断线后无法接回这个会话": "[ServerMaster] tmux is not installed on the server: this session cannot be resumed after a disconnect",
+    "断线后保持终端会话（tmux）": "Keep terminal sessions across disconnects (tmux)",
+    "断线重连": "Reconnecting",
+    "保持会话": "Keep sessions",
+    "连接已断开，正在自动重连…": "Connection lost, reconnecting…",
+    "已重新连接 %s": "Reconnected at %s",
+    "连接已断开，正在自动重连": "Connection lost, reconnecting",
+    "连接已断开，正在自动重连（第 %d 次）": "Connection lost, reconnecting (attempt %d)",
+    "%s 断开，自动重连 5 分钟未成功": "Disconnected at %s; reconnecting failed for 5 minutes",
+    "立即重试": "Retry now",
+    "重连中": "Reconnecting",
+    "网络中断（如换 Wi-Fi）后终端在 5 分钟内自动重连，屏幕内容保留": "Terminals reconnect for up to 5 minutes after the network drops; the screen is kept",
+    "重连后接回服务器 tmux 里的原会话，运行中的命令不中断；只影响新开的标签": "Reconnecting resumes the same tmux session on the server, so running commands go on. New tabs only",
+    "开启后助手不能在这些终端里执行命令，滚动和选中文字由 tmux 接管": "While on, the assistant cannot run commands in these terminals; tmux handles scrolling and selection",
+    "会话何时结束": "When sessions end",
+    "关闭标签或退出应用时结束；服务器没装 tmux 时照常打开普通终端": "When you close the tab or quit the app. A server without tmux opens a plain shell",
+    "注意": "Note"
+  }
+}

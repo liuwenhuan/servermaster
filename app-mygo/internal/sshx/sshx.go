@@ -209,57 +209,11 @@ func Dial(ctx context.Context, t Target, hk HostKeys) (*ssh.Client, error) {
 	}
 	conn.SetDeadline(time.Time{})
 	client := ssh.NewClient(c, chans, reqs)
-	go keepAlive(client, KeepAliveEvery, KeepAliveMisses)
+	go keepAlive(client, KeepAliveEvery, KeepAliveRetry, KeepAliveWait, KeepAliveMisses)
 	if jump != nil {
 		go func() { client.Wait(); jump.Close() }()
 	}
 	return client, nil
-}
-
-// How often a connection is probed, and how many probes in a row may go unanswered before it is given up.
-// Without it a NAT or firewall that forgets an idle connection leaves it looking alive until the next keystroke,
-// and an open terminal tab hangs; with it the connection stays warm and a dead one is noticed within a few minutes.
-var (
-	KeepAliveEvery  = 30 * time.Second
-	KeepAliveMisses = 4
-)
-
-// keepAlive sends an OpenSSH keepalive request every interval until the connection ends, and closes the
-// connection after misses unanswered ones in a row.
-func keepAlive(c *ssh.Client, every time.Duration, misses int) {
-	done := make(chan struct{})
-	go func() { c.Wait(); close(done) }()
-	t := time.NewTicker(every)
-	defer t.Stop()
-	failed := 0
-	for {
-		select {
-		case <-done:
-			return
-		case <-t.C:
-		}
-		res := make(chan error, 1)
-		go func() {
-			_, _, err := c.SendRequest("keepalive@openssh.com", true, nil)
-			res <- err
-		}()
-		select {
-		case err := <-res:
-			if err != nil {
-				failed++
-			} else {
-				failed = 0
-			}
-		case <-time.After(every):
-			failed++
-		case <-done:
-			return
-		}
-		if failed >= misses {
-			c.Close()
-			return
-		}
-	}
 }
 
 // ExecResult is the outcome of one command.
@@ -413,13 +367,22 @@ type Shell struct {
 	// OnClose runs once when the shell is closed (the pool uses it to release its hold on the connection).
 	OnClose func()
 	s       *ssh.Session
+	client  *ssh.Client
 	stdin   io.WriteCloser
 	stdout  io.Reader
 	once    sync.Once
+
+	waited  chan struct{} // closed when the session ended; waitErr is then its result
+	waitErr error
 }
 
 // OpenShell starts a login shell with a PTY of the given size.
 func OpenShell(c *ssh.Client, cols, rows int, term string) (*Shell, error) {
+	return OpenShellCmd(c, cols, rows, term, "")
+}
+
+// OpenShellCmd is OpenShell running cmd in the PTY instead of the login shell ("" is the login shell).
+func OpenShellCmd(c *ssh.Client, cols, rows int, term, cmd string) (*Shell, error) {
 	s, err := c.NewSession()
 	if err != nil {
 		return nil, err
@@ -443,11 +406,18 @@ func OpenShell(c *ssh.Client, cols, rows int, term string) (*Shell, error) {
 		return nil, err
 	}
 	s.Stderr = nil // with a PTY, stderr arrives on stdout
-	if err := s.Shell(); err != nil {
+	if cmd == "" {
+		err = s.Shell()
+	} else {
+		err = s.Start(cmd)
+	}
+	if err != nil {
 		s.Close()
 		return nil, err
 	}
-	return &Shell{s: s, stdin: in, stdout: out}, nil
+	sh := &Shell{s: s, client: c, stdin: in, stdout: out, waited: make(chan struct{})}
+	go func() { sh.waitErr = s.Wait(); close(sh.waited) }()
+	return sh, nil
 }
 
 func (sh *Shell) Read(p []byte) (int, error)  { return sh.stdout.Read(p) }
@@ -469,5 +439,26 @@ func (sh *Shell) Close() error {
 	return err
 }
 
-// Wait blocks until the remote shell exits.
-func (sh *Shell) Wait() error { return sh.s.Wait() }
+// Wait blocks until the remote shell exits. It may be called any number of times.
+func (sh *Shell) Wait() error {
+	<-sh.waited
+	return sh.waitErr
+}
+
+// dropWait is how long Dropped waits for the session to report how it ended.
+var dropWait = 3 * time.Second
+
+// Dropped reports, once the shell's output has ended, whether that was the connection going away rather than the
+// shell exiting: the session ended without an exit status (the transport closed under it), or did not end at all.
+func (sh *Shell) Dropped() bool {
+	select {
+	case <-sh.waited:
+	case <-time.After(dropWait):
+		return true
+	}
+	var missing *ssh.ExitMissingError
+	return errors.As(sh.waitErr, &missing) || errors.Is(sh.waitErr, io.EOF)
+}
+
+// Probe makes the keepalive of the shell's connection probe now (see Probe).
+func (sh *Shell) Probe() { Probe(sh.client) }

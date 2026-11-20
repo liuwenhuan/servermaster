@@ -15,6 +15,8 @@ var Exempt = map[string]string{
 	"Keychain":           "internal: hands the keychain to the export/import actions",
 	"Runner":             "internal: builds the SSH runner",
 	"OpenShell":          "interactive terminal; only a human at the terminal window uses it",
+	"OpenKeptShell":      "interactive terminal (in a tmux session that survives a dropped connection); only a human at the terminal window uses it",
+	"EndKeptShell":       "ends the tmux session of a terminal tab the user closed; part of the terminal window",
 	"StartScheduler":     "lifecycle",
 	"StartSchedulerWith": "lifecycle",
 	"StopScheduler":      "lifecycle",

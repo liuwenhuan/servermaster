@@ -77,9 +77,24 @@ func (p *Pool) Client(ctx context.Context, t Target) (*ssh.Client, error) {
 	defer e.mu.Unlock()
 	e.lastUse = time.Now()
 	if e.client != nil {
-		// Cheap liveness check; a dead transport fails immediately.
-		if _, _, err := e.client.SendRequest("keepalive@openssh.com", true, nil); err == nil {
+		// A connection that is missing its probes is left to its keepalive, which closes it or finds it answering
+		// again; until then nothing new waits on it.
+		if Suspect(e.client) {
+			return nil, ErrNotAnswering
+		}
+		// Cheap liveness check: a dead transport fails at once, and one that does not answer in time (the network
+		// changed under it) is not waited on for as long as the system's TCP timeout.
+		wait := KeepAliveWait
+		if dl, ok := ctx.Deadline(); ok {
+			wait = min(wait, max(time.Until(dl), 0))
+		}
+		alive, closed := answers(e.client, wait)
+		if alive {
 			return e.client, nil
+		}
+		if !closed {
+			Probe(e.client)
+			return nil, ErrNotAnswering
 		}
 		e.client.Close()
 		e.client = nil
@@ -101,6 +116,24 @@ func (p *Pool) Client(ctx context.Context, t Target) (*ssh.Client, error) {
 	}
 	e.client, e.failures, e.lastErr, e.nextTry = c, 0, nil, time.Time{}
 	return c, nil
+}
+
+// Retry forgets the reconnect backoff of a server (or of every server when id is ""), so the next Client dials at
+// once. Use it when the reason for the failures may be gone: the network changed, or the user asked to retry.
+func (p *Pool) Retry(id string) {
+	p.mu.Lock()
+	var es []*entry
+	for k, e := range p.conns {
+		if id == "" || k == id {
+			es = append(es, e)
+		}
+	}
+	p.mu.Unlock()
+	for _, e := range es {
+		e.mu.Lock()
+		e.nextTry = time.Time{}
+		e.mu.Unlock()
+	}
 }
 
 // Hold keeps the connection to a server from being closed as idle for as long as something (an open terminal)
