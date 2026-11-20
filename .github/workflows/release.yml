@@ -76,6 +76,8 @@ jobs:
           if [ -n "$KEYSTORE" ]; then
             mkdir -p ~/.android
             echo "$KEYSTORE" | base64 -d > ~/.android/debug.keystore
+            echo "ANDROID_USER_HOME=$HOME/.android" >> "$GITHUB_ENV" # where Gradle looks for debug.keystore
+            keytool -list -v -keystore ~/.android/debug.keystore -storepass android | grep -m1 'SHA256:'
             echo "using the debug key from the secret"
           else
             echo "::warning::no ANDROID_DEBUG_KEYSTORE secret: the APK is signed with a new debug key and will not install over an earlier one"
@@ -88,6 +90,12 @@ jobs:
 
       - name: Build
         run: go tool mygo build -platform ${{ matrix.platform }} -o dist
+
+      - name: APK signer
+        if: matrix.name == 'android'
+        run: |
+          as=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner
+          "$as" verify --print-certs dist/android/*.apk | grep -m1 'SHA-256'
 
       - name: Collect packages
         run: |
