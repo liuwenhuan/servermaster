@@ -113,7 +113,8 @@ type App struct {
 
 	// M3/M4: network tests, billing and traffic.
 	svc      guiServices
-	test     *testPanel
+	test     *testPanel              // the visible network-test panel
+	tests    map[string]*testPanel   // retained by target set, independent of the visible panel
 	repsrc   []nettest.RepSourceInfo // reputation sources as the core last listed them
 	repsrcAt time.Time
 	ipsum    map[string]ipSummary // newest IP reputation / media result per server (host detail line)

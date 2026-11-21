@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -126,16 +127,88 @@ func (a *App) openTests(ids []string) {
 		return
 	}
 	a.takeSlot()
+	if p := a.testInProgress(ids); p != nil {
+		a.test = p
+		return
+	}
+	key := testTargetsKey(ids)
+	if p := a.tests[key]; p != nil {
+		p.cfg = a.testCfg()
+		a.loadSel(&p.cfg)
+		for _, id := range p.ids {
+			p.cache[id] = a.loadResults(id)
+		}
+		a.test = p
+		return
+	}
 	p := &testPanel{ids: append([]string(nil), ids...), cfg: a.testCfg(), phase: "setup", runs: map[string]*serverRun{},
 		focus: ids[0], cache: map[string]*resultSet{}, recs: map[string][]testRecord{}, prevOpen: map[string]bool{}}
 	a.loadSel(&p.cfg)
 	for _, id := range ids {
 		p.cache[id] = a.loadResults(id)
 	}
+	if a.tests == nil {
+		a.tests = map[string]*testPanel{}
+	}
+	a.tests[key] = p
 	a.test = p
 }
 
-// dropSheets closes the sheets that share the docked slot (a running test is cancelled).
+// testTargetsKey identifies a target set regardless of selection order. The panel keeps its original queue order.
+func testTargetsKey(ids []string) string {
+	ordered := append([]string(nil), ids...)
+	sort.Strings(ordered)
+	return strings.Join(ordered, "\x00")
+}
+
+// ownsTest allows progress to reach a hidden panel, but not one discarded by switching to 查看 mode.
+func (a *App) ownsTest(p *testPanel) bool {
+	return a.test == p || a.tests[testTargetsKey(p.ids)] == p
+}
+
+// runningTests includes hidden tests, counting the visible panel only once.
+func (a *App) runningTests() []*testPanel {
+	var running []*testPanel
+	if p := a.test; p != nil && p.cancel != nil {
+		running = append(running, p)
+	}
+	for _, p := range a.tests {
+		if p != a.test && p.cancel != nil {
+			running = append(running, p)
+		}
+	}
+	return running
+}
+
+// testInProgress finds a task already testing any target, so single-host and batch panels cannot compete on it.
+func (a *App) testInProgress(ids []string) *testPanel {
+	running := a.runningTests()
+	for _, id := range ids {
+		for _, p := range running {
+			if slices.Contains(p.ids, id) {
+				return p
+			}
+		}
+	}
+	return nil
+}
+
+// cancelTests is an explicit stop of all tasks, including hidden ones, when leaving 管理 mode.
+func (a *App) cancelTests() {
+	for _, p := range a.runningTests() {
+		p.cancel()
+		p.cancel = nil
+		p.phase = "done"
+		for _, r := range p.runs {
+			if r.stage != "done" {
+				r.stage = "cancelled"
+			}
+		}
+	}
+	a.test, a.tests = nil, nil
+}
+
+// dropSheets hides the sheets that share the docked slot; network tests keep running.
 func (a *App) dropSheets() {
 	a.closeTest()
 	a.bill = nil
@@ -156,12 +229,8 @@ func (a *App) takeSlot() {
 	}
 }
 
-func (a *App) closeTest() {
-	if p := a.test; p != nil && p.cancel != nil {
-		p.cancel()
-	}
-	a.test = nil
-}
+// closeTest only hides the panel. The Cancel button stops a task; reopening its targets restores the progress.
+func (a *App) closeTest() { a.test = nil }
 
 // loadResults reads the newest stored result of every kind for a server.
 func (a *App) loadResults(id string) *resultSet {
@@ -204,7 +273,7 @@ func (p *testPanel) results(id string) *resultSet {
 		base = &resultSet{Routes: map[string]*routeRes{}}
 	}
 	r := p.runs[id]
-	if r == nil {
+	if r == nil || p.phase != "run" {
 		return base
 	}
 	rs := &resultSet{Lat: base.Lat, Speed: base.Speed, Bench: base.Bench, Routes: map[string]*routeRes{},
@@ -371,6 +440,10 @@ func (a *App) startWith(p *testPanel, cfg testConfig) {
 	if a.denyView() {
 		return
 	}
+	if running := a.testInProgress(p.ids); running != nil {
+		a.test = running
+		return
+	}
 	b := a.svc.tests
 	switch {
 	case b == nil:
@@ -408,7 +481,7 @@ func (a *App) startWith(p *testPanel, cfg testConfig) {
 		for i, id := range ids {
 			if ctx.Err() != nil {
 				a.update(func() {
-					if a.test == p {
+					if a.ownsTest(p) {
 						for _, rest := range ids[i:] {
 							p.runs[rest].stage = "cancelled"
 						}
@@ -421,14 +494,14 @@ func (a *App) startWith(p *testPanel, cfg testConfig) {
 		cancelled := ctx.Err() != nil
 		a.update(func() {
 			a.dropNetStats() // the cards' 三网 rows show what the run found
-			if a.test != p {
+			if !a.ownsTest(p) {
 				return
 			}
-			p.phase = "done"
-			p.cancel = nil
 			for _, id := range p.ids {
 				p.cache[id] = p.results(id)
 			}
+			p.phase = "done"
+			p.cancel = nil
 			a.loadHistory(p, p.focus)
 			a.toastMsg = a.testToast(p, cancelled)
 		})
@@ -455,7 +528,7 @@ func (a *App) runOne(ctx context.Context, p *testPanel, id string, cfg testConfi
 	r := p.runs[id]
 	set := func(f func()) {
 		a.update(func() {
-			if a.test == p {
+			if a.ownsTest(p) {
 				f()
 			}
 		})

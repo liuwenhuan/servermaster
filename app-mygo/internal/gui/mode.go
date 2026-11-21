@@ -153,9 +153,7 @@ func (a *App) liveSessions() int {
 	if a.ai != nil {
 		n++
 	}
-	if a.test != nil && a.test.cancel != nil {
-		n++
-	}
+	n += len(a.runningTests())
 	if a.batch != nil {
 		n++
 	}
@@ -183,7 +181,7 @@ func (a *App) closeLiveSessions() {
 			w.Close()
 		}
 	}
-	a.closeTest()
+	a.cancelTests()
 	if a.batch != nil {
 		a.closeBatch()
 	}

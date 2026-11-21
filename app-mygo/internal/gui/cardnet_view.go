@@ -87,7 +87,7 @@ func (a *App) netMenu(m *ui.Menu, id string, running bool) {
 	if m.Item(tr("立即进行测试")).Disabled(running || a.viewOnly()).Chosen() {
 		a.runCarrierTest(id)
 	}
-	if m.Item(tr("打开测试面板")).Disabled(a.viewOnly() || a.test != nil && a.test.cancel != nil).Chosen() {
+	if m.Item(tr("打开测试面板")).Disabled(a.viewOnly()).Chosen() {
 		a.openTests([]string{id})
 	}
 }
@@ -158,8 +158,8 @@ func (a *App) netTable(c *ui.Context, tk *Tokens, id string) {
 			}
 		})
 	})
-	// A test that is running is left alone: opening another panel would cancel it.
-	if b.Clicked() && !a.viewOnly() && (a.test == nil || a.test.cancel == nil) {
+	// Opening a panel restores its progress without cancelling tests running in the background.
+	if b.Clicked() && !a.viewOnly() {
 		a.openTests([]string{id})
 	}
 }
