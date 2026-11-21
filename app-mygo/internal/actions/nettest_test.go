@@ -37,6 +37,9 @@ func TestNettestMedia(t *testing.T) {
 	if !ok || a.Risk != risk.Low || len(a.Covers) == 0 {
 		t.Fatalf("action: %+v", a)
 	}
+	if strings.Contains(a.Summary, "Bilibili") {
+		t.Error("the action still advertises the removed Bilibili HK/MO/TW probe")
+	}
 	call := func(args string) (Result, map[string]any, error) {
 		res, err := reg.Call(context.Background(), Caller{Source: "assistant"}, "nettest.media", json.RawMessage(args)) // no Approve: only read-only runs
 		var m map[string]any
@@ -69,7 +72,7 @@ func TestNettestMedia(t *testing.T) {
 	}
 	// bad arguments never reach the server
 	n := len(calls)
-	for _, args := range []string{`{"server":"web-1","ids":["netflix; rm -rf /"]}`, `{"server":"web-1","ipv":"5"}`, `{"server":"nope"}`, `{}`} {
+	for _, args := range []string{`{"server":"web-1","ids":["netflix; rm -rf /"]}`, `{"server":"web-1","ids":["bilibili-hmt"]}`, `{"server":"web-1","ipv":"5"}`, `{"server":"nope"}`, `{}`} {
 		if _, _, err := call(args); err == nil {
 			t.Errorf("%v accepted", args)
 		}

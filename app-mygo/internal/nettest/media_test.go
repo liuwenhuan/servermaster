@@ -134,10 +134,6 @@ func TestMediaRuleFixtures(t *testing.T) {
 		{"youtube-premium", R{"prem": ok("https://www.youtube.com/premium", `"INNERTUBE_CONTEXT_GL":"US","INNERTUBE_CONTEXT_HL":"en" ... "title":{"content":"YouTube Premium is not available in your country","styleRuns":[]}`)}, MediaBlocked, "US"},
 		{"youtube-premium", R{"prem": ok("https://consent.youtube.com/", `consent`)}, MediaFailed, ""},
 
-		{"bilibili-hmt", R{"play": ok("u", `{"code":0,"message":"success"}`)}, MediaUnlocked, ""},
-		{"bilibili-hmt", R{"play": ok("u", `{"code":-10403,"message":"抱歉您所在地区不可观看！"}`)}, MediaBlocked, ""},
-		{"bilibili-hmt", R{"play": ok("u", `{"code":-412}`)}, MediaFailed, ""},
-
 		{"chatgpt", R{"trace": ok("u", cfTrace), "api": rc(403, "u", `{"error":{"code":"unsupported_country"}}`)}, MediaBlocked, "JP"},
 		{"chatgpt", R{"trace": ok("u", cfTrace), "api": rc(403, "u", `<title>Just a moment...</title>`)}, MediaPartial, "JP"},
 		{"chatgpt", R{"trace": ok("u", cfTrace), "api": rc(401, "u", `{"error":"x"}`)}, MediaUnlocked, "JP"},
@@ -741,10 +737,10 @@ func streamRun(out string, chunk int) remote.Runner {
 
 func TestMediaProgressStreaming(t *testing.T) {
 	ctx := context.Background()
-	ids := []string{"steam", "wikipedia", "spotify", "bilibili-hmt"}
+	ids := []string{"steam", "wikipedia", "spotify", "disney"}
 	out := line("env", "curl", "base64", "4") + cfTraceLine("a") +
-		// out of order: bilibili first, then steam; wikipedia times out; spotify's only request is cut off
-		rline("bilibili-hmt", "play", 200, "0.2", 0, "u", "", `{"code":-10403}`) +
+		// out of order: Disney+ first, then steam; wikipedia times out; spotify's only request is cut off
+		rline("disney", "home", 200, "0.2", 0, "https://www.disneyplus.com/unavailable", "", "") +
 		"garbage line\n" +
 		rline("steam", "store", 200, "0.1", 0, "u", "Set-Cookie: steamCountry=US%7Cx", "x") +
 		rline("wikipedia", "ui", 0, "10", 28, "", "", "") +
@@ -760,7 +756,7 @@ func TestMediaProgressStreaming(t *testing.T) {
 		t.Fatalf("callbacks %v", evs)
 	}
 	// completion order, counts 1..4 of 4; the cut-off service is judged last, from what there is
-	want := []string{"bilibili-hmt", "steam", "wikipedia", "spotify"}
+	want := []string{"disney", "steam", "wikipedia", "spotify"}
 	for i, e := range evs {
 		if e.id != want[i] || e.done != i+1 || e.total != 4 {
 			t.Errorf("event %d: %+v, want %s %d/4", i, e, want[i], i+1)

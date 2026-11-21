@@ -316,14 +316,6 @@ func mediaRules() []MediaRule {
 			},
 		},
 		{
-			ID: "bilibili-hmt", Name: i18n.Tr("哔哩哔哩 港澳台"), Group: "video", Checked: mediaChecked,
-			Reqs: []MediaReq{get("play", "https://api.bilibili.com/pgc/player/web/playurl?avid=18281381&cid=29892777&qn=0&type=&otype=json&ep_id=183799&fourk=1&fnver=0&fnval=16", false)},
-			Clauses: []MediaClause{
-				{All: []MediaMatch{{Req: "play", Codes: []int{200}, Body: `"code"\s*:\s*0\b`}}, Status: MediaUnlocked, Detail: i18n.Tr("可观看港澳台限定内容")},
-				{All: []MediaMatch{{Req: "play", Body: `-10403`}}, Status: MediaBlocked, Detail: i18n.Tr("当前地区不可观看港澳台限定内容")},
-			},
-		},
-		{
 			// geoCountry is the market the Spotify edge assigned to the IP. An IP of a region without Spotify still gets a
 			// geoCountry ("US" for a mainland-China IP, measured 2026-11-14), so US counts only when the exit country agrees.
 			ID: "spotify", Name: "Spotify", Group: "music", Checked: mediaChecked,

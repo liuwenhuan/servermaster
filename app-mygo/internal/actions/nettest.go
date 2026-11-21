@@ -29,7 +29,7 @@ func init() { register(nettestActions) }
 func nettestActions() []Action {
 	return []Action{{
 		Domain: "nettest", Op: "media",
-		Summary: "Check from a server which streaming, music, AI and other services its exit IP can use: Netflix, Disney+, Prime Video, HBO Max, Hulu, Paramount+, Peacock, YouTube Premium, Bilibili (HK/MO/TW), Spotify, ChatGPT, Gemini, Claude, TikTok, Steam, Google search captcha, Wikipedia editing. Read-only: a few GET requests per service made with curl on the server, nothing is logged in or submitted. Each item is unlocked / partial (own productions or part of the features) / blocked / failed (probe did not work, not a verdict) / skipped, with the detected region and a short detail; `checked` is the day the rule was last verified. Results are stored in the test history (kind `media`). Give one `server` or several `servers` by alias.",
+		Summary: "Check from a server which streaming, music, AI and other services its exit IP can use: Netflix, Disney+, Prime Video, HBO Max, Hulu, Paramount+, Peacock, YouTube Premium, Spotify, ChatGPT, Gemini, Claude, TikTok, Steam, Google search captcha, Wikipedia editing. Read-only: a few GET requests per service made with curl on the server, nothing is logged in or submitted. Each item is unlocked / partial (own productions or part of the features) / blocked / failed (probe did not work, not a verdict) / skipped, with the detected region and a short detail; `checked` is the day the rule was last verified. Results are stored in the test history (kind `media`). Give one `server` or several `servers` by alias.",
 		Params: []Param{
 			{Name: "server", Type: String, Desc: "Server alias."},
 			{Name: "servers", Type: Strings, Desc: "More server aliases (probed two at a time)."},
