@@ -78,7 +78,7 @@ func (t *coreTests) Latency(ctx context.Context, id string, n int, tick func(flo
 
 func (t *coreTests) Route(ctx context.Context, id string, tg routeTarget, allowDownload bool) (routeRes, error) {
 	r, err := t.c.TestRoute(ctx, id, tg.Name, tg.Host, allowDownload)
-	return t.toRoute(r, time.Now()), err
+	return t.toRoute(r, time.Now(), t.Targets()), err
 }
 
 func (t *coreTests) Speed(ctx context.Context, id, url string, seconds, maxMB int, prog func(float64)) (speedRes, error) {
@@ -103,6 +103,10 @@ func (t *coreTests) History(id, kind string, limit int) []testRecord {
 		return nil
 	}
 	var out []testRecord
+	// The targets name the carrier of each route: read once for the whole history (the cards ask while the view builds,
+	// and reading them per record cost a database read and a YAML parse each).
+	var targets []routeTarget
+	targetsRead := false
 	for _, r := range rs {
 		at := time.Unix(r.TS, 0)
 		rec := testRecord{Kind: r.Kind, At: at}
@@ -118,7 +122,10 @@ func (t *coreTests) History(id, kind string, limit int) []testRecord {
 			if json.Unmarshal([]byte(r.JSON), &x) != nil {
 				continue
 			}
-			rr := t.toRoute(x, at)
+			if !targetsRead {
+				targets, targetsRead = t.Targets(), true
+			}
+			rr := t.toRoute(x, at, targets)
 			rec.Route = &rr
 		case nettest.KindSpeed:
 			var x nettest.Speed
@@ -165,8 +172,8 @@ func (t *coreTests) Report(id string) (share.TestReport, error) {
 }
 
 // carrierOf names the carrier a stored route belongs to: by its target host, else by the display name.
-func (t *coreTests) carrierOf(r nettest.RouteResult) string {
-	for _, x := range t.Targets() {
+func carrierOf(r nettest.RouteResult, targets []routeTarget) string {
+	for _, x := range targets {
 		if x.Host == r.Target {
 			return x.Carrier
 		}
@@ -179,8 +186,8 @@ func (t *coreTests) carrierOf(r nettest.RouteResult) string {
 	return ""
 }
 
-func (t *coreTests) toRoute(r nettest.RouteResult, at time.Time) routeRes {
-	out := routeRes{Carrier: t.carrierOf(r), Name: r.Name, Tool: r.Tool, Verdict: r.Verdict, At: at}
+func (t *coreTests) toRoute(r nettest.RouteResult, at time.Time, targets []routeTarget) routeRes {
+	out := routeRes{Carrier: carrierOf(r, targets), Name: r.Name, Tool: r.Tool, Verdict: r.Verdict, At: at}
 	for _, h := range r.Hops {
 		out.Hops = append(out.Hops, hopRes{N: h.N, IP: h.IP, ASN: h.ASN, Tag: h.Tag, TagKind: tagKind(h), Loc: h.Loc, RTT: h.RTTms, Loss: h.LossPct, Private: h.Private()})
 	}
