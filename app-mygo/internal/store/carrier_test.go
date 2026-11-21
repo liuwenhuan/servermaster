@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -62,5 +63,43 @@ func TestCarrierSamples(t *testing.T) {
 	}
 	if left, _ := st.CarrierSamples(ctx, "a", 10); len(left) != 0 {
 		t.Errorf("%d samples left of a deleted server", len(left))
+	}
+}
+
+// The cards read the newest samples while the view builds, for every host: the queries walk the primary key only, never
+// all of a host's three days of samples sorted (a window over them took 60 ms a host, and froze the scrolling list).
+func TestCarrierSamplesSeekTheKey(t *testing.T) {
+	ctx := context.Background()
+	st, err := Open(filepath.Join(t.TempDir(), "c.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	for _, q := range []struct {
+		sql  string
+		args []any
+	}{{carrierKindsSQL, []any{"a"}}, {carrierNewestSQL, []any{"a", "ct", 30}}} {
+		rows, err := st.db.QueryContext(ctx, "EXPLAIN QUERY PLAN "+q.sql, q.args...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var plan []string
+		for rows.Next() {
+			var id, parent, unused int
+			var detail string
+			if err := rows.Scan(&id, &parent, &unused, &detail); err != nil {
+				t.Fatal(err)
+			}
+			plan = append(plan, detail)
+		}
+		rows.Close()
+		for _, step := range plan {
+			if strings.Contains(step, "TEMP B-TREE") || strings.HasPrefix(step, "SCAN carrier_sample") {
+				t.Errorf("%q sorts or scans the samples: %q", q.sql, plan)
+			}
+		}
+	}
+	if got, err := st.CarrierSamples(ctx, "a", 0); err != nil || len(got) != 0 {
+		t.Errorf("no samples asked for: %d, %v", len(got), err)
 	}
 }

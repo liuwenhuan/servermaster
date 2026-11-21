@@ -35,18 +35,63 @@ func (s *Store) AddCarrierSample(ctx context.Context, c CarrierSample) error {
 }
 
 // CarrierSamples returns the newest n measurements of each carrier of a server, newest first within a carrier.
+// The cards call it while the view builds, so it only seeks the primary key (server_id, carrier, ts): first the
+// carriers the server has, then the newest n of each. Ranking all of a server's samples (three days of them) instead
+// took tens of milliseconds a server and stalled the frames of a scrolling list.
 func (s *Store) CarrierSamples(ctx context.Context, serverID string, n int) ([]CarrierSample, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT carrier, ts, target, sent, recv, avg_ms FROM (
-		SELECT carrier, ts, target, sent, recv, avg_ms, ROW_NUMBER() OVER (PARTITION BY carrier ORDER BY ts DESC) AS rn
-		FROM carrier_sample WHERE server_id = ?) WHERE rn <= ? ORDER BY carrier, ts DESC`, serverID, n)
+	if n <= 0 {
+		return nil, nil
+	}
+	kinds, err := s.carrierKinds(ctx, serverID)
+	if err != nil {
+		return nil, err
+	}
+	var out []CarrierSample
+	for _, carrier := range kinds {
+		if out, err = s.appendNewestCarrier(ctx, out, serverID, carrier, n); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+// carrierKindsSQL lists a server's carriers in order, one key seek each (a skip scan of the primary key).
+const carrierKindsSQL = `WITH RECURSIVE k(carrier) AS (
+	SELECT min(carrier) FROM carrier_sample WHERE server_id = ?1
+	UNION ALL
+	SELECT (SELECT min(carrier) FROM carrier_sample WHERE server_id = ?1 AND carrier > k.carrier) FROM k WHERE k.carrier IS NOT NULL
+) SELECT carrier FROM k WHERE carrier IS NOT NULL`
+
+// carrierNewestSQL reads a carrier's newest samples backwards along the primary key.
+const carrierNewestSQL = `SELECT ts, target, sent, recv, avg_ms FROM carrier_sample
+	WHERE server_id = ? AND carrier = ? ORDER BY ts DESC LIMIT ?`
+
+func (s *Store) carrierKinds(ctx context.Context, serverID string) ([]string, error) {
+	rows, err := s.db.QueryContext(ctx, carrierKindsSQL, serverID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var out []CarrierSample
+	var kinds []string
 	for rows.Next() {
-		c := CarrierSample{ServerID: serverID}
-		if err := rows.Scan(&c.Carrier, &c.TS, &c.Target, &c.Sent, &c.Recv, &c.AvgMS); err != nil {
+		var k string
+		if err := rows.Scan(&k); err != nil {
+			return nil, err
+		}
+		kinds = append(kinds, k)
+	}
+	return kinds, rows.Err()
+}
+
+func (s *Store) appendNewestCarrier(ctx context.Context, out []CarrierSample, serverID, carrier string, n int) ([]CarrierSample, error) {
+	rows, err := s.db.QueryContext(ctx, carrierNewestSQL, serverID, carrier, n)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		c := CarrierSample{ServerID: serverID, Carrier: carrier}
+		if err := rows.Scan(&c.TS, &c.Target, &c.Sent, &c.Recv, &c.AvgMS); err != nil {
 			return nil, err
 		}
 		out = append(out, c)
