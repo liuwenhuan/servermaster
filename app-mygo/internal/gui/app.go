@@ -511,7 +511,11 @@ func (a *App) View(c *ui.Context) {
 		// A panel that covers the window hides the list, but the selection is still there: its batch bar floats above the
 		// panel, and an action closes the panel (the openers take its place) before it runs.
 		ui.Overlay(c, func() {
-			ui.Column(c.Key("selbar-over")).Absolute().Left(a.safeLeft).Right(a.safeRight).Bottom(a.safeBottom + statusBarHeight).Background(tk.Win).Children(func() {
+			wrap := ui.Column(c.Key("selbar-over")).Absolute().Left(a.safeLeft).Right(a.safeRight).Bottom(a.safeBottom + statusBarHeight)
+			if !a.glassOn() {
+				wrap.Background(tk.Win)
+			}
+			wrap.Children(func() {
 				a.selectionBar(c, tk, w-a.safeLeft-a.safeRight) // over a covering panel the bar spans the window
 			})
 		})

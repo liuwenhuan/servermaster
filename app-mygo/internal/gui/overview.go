@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/egoist/mygo/plugins/glass"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/chart"
 
@@ -719,8 +720,19 @@ func (a *App) selectionBar(c *ui.Context, tk *Tokens, avail float32) {
 	// At the narrowest (the main area beside a docked sheet keeps only minMainW) even select all gives up its label.
 	tight := avail < selbarTightWidth
 	bar := ui.Row(c).Shrink(0).Margin(0, 14, 12, 14).Padding(6, 6, 6, 14).Gap(4).Radius(12).
-		Background(tk.Fg).TextColor(tk.Win).Shadow(0, 8, 24, -6, ui.RGBA(0, 0, 0, 0.3)).
-		Transition(riseIn())
+		Shadow(0, 8, 24, -6, ui.RGBA(0, 0, 0, 0.3)).Transition(riseIn())
+	ink := tk.Win
+	if a.glassOn() {
+		bar = a.surface(bar, tk)
+		if a.glass == glassClear {
+			// Clear glass brings little contrast of its own; a small theme tint keeps the labels readable over cards.
+			bar.Material(glass.Glass{Style: glass.Clear, Tint: tk.Panel.Alpha(0.3)})
+		}
+		ink = tk.Fg
+	} else {
+		bar.Background(tk.Fg)
+	}
+	bar.TextColor(ink)
 	if compact {
 		bar.Padding(6, 6, 6, 10).Margin(0, 8, 8, 8)
 	}
@@ -737,7 +749,7 @@ func (a *App) selectionBar(c *ui.Context, tk *Tokens, avail float32) {
 				b.Label(label).Tooltip(label)
 			}
 			if b.Hovered() {
-				b.Background(tk.Win.Alpha(0.12))
+				b.Background(ink.Alpha(0.12))
 			}
 			b.Children(func() {
 				if svg != nil {
@@ -783,7 +795,7 @@ func (a *App) selectionBar(c *ui.Context, tk *Tokens, avail float32) {
 			cl.Padding(0, 7)
 		}
 		if cl.Hovered() {
-			cl.Background(tk.Win.Alpha(0.12))
+			cl.Background(ink.Alpha(0.12))
 		}
 		cl.Children(func() { ui.Icon(c, iX).FontSize(15) })
 		if cl.Clicked() {
