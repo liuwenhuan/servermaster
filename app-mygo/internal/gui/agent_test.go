@@ -239,10 +239,11 @@ func TestAgentSettingsPage(t *testing.T) {
 	fa.install("tokyo-web-01", agent.State{})
 	fa.install("fra-db-01", agent.State{})
 	a.refreshAgentStates()
-	a.openSettings("主机监控代理")
+	a.openSettings("监控与告警")
 	tt := ui.NewTester(a.View, 1100, 2600)
 	settle(tt)
-	for _, s := range []string{"联网检查", "路由检查", "系统采样", "阈值告警", "下发到主机", "前往「监控与告警」"} {
+	// one page with the polling and the thresholds above the agent's settings
+	for _, s := range []string{"轮询间隔", "告警阈值", "主机监控代理", "联网检查", "路由检查", "系统采样", "阈值告警", "下发到主机"} {
 		if !tt.HasText(s) {
 			t.Errorf("page lacks %q: %q", s, tt.Texts())
 		}
@@ -306,19 +307,13 @@ func TestAgentSettingsPage(t *testing.T) {
 	if len(fa.pushes) != 1 || len(fa.pushes[0]) != 2 {
 		t.Fatalf("pushes %v", fa.pushes)
 	}
-	// The jump to the monitoring page.
+	if !hasPrefixText(tt, "引用上方「告警阈值」") {
+		t.Errorf("the thresholds do not point to the block above: %q", tt.Texts())
+	}
 	a.result = nil
-	settle(tt)
-	if err := tt.Click("前往「监控与告警」"); err != nil {
-		t.Fatal(err)
-	}
-	settle(tt)
-	if !tt.HasText("告警阈值") {
-		t.Errorf("did not jump to the monitoring page: %q", tt.Texts())
-	}
 
 	// A failing save is shown, not lost.
-	a.openSettings("主机监控代理")
+	a.openSettings("监控与告警")
 	settle(tt)
 	fa.setErr = fmt.Errorf("disk full")
 	a.settings.agf.routeCycle = 1440
@@ -743,7 +738,7 @@ func TestAgentLogNarrowWindow(t *testing.T) {
 	settle(tt)
 	shot(t, tt, "agent-install-380")
 	a.agt.dlg = nil
-	a.openSettings("主机监控代理")
+	a.openSettings("监控与告警")
 	settle(tt)
 	shot(t, tt, "agent-settings-380")
 	if !tt.HasText("检查间隔") {
@@ -765,7 +760,7 @@ func TestAgentScreensDarkAndEnglish(t *testing.T) {
 	settle(tt)
 	shot(t, tt, "agent-log-dark")
 	a.agt.log = nil
-	a.openSettings("主机监控代理")
+	a.openSettings("监控与告警")
 	settle(tt)
 	shot(t, tt, "agent-settings-dark")
 	a.openAgentDialog("install", []string{"tokyo-web-01"})

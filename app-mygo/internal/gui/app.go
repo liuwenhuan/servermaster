@@ -146,8 +146,9 @@ type App struct {
 	toastMsg            string    // shown (once) by the next build
 
 	terms            *TermWindow
-	dnd              *dndState // a card or group being dragged
-	dndUntil         time.Time // clicks are not taken until then (the drop that just ended)
+	keptReg          keptRegistry // the tmux sessions the open terminal tabs run in (termlink.go)
+	dnd              *dndState    // a card or group being dragged
+	dndUntil         time.Time    // clicks are not taken until then (the drop that just ended)
 	landed           map[string]bool
 	rects, rectsPrev map[string]ui.Rect // card bounds, this frame and last
 	heads, headPrev  map[string]ui.Rect // group header bounds (list mode)

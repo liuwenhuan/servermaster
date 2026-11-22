@@ -84,9 +84,9 @@ type Options struct {
 	OnChange func()
 	// Limit is the largest output returned in one piece (head and tail are kept); 0 means 12 KiB.
 	Limit int
-	// Kept: the terminal runs inside a tmux session kept on the server across dropped connections. tmux redraws the
-	// screen itself, so a command typed into it cannot be followed, and none is sent.
-	Kept bool
+	// Tmux is set when the terminal runs inside a tmux session kept on the server across dropped connections: its
+	// commands are followed through the session (tmux.go), not through what the terminal receives.
+	Tmux Tmux
 }
 
 const (
@@ -102,9 +102,13 @@ type Manager struct {
 	cb   func()
 	lim  int
 
-	kept bool
+	tmux  Tmux
+	retry time.Duration // tmuxRetry
 
 	mu        sync.Mutex
+	inTmux    bool          // the terminal runs in tmux (the last Tmux.State said so; assumed until then)
+	tmuxAlt   bool          // a full-screen program is on in the tmux pane (the last Tmux.State)
+	untapped  chan struct{} // closed once the tap of the last run is removed
 	active    *Run
 	closed    bool
 	down      bool // the connection dropped and the terminal is reconnecting (SetConnected)
@@ -125,7 +129,7 @@ func NewManager(p Pane, o Options) *Manager {
 	if o.Limit <= 0 {
 		o.Limit = defaultLimit
 	}
-	return &Manager{pane: p, tm: o.Timing, cb: o.OnChange, lim: o.Limit, kept: o.Kept}
+	return &Manager{pane: p, tm: o.Timing, cb: o.OnChange, lim: o.Limit, tmux: o.Tmux, retry: tmuxRetry, inTmux: o.Tmux != nil}
 }
 
 // State is what the interface shows about a terminal.
@@ -140,7 +144,16 @@ type State struct {
 func (m *Manager) State() State {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	return State{Closed: m.closed, Fullscreen: m.alt, UserTyping: m.userDirty, Active: m.active}
+	return State{Closed: m.closed, Fullscreen: m.fullscreen(), UserTyping: m.userDirty, Active: m.active}
+}
+
+// fullscreen says whether a full-screen program is on (m.mu held). In tmux the terminal is always on the alternate
+// screen (tmux draws there), so the pane's own state counts.
+func (m *Manager) fullscreen() bool {
+	if m.tapped() {
+		return m.tmuxAlt
+	}
+	return m.alt
 }
 
 // Active is the run in progress, nil when none.
@@ -169,7 +182,7 @@ func (m *Manager) FeedOutput(p []byte) {
 	m.mu.Lock()
 	m.trackAlt(p)
 	var ch bool
-	if r := m.active; r != nil {
+	if r := m.active; r != nil && !r.viaTap {
 		ch = r.feed(p)
 	}
 	m.mu.Unlock()
@@ -283,13 +296,14 @@ func (m *Manager) Close() {
 
 // SetConnected says whether the connection under the terminal is up. When it drops, a running command ends as Closed
 // (its output stops where the connection did) and none is sent until it is back; the alternate screen of a program
-// that ran in the old shell is forgotten.
+// that ran in the old shell is forgotten. A command in a tmux session goes on there and is followed on once the
+// connection is back.
 func (m *Manager) SetConnected(up bool) {
 	m.mu.Lock()
 	m.down = !up
 	if !up {
 		m.alt, m.altTail, m.userDirty = false, nil, false
-		if r := m.active; r != nil {
+		if r := m.active; r != nil && !r.viaTap {
 			r.finish(Closed)
 		}
 	}
@@ -300,7 +314,10 @@ func (m *Manager) SetConnected(up bool) {
 // Start checks that the terminal can take a command, types the wrapped line and returns the run to wait on.
 func (m *Manager) Start(req Request) (*Run, error) {
 	shell := req.Shell
-	prompt := m.prompt()
+	prompt, err := m.prompt()
+	if err != nil {
+		return nil, err
+	}
 	m.mu.Lock()
 	if be := m.busy(req, prompt); be != nil {
 		m.mu.Unlock()
@@ -323,17 +340,33 @@ func (m *Manager) Start(req Request) (*Run, error) {
 		return nil, err
 	}
 	m.mu.Lock()
+	viaTap := m.tapped()
+	m.mu.Unlock()
+	if viaTap {
+		if err := m.tap(nonce); err != nil {
+			return nil, err
+		}
+	}
+	m.mu.Lock()
 	if m.active != nil || m.closed { // lost a race with another call
 		m.mu.Unlock()
+		if viaTap {
+			go m.untap(nonce)
+		}
 		return nil, &BusyError{BusyRunning, "another command was started at the same time"}
 	}
 	m.seq++
 	r := &Run{m: m, ID: fmt.Sprintf("r%d", m.seq), Command: req.Command, Shell: shell, nonce: nonce, started: time.Now(),
-		beg: []byte(beginMark(nonce)), end: []byte(endPrefix(nonce)), done: make(chan struct{}), status: Running}
+		beg: []byte(beginMark(nonce)), end: []byte(endPrefix(nonce)), done: make(chan struct{}), status: Running, viaTap: viaTap}
 	r.lastOut = r.started
 	m.active, m.last = r, r
 	data := []byte(line + "\r")
 	m.own = append(m.own[:0], data...)
+	if viaTap {
+		untapped := make(chan struct{})
+		m.untapped = untapped
+		go m.follow(r, untapped) // it removes the tap however the run ends, a failed write included
+	}
 	m.mu.Unlock()
 	if err := m.pane.Write(data); err != nil {
 		m.mu.Lock()
@@ -350,30 +383,49 @@ func (m *Manager) Start(req Request) (*Run, error) {
 // prompt is the last non-empty line of the screen. Right after a command ended the shell has printed the end marker
 // but perhaps not yet the next prompt (a quick second call, a slow link): the screen then still ends with the marker
 // line, so for a moment after an end the prompt is waited for instead of being refused as "not a prompt".
-func (m *Manager) prompt() string {
-	line := func() string {
-		if s, err := m.pane.Screen(4); err == nil {
-			return lastLine(s)
-		}
-		return ""
+// In tmux the pane is read through the session, which also tells whether a full-screen program is on.
+func (m *Manager) prompt() (string, error) {
+	poll := 25 * time.Millisecond
+	if m.tmux != nil {
+		poll = 150 * time.Millisecond // each look is a round trip
 	}
-	p := line()
-	if PromptLike(p) || p == "" {
-		return p
+	p, err := m.screenLine()
+	if err != nil || PromptLike(p) || p == "" {
+		return p, err
 	}
 	m.mu.Lock()
 	recent := m.last != nil && !m.last.ended.IsZero() && time.Since(m.last.ended) < promptSettle*5
 	m.mu.Unlock()
 	if !recent {
-		return p
+		return p, nil
 	}
 	for until := time.Now().Add(promptSettle); time.Now().Before(until); {
-		time.Sleep(25 * time.Millisecond)
-		if p = line(); PromptLike(p) {
-			return p
+		time.Sleep(poll)
+		if p, err = m.screenLine(); err != nil || PromptLike(p) {
+			return p, err
 		}
 	}
-	return p
+	return p, nil
+}
+
+// screenLine is the last non-empty line the terminal shows.
+func (m *Manager) screenLine() (string, error) {
+	if m.tmux != nil {
+		st, err := m.tmuxState()
+		if err != nil {
+			return "", &BusyError{BusyClosed, "the terminal's tmux session cannot be read: " + err.Error()}
+		}
+		if st.Starting {
+			return "", &BusyError{BusyNotPrompt, "the terminal's tmux session has not started yet (or it has ended): try again in a moment"}
+		}
+		if st.InTmux {
+			return lastLine(st.Screen), nil
+		}
+	}
+	if s, err := m.pane.Screen(4); err == nil {
+		return lastLine(s), nil
+	}
+	return "", nil
 }
 
 // promptSettle is how long a prompt is waited for after the end of a run.
@@ -388,9 +440,7 @@ func (m *Manager) busy(req Request, prompt string) *BusyError {
 		return &BusyError{BusyRunning, "the previous command (" + m.active.ID + ") has not ended: use terminal.wait or terminal.interrupt"}
 	case m.down:
 		return &BusyError{BusyClosed, "the terminal's connection dropped and it is reconnecting; try again once it is connected"}
-	case m.kept:
-		return &BusyError{BusyFullscreen, "this terminal runs inside a tmux session that is kept across dropped connections (setting term.keep_session), so a command typed into it cannot be followed; run the command without the terminal instead"}
-	case m.alt:
+	case m.fullscreen():
 		return &BusyError{BusyFullscreen, "a full-screen program (editor, pager, top, tmux) is open in the terminal; ask the user to leave it"}
 	case m.userDirty:
 		return &BusyError{BusyUserInput, "the user has typed something at the prompt that was not sent; ask them to press Enter or clear the line"}
@@ -403,7 +453,10 @@ func (m *Manager) busy(req Request, prompt string) *BusyError {
 // Check says whether Start would take the command now, without sending anything: a BusyError, or ErrBadCommand
 // for a command that cannot be sent. It lets a caller refuse before it asks the user to approve.
 func (m *Manager) Check(req Request) error {
-	prompt := m.prompt()
+	prompt, err := m.prompt()
+	if err != nil {
+		return err
+	}
 	m.mu.Lock()
 	be := m.busy(req, prompt)
 	shell := req.Shell
@@ -416,7 +469,7 @@ func (m *Manager) Check(req Request) error {
 	if be != nil {
 		return be
 	}
-	_, err := Prepare(shell, req.Command)
+	_, err = Prepare(shell, req.Command)
 	return err
 }
 
@@ -427,6 +480,10 @@ func (m *Manager) Interrupt() (*Run, error) {
 	if r == nil {
 		m.mu.Unlock()
 		return nil, &BusyError{BusyNoRun, "no command started by the assistant is running"}
+	}
+	if m.down { // Ctrl+C would not arrive, and a command in tmux would be counted as stopped while it goes on
+		m.mu.Unlock()
+		return r, &BusyError{BusyClosed, "the terminal's connection dropped and it is reconnecting; the command goes on in tmux: try again once it is connected"}
 	}
 	r.intrAt = time.Now()
 	m.own = append(m.own, 0x03)
@@ -483,6 +540,7 @@ type Run struct {
 	Command string
 	Shell   Shell
 	nonce   string
+	viaTap  bool // the output comes from the tmux session's tap, not from what the terminal receives
 	beg     []byte
 	end     []byte
 	started time.Time

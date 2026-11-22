@@ -66,9 +66,18 @@ func (a *App) pageAI(c *ui.Context, tk *Tokens) {
 		a.modelEditor(c, tk, ms)
 		return
 	}
-	pageTitle(c, tk, tr("AI助手"), tr("模型需支持 OpenAI 兼容接口；每个修改动作默认都会弹窗问你"))
+	pageTitle(c, tk, tr("AI助手"), tr("模型需支持 OpenAI 兼容接口；每个修改动作默认都会弹窗问你。")+aiRedactNote())
+	p := a.extPageState()
+	a.refreshTokens(c, p)
 	a.modelsBody(c, tk, ms)
-	a.externalBody(c, tk)
+	a.approvalBlock(c, tk, p)
+	a.externalBody(c, tk, p)
+}
+
+// aiRedactNote is how the assistant redacts what goes to a model in the cloud (shared/rules/redact.yaml, package
+// redact): the second half of the AI assistant page's description.
+func aiRedactNote() string {
+	return tr("发给云端模型的内容会先在本机自动脱敏：已登记服务器的 IP、主机名、用户名、密码和私钥口令，以及文本里认出的私钥、密钥和令牌、邮箱、域名、公网 IP 等，都换成 ‹IP_1›、‹fra-db-01.ip› 这样的占位符，同一个值在一段对话里始终对应同一个占位符。模型写出的命令经你确认、发往服务器时，才在本机把占位符还原成真实值，真实信息不会发给模型。标为本机的模型不脱敏。")
 }
 
 // modelsBody is the models and the assistant's behaviour: the blocks of the page below its title.
@@ -143,9 +152,6 @@ func (a *App) modelsBody(c *ui.Context, tk *Tokens, ms *modelState) {
 			a.saveSetting(keyAISteps, strconv.Itoa(min(n, maxAISteps)))
 		}
 		a.visionRow(c, tk)
-	})
-	a.block(c, tk, tr("关于脱敏"), nil, func() {
-		rowi(c, tk, "red", tr("发给云端模型前会替换真实信息"), tr("IP、用户名、密码换成占位符；模型写的命令确认后还原"), nil)
 	})
 }
 

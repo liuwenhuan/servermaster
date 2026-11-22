@@ -88,7 +88,7 @@ func TestExternalSettingsPage(t *testing.T) {
 		a.openSettings("AI助手")
 		tt := ui.NewTester(a.View, w, 1800)
 		settle(tt)
-		for _, s := range []string{"允许外部程序连接", "自动批准", "访问令牌", "新建令牌", "最近的调用", a.controlPath()} {
+		for _, s := range []string{"允许外部程序连接", "自动批准", "访问令牌", "新建令牌", a.controlPath()} {
 			if !tt.HasText(s) {
 				t.Errorf("w%d: missing %q", w, s)
 			}

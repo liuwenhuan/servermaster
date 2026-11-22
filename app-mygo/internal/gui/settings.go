@@ -24,11 +24,9 @@ const (
 	tabAI
 	tabTests
 	tabBilling
-	tabAgent
 	tabPlugins
-	tabProxy
+	tabNetwork
 	tabUpdate
-	tabTerminal
 )
 
 type settingsTab struct {
@@ -42,26 +40,34 @@ type settingsTab struct {
 func settingsTabs() []settingsTab {
 	return []settingsTab{
 		{tabLook, "外观", "通用", iTheme, (*App).pageLook},
-		{tabProxy, "代理", "通用", iGlobe, (*App).pageProxy},
-		{tabGroups, "分组", "通用", iFolder, (*App).pageGroups},
+		{tabNetwork, "网络", "通用", iGlobe, (*App).pageNetwork},
 		{tabAI, "AI助手", "通用", iChat, (*App).pageAI},
-		{tabUpdate, "关于与更新", "通用", iRefresh, (*App).pageUpdate},
 		{tabMonitor, "监控与告警", "服务器运维", iBell, (*App).pageMonitor},
 		{tabTests, "网络测试参数", "服务器运维", iRoute, (*App).pageTests},
-		{tabAgent, "主机监控代理", "服务器运维", iPulse, (*App).pageAgent},
-		{tabTerminal, "终端", "服务器运维", iTerm, (*App).pageTerminal},
 		{tabTemplates, "指令", "服务器运维", iSnip, (*App).pageTemplates},
 		{tabPlugins, "插件", "服务器运维", iPlug, (*App).pagePlugins},
 		{tabBilling, "费用", "数据", iWallet, (*App).pageBilling},
-		{tabHistory, "执行记录", "数据", iList, (*App).pageHistory},
+		{tabHistory, "指令执行记录", "数据", iList, (*App).pageHistory},
 		{tabAIChats, "助手对话记录", "数据", iChat, (*App).pageAIChats},
 		{tabTransfer, "导入与导出", "数据", iSave, (*App).pageTransfer},
+		{tabUpdate, "关于与更新", "关于", iRefresh, (*App).pageUpdate},
 	}
+}
+
+// settingsMoved maps the labels of pages that became part of another page to that page, so a link (or a test) that
+// opens the old page lands where its settings are now.
+var settingsMoved = map[string]string{
+	"分组":     "外观",
+	"代理":     "网络",
+	"终端":     "网络",
+	"执行记录":   "指令执行记录",
+	"主机监控代理": "监控与告警",
 }
 
 // settingsSheet is the state of the settings panel.
 type settingsSheet struct {
-	tab int // index into settingsTabs()
+	tab    int    // index into settingsTabs()
+	reveal string // the part of the page to scroll to (a page merged into this one was asked for), "" for none
 
 	cpu, mem, disk float64 // threshold inputs
 	aiSteps        float64 // assistant tool rounds per turn
@@ -93,6 +99,11 @@ func (a *App) openSettings(tab string) {
 		return
 	}
 	s := &settingsSheet{cpu: a.th.CPU, mem: a.th.Mem, disk: a.th.Disk, aiSteps: float64(a.aiSteps()), pageState: map[string]any{}}
+	for old, now := range settingsMoved {
+		if tab == old || tab == tr(old) {
+			tab, s.reveal = now, old
+		}
+	}
 	for i, t := range settingsTabs() {
 		// the label as written in the source, or as the interface says it now (callers pass tr("费用") and the like)
 		if t.label == tab || tr(t.label) == tab {
@@ -104,7 +115,7 @@ func (a *App) openSettings(tab string) {
 }
 
 // settingsPage is the settings: the whole window below the title bar, not a sheet beside the servers. On the
-// left a navigation panel with the pages in groups; on the right the page, in a column no wider than reads well
+// left a navigation panel with the pages in groups (a divider between them, no group names); on the right the page, in a column no wider than reads well
 // whose cards stand out from the window's background. A narrow window gets a strip of tabs instead.
 func (a *App) settingsPage(c *ui.Context, tk *Tokens, w float32) {
 	s := a.settings
@@ -161,11 +172,11 @@ func (a *App) settingsPage(c *ui.Context, tk *Tokens, w float32) {
 				}
 				ui.Scroll(c).Grow(1).Basis(0).Children(func() {
 					ui.Column(c).Padding(0, 10, 14, 10).Gap(2).Children(func() {
-						group := ""
 						for i, t := range tabs {
-							if t.group != group {
-								group = t.group
-								ui.Text(c.Key("g-"+group), tr(group)).FontSize(11).FontWeight(650).TextColor(tk.Faint).LetterSpacing(0.3).Padding(14, 10, 4, 10)
+							if i == 0 {
+								ui.Box(c.Key("g-top")).Height(6).Shrink(0)
+							} else if t.group != tabs[i-1].group {
+								ui.Box(c.Key("g-"+t.group)).Height(1).Shrink(0).Margin(8, 10, 8, 10).Background(tk.Line)
 							}
 							on := i == s.tab
 							b := ui.ButtonBase(c.Key("nv"+t.label)).Height(36).Padding(0, 10).Radius(8).Row().AlignItems(ui.Center).Gap(10).Justify(ui.Start).Cursor(ui.CursorPointer)
@@ -282,6 +293,7 @@ func (a *App) pageLook(c *ui.Context, tk *Tokens) {
 	})
 	a.modeBlock(c, tk)
 	a.fontBlock(c, tk)
+	a.groupsSection(c, tk) // 分组 is part of the page, at its end
 }
 
 var pollChoices = []struct {
@@ -321,13 +333,15 @@ func (a *App) pageMonitor(c *ui.Context, tk *Tokens) {
 	if ignored := a.attnState().IgnoredList(); len(ignored) > 0 {
 		a.block(c, tk, tr("已忽略的提示"), nil, func() { a.attnIgnored(c, tk, ignored) })
 	}
+	a.agentSection(c, tk)
 }
 
 func clampPct(v float64) float64 { return min(max(float64(int(v+0.5)), 1), 100) }
 
-func (a *App) pageGroups(c *ui.Context, tk *Tokens) {
+// groupsSection is the 分组 part of the 外观 page.
+func (a *App) groupsSection(c *ui.Context, tk *Tokens) {
 	s := a.settings
-	pageTitle(c, tk, tr("分组"), "")
+	a.sectionTitle(c, tk, "分组", "")
 	add := func() {
 		name := s.newGroup
 		if err := a.newGroup(name); err != nil {

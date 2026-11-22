@@ -9,22 +9,17 @@ import (
 	"github.com/vpsmaster/app-mygo/internal/agent"
 )
 
-// pageAgent is the 主机监控 page of the settings: the configuration every host gets unless it has one of its own.
-// Changes are saved as they are made; the hosts get them at their next contact or when the button below is pressed.
-func (a *App) pageAgent(c *ui.Context, tk *Tokens) {
+// agentSection is the 主机监控代理 part of the 监控与告警 page: the configuration every host gets unless it has one of
+// its own. Changes are saved as they are made; the hosts get them at their next contact or when the button below is
+// pressed. Its thresholds are the ones of the 告警阈值 block above.
+func (a *App) agentSection(c *ui.Context, tk *Tokens) {
 	s := a.settings
 	if s.agf == nil {
 		s.agf = a.newAgentForm("")
 	}
 	f := s.agf
-	pageTitle(c, tk, tr("主机监控代理"), tr("所有主机的默认配置；单台主机可在它的「…」菜单里单独改。"))
-	f.view(a, c, tk, func() {
-		for i, t := range settingsTabs() {
-			if t.id == tabMonitor {
-				s.tab = i
-			}
-		}
-	})
+	a.sectionTitle(c, tk, "主机监控代理", tr("所有主机的默认配置；单台主机可在它的「…」菜单里单独改。"))
+	f.view(a, c, tk)
 	a.agentSyncBlock(c, tk, f)
 	f.autosave(a)
 }

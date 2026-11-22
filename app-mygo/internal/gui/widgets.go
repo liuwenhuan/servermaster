@@ -96,6 +96,22 @@ func pageTitle(c *ui.Context, tk *Tokens, title, desc string) {
 	})
 }
 
+// sectionTitle heads a part of a settings page that was a page of its own (分组 on 外观, 代理 and 终端 on 网络,
+// 主机监控代理 on 监控与告警): smaller than the page's title, with room above it. name is the label in the source;
+// when the settings were opened by it (settingsMoved), the page scrolls to the part once.
+func (a *App) sectionTitle(c *ui.Context, tk *Tokens, name, desc string) {
+	el := ui.Column(c.Key("st-"+name)).Gap(3).Padding(12, 0, 0, 0).Children(func() {
+		ui.Text(c, tr(name)).FontSize(14.5).FontWeight(650)
+		if desc != "" {
+			ui.Text(c, desc).FontSize(12.5).TextColor(tk.Muted)
+		}
+	})
+	if s := a.settings; s != nil && s.reveal == name {
+		s.reveal = ""
+		el.ScrollIntoView(ui.ScrollIntoViewOptions{Block: ui.ScrollStart})
+	}
+}
+
 // phoneTouchMin is the least size, in DIP, of a tap target on a phone.
 const phoneTouchMin = 38
 

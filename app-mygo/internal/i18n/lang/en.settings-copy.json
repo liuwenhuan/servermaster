@@ -4,7 +4,6 @@
   "strings": {
     "%d 台已安装，%d 台待同步：%s": "%d installed, %d pending sync: %s",
     "1 分钟平均负载 ÷ 核数": "1-min load ÷ cores",
-    "IP、用户名、密码换成占位符；模型写的命令确认后还原": "IPs, usernames and passwords become placeholders; commands are restored after you confirm",
     "MCP 总开关现在是关的。": "The global MCP switch is off.",
     "SSH 连接默认不走代理，除非在服务器的「跳板机」里选了代理。": "SSH connections skip the proxy unless the server picks one as its jump host.",
     "Windows 默认每 2 分钟一次，中断判定会晚一些": "Windows defaults to every 2 minutes; outages are detected later",

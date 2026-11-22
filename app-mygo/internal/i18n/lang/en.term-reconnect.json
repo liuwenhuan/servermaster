@@ -2,6 +2,22 @@
   "code": "en",
   "name": "English",
   "strings": {
+    "这台服务器上有保留的终端会话": "Sessions were left open on this server",
+    "选一个接回，或开一个新会话；不要的会话可以直接结束": "Resume one or start a new session; end the ones you no longer need",
+    "新会话": "New session",
+    "最后活动：%s": "Last active: %s",
+    "正在结束…": "Ending…",
+    "接回": "Resume",
+    "结束": "End",
+    "这个会话已被另一个标签接回": "Another tab resumed this session",
+    "结束会话失败：%v": "Could not end the session: %v",
+    "自动安装 tmux": "Install tmux automatically",
+    "自动安装": "Install automatically",
+    "关闭后保持": "Keep after closing",
+    "断线重连功能需要 tmux；打开后，服务器上没有 tmux 时会自动安装": "Reconnecting needs tmux; with this on, a server without tmux gets it installed",
+    "关闭标签页仍保持 tmux 连接": "Keep the tmux session when the tab is closed",
+    "关闭标签页后，下次连接会恢复会话；只有输入 exit 才会断开": "After the tab is closed, the next terminal resumes the session; only typing exit ends it",
+    "[ServerMaster] 服务器上没有 tmux，正在自动安装（可能要输入 sudo 密码，Ctrl+C 跳过）…": "[ServerMaster] tmux is not installed on the server; installing it (sudo may ask for your password; Ctrl+C skips)…",
     "[ServerMaster] 服务器上没有 tmux：断线后无法接回这个会话": "[ServerMaster] tmux is not installed on the server: this session cannot be resumed after a disconnect",
     "断线后保持终端会话（tmux）": "Keep terminal sessions across disconnects (tmux)",
     "断线重连": "Reconnecting",
@@ -14,10 +30,6 @@
     "立即重试": "Retry now",
     "重连中": "Reconnecting",
     "网络中断（如换 Wi-Fi）后终端在 5 分钟内自动重连，屏幕内容保留": "Terminals reconnect for up to 5 minutes after the network drops; the screen is kept",
-    "重连后接回服务器 tmux 里的原会话，运行中的命令不中断；只影响新开的标签": "Reconnecting resumes the same tmux session on the server, so running commands go on. New tabs only",
-    "开启后助手不能在这些终端里执行命令，滚动和选中文字由 tmux 接管": "While on, the assistant cannot run commands in these terminals; tmux handles scrolling and selection",
-    "会话何时结束": "When sessions end",
-    "关闭标签或退出应用时结束；服务器没装 tmux 时照常打开普通终端": "When you close the tab or quit the app. A server without tmux opens a plain shell",
-    "注意": "Note"
+    "重连后接回服务器 tmux 里的原会话，运行中的命令不中断；只影响新开的标签": "Reconnecting resumes the same tmux session on the server, so running commands go on. New tabs only"
   }
 }

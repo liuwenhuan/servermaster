@@ -18,7 +18,6 @@
     "没有这个对话：%s": "No such conversation: %s",
     "没有指定主机": "No host given",
     "对话里第 %d 条不是用户发出的消息": "Message %d of the conversation was not sent by the user",
-    "本会话自动批准": "Auto-approved (this conversation)",
     "从历史消息里隐藏一条消息（对话记录不变）": "Hide a message from the history of sent messages (the conversation keeps it)",
     "已从历史消息里隐藏": "Hidden from the history of sent messages",
     "助手会话最高可选": "Highest auto-approval a conversation may choose",

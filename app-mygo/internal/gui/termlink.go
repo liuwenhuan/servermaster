@@ -21,7 +21,7 @@ import (
 
 // A terminal tab survives a dropped connection (another Wi-Fi, the machine sleeping): the keepalive notices the
 // connection is gone (sshx.KeepAliveEvery), the tab's link dials a new shell for five minutes and carries on in the
-// same terminal, and a strip under it says what is going on. With 设置 › 终端 › 保持会话 the shell runs in a tmux
+// same terminal, and a strip under it says what is going on. With 设置 › 网络 › 终端 › 保持会话 the shell runs in a tmux
 // session on the server that the new connection attaches to again, so what ran in it is still there.
 
 func (t *termTab) setLink(l *termlink.Link) {
@@ -54,7 +54,7 @@ func (a *App) shellDialer(serverID, keep string) termlink.Dial {
 		var sh *sshx.Shell
 		var err error
 		if keep != "" {
-			sh, err = a.Core.OpenKeptShell(ctx, serverID, cols, rows, keep)
+			sh, err = a.Core.OpenKeptShell(ctx, serverID, cols, rows, keep, a.settingBool(keyTermTmuxInstall))
 		} else {
 			sh, err = a.Core.OpenShell(ctx, serverID, cols, rows)
 		}
@@ -117,39 +117,100 @@ func (a *App) newKeepName(serverID string) string {
 	if _, err := rand.Read(b); err != nil {
 		return ""
 	}
-	return "servermaster-" + hex.EncodeToString(b)
+	name := sshx.KeepPrefix + hex.EncodeToString(b)
+	a.keptReg.own(name)
+	return name
 }
 
-// endKept ends the tmux session of a tab that is closed for good (in the background: the server may be gone).
+// keptRegistry is the set of tmux sessions the open tabs run in: a session left by a closed tab is taken over only
+// when no tab of this app has it (a tab whose connection dropped is detached from its session too).
+type keptRegistry struct {
+	mu    sync.Mutex
+	owned map[string]bool
+
+	// tests replace the server: the sessions left on it, and ending one
+	list func(ctx context.Context, serverID string) ([]sshx.KeptSession, error)
+	end  func(ctx context.Context, serverID, name string) error
+}
+
+// free is the sessions of list no open tab has.
+func (r *keptRegistry) free(list []sshx.KeptSession) []sshx.KeptSession {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	var l []sshx.KeptSession
+	for _, s := range list {
+		if !r.owned[s.Name] {
+			l = append(l, s)
+		}
+	}
+	return l
+}
+
+func (r *keptRegistry) own(name string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.owned == nil {
+		r.owned = map[string]bool{}
+	}
+	r.owned[name] = true
+}
+
+func (r *keptRegistry) release(name string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	delete(r.owned, name)
+}
+
+// take swaps mine for the first of names no tab has, and returns it; mine when every one is taken.
+func (r *keptRegistry) take(mine string, names []string) string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, n := range names {
+		if !r.owned[n] {
+			delete(r.owned, mine)
+			r.owned[n] = true
+			return n
+		}
+	}
+	return mine
+}
+
+// endKept ends the tmux session of a tab that is closed for good (in the background: the server may be gone). With
+// 关闭标签页仍保持 tmux 连接 on the session stays, detached, for the next terminal of the server to take over (termpick.go); typing exit in
+// it is what ends it then.
 func (a *App) endKept(t *termTab) {
-	if t.keep == "" || a.Core == nil {
+	keep := t.keepName()
+	a.keptReg.release(keep)
+	if keep == "" || a.Core == nil || a.settingBool(keyTermKeepOnClose) {
 		return
 	}
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
-		if err := a.Core.EndKeptShell(ctx, t.serverID, t.keep); err != nil {
-			log.Printf("end tmux session %s on %s: %v", t.keep, t.serverID, err)
+		if err := a.Core.EndKeptShell(ctx, t.serverID, keep); err != nil {
+			log.Printf("end tmux session %s on %s: %v", keep, t.serverID, err)
 		}
 	}()
 }
 
-// EndKeptTerminals ends the tmux sessions of the tabs still open when the app quits, waiting at most d.
+// EndKeptTerminals ends the tmux sessions of the tabs still open when the app quits, waiting at most d; with
+// 关闭标签页仍保持 tmux 连接 on they stay for the next start.
 func (a *App) EndKeptTerminals(d time.Duration) {
-	if a.terms == nil || a.Core == nil {
+	if a.terms == nil || a.Core == nil || a.settingBool(keyTermKeepOnClose) {
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), d)
 	defer cancel()
 	var wg sync.WaitGroup
 	for _, t := range a.terms.tabs {
-		if t.keep == "" {
+		keep := t.keepName()
+		if keep == "" {
 			continue
 		}
 		wg.Add(1)
 		go func(t *termTab) {
 			defer wg.Done()
-			_ = a.Core.EndKeptShell(ctx, t.serverID, t.keep)
+			_ = a.Core.EndKeptShell(ctx, t.serverID, keep)
 		}(t)
 	}
 	wg.Wait()
@@ -253,4 +314,36 @@ func (a *App) connectionsInDoubt() {
 			}
 		}
 	}()
+}
+
+// keptTmux is how the executor of the assistant's commands reaches the tmux session of a kept tab (termexec.Tmux).
+type keptTmux struct {
+	a              *App
+	serverID, keep string
+}
+
+// keptTmuxOf is the tab's session for termexec.Options.Tmux, nil for a plain shell.
+func (a *App) keptTmuxOf(t *termTab) termexec.Tmux {
+	keep := t.keepName()
+	if keep == "" || a.Core == nil {
+		return nil
+	}
+	return keptTmux{a, t.serverID, keep}
+}
+
+func (k keptTmux) State(ctx context.Context) (termexec.TmuxState, error) {
+	st, err := k.a.Core.KeptState(ctx, k.serverID, k.keep)
+	return termexec.TmuxState{InTmux: st.Tmux, Starting: st.Starting, Fullscreen: st.Alt, Screen: st.Screen}, err
+}
+
+func (k keptTmux) Tap(ctx context.Context, tap string) error {
+	return k.a.Core.KeptTap(ctx, k.serverID, k.keep, tap)
+}
+
+func (k keptTmux) Follow(ctx context.Context, tap string, from int64, feed func([]byte)) error {
+	return k.a.Core.KeptFollow(ctx, k.serverID, k.keep, tap, from, feed)
+}
+
+func (k keptTmux) Untap(ctx context.Context, tap string) error {
+	return k.a.Core.KeptUntap(ctx, k.serverID, k.keep, tap)
 }

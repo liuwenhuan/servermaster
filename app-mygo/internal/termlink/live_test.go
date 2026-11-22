@@ -147,7 +147,7 @@ func TestLiveReconnectAfterNetworkChange(t *testing.T) {
 				}
 				cmd := ""
 				if keep != "" {
-					if cmd, err = sshx.KeepCommand(keep, "no tmux"); err != nil {
+					if cmd, err = sshx.KeepCommand(keep, sshx.KeepOptions{NoTmux: "no tmux"}); err != nil {
 						return nil, err
 					}
 				}

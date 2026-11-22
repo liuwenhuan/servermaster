@@ -29,13 +29,22 @@ type termTab struct {
 	ai       *aiPanel          // the assistant for this tab's server, created on first use
 	exec     *termexec.Manager // runs the assistant's commands in this terminal (termexec.go); guarded by mu
 	link     *termlink.Link    // reconnects the shell when the connection drops (termlink.go); guarded by mu
-	// keep is the tmux session on the server the tab runs in (设置 › 终端 › 保持会话), "" for a plain shell. Set when
-	// the tab is made and never changed.
-	keep string
+	// keep is the tmux session on the server the tab runs in (设置 › 网络 › 终端 › 保持会话), "" for a plain shell. Set when
+	// the tab is made; the user may swap it for a session a closed tab left (termpick.go). Guarded by mu.
+	keep       string
+	adoptTried bool      // guarded by mu
+	pick       *keptPick // the sessions left on the server to choose from before connecting (termpick.go); UI thread
 
 	mu sync.Mutex // guards term for the assistant's goroutine (termHost); the UI thread writes it through setTerm
 
 	latch *terminal.Latch // the phone key row's sticky Ctrl and Alt (phoneterm.go); guarded by mu
+}
+
+// keepName is the tab's tmux session, "" for a plain shell.
+func (t *termTab) keepName() string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.keep
 }
 
 func (t *termTab) getTerm() *terminal.Terminal {
@@ -306,7 +315,11 @@ func (tw *TermWindow) update(fn func()) {
 
 func (tw *TermWindow) connect(tab *termTab) {
 	const cols, rows = 100, 30
-	dial := tw.app.shellDialer(tab.serverID, tab.keep)
+	if left := tw.app.keptLeft(tab); len(left) > 0 {
+		tw.update(func() { tab.pick = &keptPick{list: left} })
+		return
+	}
+	dial := tw.app.shellDialer(tab.serverID, tab.keepName())
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	sh, err := dial(ctx, cols, rows)
@@ -316,7 +329,7 @@ func (tw *TermWindow) connect(tab *termTab) {
 	}
 	tk := tw.app.tokens()
 	// the executor of the assistant's commands sees what the terminal receives and what is written to it
-	mgr := termexec.NewManager(tabPane{tab}, termexec.Options{OnChange: func() { tw.update(func() {}) }, Kept: tab.keep != ""})
+	mgr := termexec.NewManager(tabPane{tab}, termexec.Options{OnChange: func() { tw.update(func() {}) }, Tmux: tw.app.keptTmuxOf(tab)})
 	link := newTermLink(sh, dial, cols, rows, mgr, func() { tw.update(func() {}) })
 	term, err := terminal.New(terminal.Options{
 		Conn:  &teeConn{rwc: link, m: mgr},
@@ -582,6 +595,8 @@ func (tw *TermWindow) body(c *ui.Context, tk *Tokens) {
 					go tw.connect(t)
 				}
 			})
+		case t.pick != nil:
+			tw.keptPicker(c, tk, t)
 		case t.term == nil:
 			ui.Column(c).Fill().Center().Gap(10).Children(func() {
 				ui.Spinner(c)

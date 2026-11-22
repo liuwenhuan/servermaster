@@ -682,7 +682,7 @@ func (a *App) moreMenu(c *ui.Context, tk *Tokens, s store.Server) {
 				sub.Separator()
 			}
 			if sub.Item(tr("管理分组…")).Disabled(a.viewOnly()).Chosen() {
-				a.openSettings(tr("分组"))
+				a.openSettings(tr("外观"))
 			}
 		})
 		if m.Item(tr("编辑连接信息")).Icon(menuIcon(iEdit)).Disabled(multi || a.viewOnly()).Chosen() {

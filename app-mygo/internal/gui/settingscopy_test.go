@@ -17,10 +17,12 @@ const (
 // scAllowed lists texts that may exceed the limit: warnings that must stay whole (data loss, security, privacy),
 // and the format examples; keyed by the Chinese source text prefix.
 var scAllowed = []string{
-	"检查 IP 信誉会把主机的公网 IP 发给下列第三方服务", // privacy: names every third party
-	"通过系统 DNS 解析器向",                // what a reputation source sends (data of the source)
-	"会把该 IP 以明文 http 发给",           // same: plain-text warning
-	"/",                            // a path, not prose
+	"检查 IP 信誉会把主机的公网 IP 发给下列第三方服务",                        // privacy: names every third party
+	"通过系统 DNS 解析器向",                                       // what a reputation source sends (data of the source)
+	"会把该 IP 以明文 http 发给",                                  // same: plain-text warning
+	"/",                                                   // a path, not prose
+	"模型需支持 OpenAI 兼容接口",                                   // privacy: how redaction works, asked for in the AI page's description
+	"Models must support the OpenAI-compatible interface", // the same in English
 }
 
 func TestSettingsPagesHaveNoLongExplanations(t *testing.T) {

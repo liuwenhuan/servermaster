@@ -58,9 +58,10 @@ func (a *App) pxgTest(id string) *pxgTestState {
 	return a.pxg.tests[id]
 }
 
-func (a *App) pageProxy(c *ui.Context, tk *Tokens) {
+// proxySection is the 代理 part of 设置 › 网络.
+func (a *App) proxySection(c *ui.Context, tk *Tokens) {
 	api := a.proxyAPI()
-	pageTitle(c, tk, tr("代理"), tr("SSH 连接默认不走代理，除非在服务器的「跳板机」里选了代理。"))
+	a.sectionTitle(c, tk, "代理", tr("SSH 连接默认不走代理，除非在服务器的「跳板机」里选了代理。"))
 	if !a.pxgReady() {
 		errorBox(c, tk, tr("代理服务尚未就绪，暂时不能设置。"))
 	}

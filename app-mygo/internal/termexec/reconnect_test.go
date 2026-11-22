@@ -38,16 +38,3 @@ func TestDropMidRunThenReconnect(t *testing.T) {
 		t.Fatalf("%+v", s)
 	}
 }
-
-// A terminal inside a kept tmux session takes no commands, with a reason that says so.
-func TestKeptTerminalTakesNoCommand(t *testing.T) {
-	p := &fakePane{screen: "user@host:~$ "}
-	m := NewManager(p, Options{Timing: fastTiming, Kept: true})
-	var be *BusyError
-	if _, err := m.Start(Request{Command: "ls"}); !errors.As(err, &be) || be.Reason != BusyFullscreen {
-		t.Fatalf("got %v", err)
-	}
-	if len(p.writes) != 0 {
-		t.Fatal("something was typed into the kept terminal")
-	}
-}

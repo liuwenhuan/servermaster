@@ -1,7 +1,6 @@
 package gui
 
 import (
-	"fmt"
 	"os"
 	"slices"
 	"strings"
@@ -105,12 +104,9 @@ func (a *App) refreshTokens(c *ui.Context, p *extPage) {
 	c.After(extTokensEvery)
 }
 
-// externalBody is the access of external programs, the automatic approval, the tokens and the log: the blocks of the
-// AI assistant page below the models.
-func (a *App) externalBody(c *ui.Context, tk *Tokens) {
-	p := a.extPageState()
-	a.refreshTokens(c, p)
-
+// externalBody is the access of external programs and the tokens: the blocks of the AI assistant page below the
+// automatic approval. It saves what was changed on the page this frame (approvalBlock included).
+func (a *App) externalBody(c *ui.Context, tk *Tokens, p *extPage) {
 	a.block(c, tk, tr("外部接入"), nil, func() {
 		rowi(c, tk, "mcp", tr("允许外部程序连接"), "", func() {
 			ui.Switch(c, &p.enabled)
@@ -131,7 +127,12 @@ func (a *App) externalBody(c *ui.Context, tk *Tokens) {
 			ui.Switch(c, &p.secrets)
 		})
 	})
+	a.applyExtSwitches(p)
+	a.tokenBlock(c, tk, p)
+}
 
+// approvalBlock is the automatic approval of the assistant's and external programs' actions: the block after 助手行为.
+func (a *App) approvalBlock(c *ui.Context, tk *Tokens, p *extPage) {
 	a.block(c, tk, tr("自动批准"), nil, func() {
 		level := func(key, title string, idx *int) {
 			rowCustom(c, tk, key, func() {
@@ -171,10 +172,6 @@ func (a *App) externalBody(c *ui.Context, tk *Tokens) {
 			})
 		}
 	})
-	a.applyExtSwitches(p)
-
-	a.tokenBlock(c, tk, p)
-	a.logBlock(c, tk)
 }
 
 // applyExtSwitches saves what the user changed this frame and applies it.
@@ -309,34 +306,4 @@ func (a *App) createToken(p *extPage) {
 	p.secret, p.snippet = secret, cli.MCPSnippet(exe, secret)
 	p.newName, p.newActions, p.newServers, p.newWrite = "", "", "", false
 	p.toks = a.tokenStore().List()
-}
-
-func (a *App) logBlock(c *ui.Context, tk *Tokens) {
-	a.block(c, tk, tr("最近的调用"), nil, func() {
-		log := a.actionLog()
-		if len(log) == 0 {
-			rowi(c, tk, "nolog", tr("还没有记录"), "", nil)
-			return
-		}
-		verdict := map[string]string{"auto": tr("自动批准"), "approved": tr("已批准"), "denied": tr("已拒绝"), "read": tr("只读")}
-		for i := len(log) - 1; i >= 0 && i >= len(log)-10; i-- {
-			e := log[i]
-			rowCustom(c, tk, fmt.Sprintf("log%d", i), func() {
-				ui.Text(c, e.Action).Font(fontMono).FontSize(12.5).SingleLine()
-				who := e.Source
-				if e.Token != "" {
-					who += " · " + e.Token
-				}
-				v := verdict[e.Verdict]
-				if e.Verdict == "auto" && e.AutoBy == actions.AutoSession {
-					v = tr("本会话自动批准")
-				}
-				line := e.Time.Format("15:04:05") + " · " + who + " · " + v
-				if e.Err != "" {
-					line += " · " + shortErr(e.Err)
-				}
-				ui.Text(c, line).FontSize(11.5).TextColor(tk.Muted).SingleLine()
-			}, nil)
-		}
-	})
 }

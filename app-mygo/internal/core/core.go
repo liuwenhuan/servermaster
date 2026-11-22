@@ -339,17 +339,17 @@ func ExpandPath(p string) string {
 
 // OpenShell opens an interactive shell on a server through the pool's connection.
 func (c *Core) OpenShell(ctx context.Context, id string, cols, rows int) (*sshx.Shell, error) {
-	return c.openShell(ctx, id, cols, rows, "")
+	return c.openShell(ctx, id, cols, rows, "", false)
 }
 
 // OpenKeptShell is OpenShell in the tmux session keep on the server (created the first time, attached again after
 // the connection dropped), so what runs in the terminal survives a change of network. A Windows server, or one
-// without tmux, gets the plain login shell.
-func (c *Core) OpenKeptShell(ctx context.Context, id string, cols, rows int, keep string) (*sshx.Shell, error) {
+// without tmux, gets the plain login shell; with install, one without tmux installs it first, in the terminal.
+func (c *Core) OpenKeptShell(ctx context.Context, id string, cols, rows int, keep string, install bool) (*sshx.Shell, error) {
 	if c.Family(id) == remote.Windows {
 		keep = ""
 	}
-	return c.openShell(ctx, id, cols, rows, keep)
+	return c.openShell(ctx, id, cols, rows, keep, install)
 }
 
 // EndKeptShell ends the tmux session keep that OpenKeptShell started, once its terminal is closed for good.
@@ -369,11 +369,15 @@ func (c *Core) EndKeptShell(ctx context.Context, id, keep string) error {
 	return err
 }
 
-func (c *Core) openShell(ctx context.Context, id string, cols, rows int, keep string) (*sshx.Shell, error) {
+func (c *Core) openShell(ctx context.Context, id string, cols, rows int, keep string, install bool) (*sshx.Shell, error) {
 	cmd := ""
 	if keep != "" {
+		o := sshx.KeepOptions{NoTmux: i18n.Tr("[ServerMaster] 服务器上没有 tmux：断线后无法接回这个会话")}
+		if install {
+			o.Install = i18n.Tr("[ServerMaster] 服务器上没有 tmux，正在自动安装（可能要输入 sudo 密码，Ctrl+C 跳过）…")
+		}
 		var err error
-		if cmd, err = sshx.KeepCommand(keep, i18n.Tr("[ServerMaster] 服务器上没有 tmux：断线后无法接回这个会话")); err != nil {
+		if cmd, err = sshx.KeepCommand(keep, o); err != nil {
 			return nil, err
 		}
 	}

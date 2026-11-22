@@ -202,8 +202,8 @@ func chips[T comparable](c *ui.Context, tk *Tokens, key string, vals []T, cur *T
 	})
 }
 
-// view draws the whole form. onMonitor, when set, is the jump to the 监控与告警 page.
-func (f *agentForm) view(a *App, c *ui.Context, tk *Tokens, onMonitor func()) {
+// view draws the whole form.
+func (f *agentForm) view(a *App, c *ui.Context, tk *Tokens) {
 	nets := slices.Clone(netIntervals)
 	if !slices.Contains(nets, f.netInterval) {
 		nets = append(nets, f.netInterval)
@@ -242,18 +242,11 @@ func (f *agentForm) view(a *App, c *ui.Context, tk *Tokens, onMonitor func()) {
 	})
 	a.block(c, tk, tr("阈值告警"), nil, func() {
 		agentRow(c, tk, "af-th", tr("CPU、内存、磁盘阈值"), "", func() {
-			th := fmt.Sprintf(tr("引用「监控与告警」页：CPU %.0f%%，内存 %.0f%%，磁盘 %.0f%%。"), a.th.CPU, a.th.Mem, a.th.Disk)
+			th := fmt.Sprintf(tr("引用上方「告警阈值」：CPU %.0f%%，内存 %.0f%%，磁盘 %.0f%%。"), a.th.CPU, a.th.Mem, a.th.Disk)
 			if f.scope != "" {
 				th = fmt.Sprintf(tr("这台主机按 CPU %.0f%%，内存 %.0f%%，磁盘 %.0f%% 判断（在「监控与告警」页修改）。"), f.base.ThCPU, f.base.ThMem, f.base.ThDisk)
 			}
 			ui.Text(c, th).FontSize(12).TextColor(tk.Muted)
-			if onMonitor != nil {
-				ui.Row(c).Children(func() {
-					if smallButton(c, tk, tr("前往「监控与告警」"), iChev).Clicked() {
-						onMonitor()
-					}
-				})
-			}
 		})
 		agentRow(c, tk, "af-load", tr("负载阈值（每核）"), tr("1 分钟平均负载 ÷ 核数"), func() {
 			ui.NumberInput(c, &f.thLoad, 0.1, 64, 0.5).Width(96)
