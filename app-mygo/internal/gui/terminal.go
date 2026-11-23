@@ -564,7 +564,7 @@ func (tw *TermWindow) content(c *ui.Context, tk *Tokens, w float32, embedded boo
 			tw.body(c, tk)
 		}
 		if showAI {
-			tw.aiPanelView(c, tk, panelW, panelW < w)
+			tw.aiPanelView(c, tk, panelW, panelW >= w) // beside the terminal it has its divider; covering it, none
 		}
 	})
 }
@@ -679,7 +679,8 @@ func (tw *TermWindow) ensureAI() {
 		func(text string) error { return host.Type(text) })
 }
 
-// aiPanelView is the assistant beside the terminal; it follows the active tab.
+// aiPanelView is the assistant beside the terminal; it follows the active tab. With full it covers the whole terminal
+// area (a narrow window): no divider then, nothing to share.
 func (tw *TermWindow) aiPanelView(c *ui.Context, tk *Tokens, width float32, full bool) {
 	tw.ensureAI()
 	t := tw.tabs[tw.active]
