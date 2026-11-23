@@ -16,28 +16,46 @@ func ValidKeepName(name string) bool { return keepName.MatchString(name) }
 
 // KeepOptions are the texts and choices of KeepCommand.
 type KeepOptions struct {
-	NoTmux  string // printed when the server has no tmux, before the plain login shell
-	Install string // when not "": a server without tmux installs it first, in the terminal, with this printed
+	NoTmux  string       // printed when the server has no tmux, before the plain login shell
+	Install *KeepInstall // when not nil: a server without tmux asks first, then installs it in the terminal
+}
+
+// KeepInstall is the confirmation a terminal shows before it installs tmux, and what it prints after the answer.
+// Texts are printed as they are: no ' " ` $ \ or %, and no line breaks (those are dropped).
+type KeepInstall struct {
+	Ask        []string // what is about to happen and why, one printed line each
+	Question   string   // asked on its own line, with [y/N] after it
+	Installing string   // printed when the answer is yes
+	Declined   string   // printed for any other answer (and Ctrl+C or an end of input), before the plain shell
 }
 
 // KeepCommand is the command a terminal runs instead of the login shell when its session should survive a dropped
 // connection: it attaches to the tmux session name, creating it the first time, with tmux's status line hidden and
 // the mouse wheel scrolling tmux's history (tmux draws on the alternate screen, so the terminal has none of its own).
 // A server without tmux gets o.NoTmux printed and the login shell, as without the option; with o.Install it first
-// installs tmux with the system's package manager, as root or through sudo (which may ask for the password in the
-// terminal; Ctrl+C gives up and leaves the plain shell). name must be ValidKeepName.
+// shows what is about to happen and waits for the answer in the terminal: only y or yes installs tmux with the
+// system's package manager, as root or through sudo (which may ask for its password there); any other answer, Ctrl+C
+// and an end of input leave the plain shell. name must be ValidKeepName.
 func KeepCommand(name string, o KeepOptions) (string, error) {
 	if !ValidKeepName(name) {
 		return "", fmt.Errorf("bad session name %q", name)
 	}
 	script := ""
-	if o.Install != "" {
-		script = "trap : INT; if ! command -v tmux >/dev/null 2>&1; then " + `printf "%s\r\n" "` + safeNotice(o.Install) + `"; ` + installTmux + "; fi; "
+	if in := o.Install; in != nil {
+		script = "trap : INT; if ! command -v tmux >/dev/null 2>&1; then "
+		for _, l := range in.Ask {
+			script += printLine(l)
+		}
+		script += `printf "%s" "` + safeNotice(in.Question) + ` [y/N] "; ans=; read ans || printf "\r\n"; ` +
+			`case "$ans" in y|Y|yes|YES|Yes) ` + printLine(in.Installing) + installTmux + `;; *) ` + printLine(in.Declined) + `;; esac; fi; `
 	}
 	script += "if command -v tmux >/dev/null 2>&1; then exec tmux new-session -A -s " + name +
 		` \; set-option status off \; set-option mouse on; fi; printf "%s\r\n" "` + safeNotice(o.NoTmux) + `"; exec "${SHELL:-/bin/sh}" -l`
 	return "exec sh -c '" + script + "'", nil
 }
+
+// printLine is the script's command that prints one line of text on the terminal.
+func printLine(s string) string { return `printf "%s\r\n" "` + safeNotice(s) + `"; ` }
 
 // installTmux installs tmux with the package manager the server has (sh, no single quotes). The trap of
 // KeepCommand is a handler, not an ignore, so the shell or tmux exec'd after it gets Ctrl+C back.

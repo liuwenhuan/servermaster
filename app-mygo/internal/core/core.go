@@ -374,7 +374,7 @@ func (c *Core) openShell(ctx context.Context, id string, cols, rows int, keep st
 	if keep != "" {
 		o := sshx.KeepOptions{NoTmux: i18n.Tr("[ServerMaster] 服务器上没有 tmux：断线后无法接回这个会话")}
 		if install {
-			o.Install = i18n.Tr("[ServerMaster] 服务器上没有 tmux，正在自动安装（可能要输入 sudo 密码，Ctrl+C 跳过）…")
+			o.Install = keepInstallPrompt()
 		}
 		var err error
 		if cmd, err = sshx.KeepCommand(keep, o); err != nil {

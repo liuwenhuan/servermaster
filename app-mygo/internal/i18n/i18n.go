@@ -260,6 +260,27 @@ func Tr(zh string) string {
 	return zh
 }
 
+// Both is for text shown to a person on the far side of a connection whose language this program cannot know, a
+// server's terminal: the English text first, then the text in the current language (when that is not English).
+func Both(zh string) []string {
+	en := ""
+	if zh != "" {
+		mu.Lock()
+		en = dicts[EN][zh]
+		mu.Unlock()
+	}
+	if en == "" {
+		en = zh
+	}
+	if l := Get(); l == EN || zh == "" {
+		return []string{en}
+	}
+	if loc := Tr(zh); loc != en {
+		return []string{en, loc}
+	}
+	return []string{en}
+}
+
 // Missing lists the strings asked for that the current language has no entry for.
 func Missing() []string {
 	mu.Lock()

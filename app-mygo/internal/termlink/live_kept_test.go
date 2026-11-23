@@ -206,6 +206,12 @@ func newLive(t *testing.T) *liveKept {
 	return l
 }
 
+// hasTmuxQuiet is hasTmux without a log line.
+func (l *liveKept) hasTmuxQuiet() bool {
+	_, err := l.exec(context.Background(), "command -v tmux >/dev/null 2>&1", nil)
+	return err == nil
+}
+
 // hasTmux says whether the server has tmux.
 func (l *liveKept) hasTmux() bool {
 	l.t.Helper()
@@ -278,7 +284,8 @@ func TestLiveInstallTmux(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cmd, err := sshx.KeepCommand(name, sshx.KeepOptions{NoTmux: "GAVE-UP-NO-TMUX", Install: "INSTALLING-TMUX-NOTICE"})
+	cmd, err := sshx.KeepCommand(name, sshx.KeepOptions{NoTmux: "GAVE-UP-NO-TMUX", Install: &sshx.KeepInstall{
+		Ask: []string{"ASK-NOTICE"}, Question: "Install tmux now?", Installing: "INSTALLING-TMUX-NOTICE", Declined: "DECLINED-NOTICE"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -296,6 +303,22 @@ func TestLiveInstallTmux(t *testing.T) {
 		}
 		return s
 	}
+	// it stops at the question: nothing is installed until the answer
+	for until := time.Now().Add(30 * time.Second); !strings.Contains(out.text(), "[y/N]"); time.Sleep(200 * time.Millisecond) {
+		if time.Now().After(until) {
+			t.Fatalf("no question after 30 seconds:\n%s", tail())
+		}
+	}
+	time.Sleep(4 * time.Second)
+	if l.hasTmuxQuiet() {
+		t.Fatalf("tmux was installed before the answer:\n%s", tail())
+	}
+	if strings.Contains(out.text(), "INSTALLING-TMUX-NOTICE") {
+		t.Fatalf("the install began before the answer:\n%s", tail())
+	}
+	if _, err := sh.Write([]byte("y\r")); err != nil {
+		t.Fatal(err)
+	}
 	for until := time.Now().Add(5 * time.Minute); ; time.Sleep(3 * time.Second) {
 		if _, err := l.exec(context.Background(), "command -v tmux >/dev/null 2>&1 && tmux has-session -t '="+name+"' 2>/dev/null", nil); err == nil {
 			break
@@ -307,8 +330,8 @@ func TestLiveInstallTmux(t *testing.T) {
 			t.Fatalf("no tmux session after 5 minutes:\n%s", tail())
 		}
 	}
-	if !strings.Contains(out.text(), "INSTALLING-TMUX-NOTICE") {
-		t.Errorf("the install notice was not shown:\n%s", tail())
+	if !strings.Contains(out.text(), "ASK-NOTICE") || !strings.Contains(out.text(), "INSTALLING-TMUX-NOTICE") {
+		t.Errorf("the question or the install notice was not shown:\n%s", tail())
 	}
 	t.Logf("installed: %s", strings.TrimSpace(func() string { o, _ := l.exec(context.Background(), "tmux -V", nil); return o }()))
 	t.Logf("what the terminal showed:\n%s", tail())

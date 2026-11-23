@@ -43,7 +43,7 @@ func TestEveryTranslatedStringHasEnglish(t *testing.T) {
 					name = x.Name + "." + fn.Sel.Name
 				}
 			}
-			if name != "tr" && name != "i18n.Tr" {
+			if name != "tr" && name != "i18n.Tr" && name != "i18n.Both" {
 				return true
 			}
 			if lit, ok := call.Args[0].(*ast.BasicLit); ok && lit.Kind == token.STRING {

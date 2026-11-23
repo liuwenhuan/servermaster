@@ -20,7 +20,7 @@ func TestTerminalKeepSwitches(t *testing.T) {
 	a.openSettings("终端")
 	settle(tt)
 	for _, s := range []string{"断线后保持终端会话（tmux）", "自动安装 tmux", "关闭标签页仍保持 tmux 连接",
-		"断线重连功能需要 tmux；打开后，服务器上没有 tmux 时会自动安装", "关闭标签页后，下次连接会恢复会话；只有输入 exit 才会断开"} {
+		"断线重连需要 tmux；打开后，服务器没有 tmux 时会先请你确认，再自动安装", "关闭标签页后，下次连接会恢复会话；只有输入 exit 才会断开"} {
 		if !tt.HasText(s) {
 			t.Errorf("lacks %q: %q", s, tt.Texts())
 		}

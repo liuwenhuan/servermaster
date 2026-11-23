@@ -26,7 +26,7 @@ func (a *App) terminalSection(c *ui.Context, tk *Tokens) {
 		a.termSwitch(c, tk, "termkeep", keyTermKeep, tr("断线后保持终端会话（tmux）"),
 			tr("重连后接回服务器 tmux 里的原会话，运行中的命令不中断；只影响新开的标签"), tr("保持会话"))
 		a.termSwitch(c, tk, "tmux-install", keyTermTmuxInstall, tr("自动安装 tmux"),
-			tr("断线重连功能需要 tmux；打开后，服务器上没有 tmux 时会自动安装"), tr("自动安装"))
+			tr("断线重连需要 tmux；打开后，服务器没有 tmux 时会先请你确认，再自动安装"), tr("自动安装"))
 		a.termSwitch(c, tk, "keep-on-close", keyTermKeepOnClose, tr("关闭标签页仍保持 tmux 连接"),
 			tr("关闭标签页后，下次连接会恢复会话；只有输入 exit 才会断开"), tr("关闭后保持"))
 	})
