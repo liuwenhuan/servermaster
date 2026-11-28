@@ -23,7 +23,13 @@ import (
 type teeConn struct {
 	rwc io.ReadWriteCloser
 	m   *termexec.Manager
+	// rightClick, when set (a terminal in a tmux session), is called for each secondary click the widget reports to
+	// the program that takes the mouse, with where it was; the report itself does not go to the server (termmouse.go).
+	rightClick func(at mouseCell)
 }
+
+// sendRaw writes to the server as it is: it does not go through the filter of the secondary clicks.
+func (c *teeConn) sendRaw(p []byte) { _, _ = c.rwc.Write(p) }
 
 func (c *teeConn) Read(p []byte) (int, error) {
 	n, err := c.rwc.Read(p)
@@ -34,8 +40,21 @@ func (c *teeConn) Read(p []byte) (int, error) {
 }
 
 func (c *teeConn) Write(p []byte) (int, error) {
+	n := len(p)
+	if c.rightClick != nil {
+		rest, clicks := splitRightClicks(p)
+		for _, at := range clicks {
+			c.rightClick(at)
+		}
+		if p = rest; len(p) == 0 {
+			return n, nil
+		}
+	}
 	c.m.FeedInput(p)
-	return c.rwc.Write(p)
+	if _, err := c.rwc.Write(p); err != nil {
+		return 0, err
+	}
+	return n, nil
 }
 
 func (c *teeConn) Close() error {

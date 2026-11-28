@@ -2,6 +2,7 @@
   "code": "en",
   "name": "English",
   "strings": {
+    "tmux 菜单…": "tmux menu…",
     "[ServerMaster] 这台服务器上没有 tmux。你开启了「断线后保持终端会话」和「自动安装 tmux」，现在准备自动安装 tmux。": "[ServerMaster] tmux is not installed on this server. You turned on Keep terminal sessions across disconnects (tmux) and Install tmux automatically, so tmux is about to be installed.",
     "[ServerMaster] 需要你确认后才会安装（可能还要输入 sudo 密码）；输入 n 或按 Ctrl+C 则不安装，本次打开普通终端。": "[ServerMaster] It is installed only after you confirm (sudo may also ask for your password); answer n or press Ctrl+C to skip it and open a plain shell this time.",
     "现在安装 tmux 吗？": "Install tmux now?",

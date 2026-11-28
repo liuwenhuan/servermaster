@@ -32,8 +32,10 @@ type termTab struct {
 	// keep is the tmux session on the server the tab runs in (设置 › 网络 › 终端 › 保持会话), "" for a plain shell. Set when
 	// the tab is made; the user may swap it for a session a closed tab left (termpick.go). Guarded by mu.
 	keep       string
-	adoptTried bool      // guarded by mu
-	pick       *keptPick // the sessions left on the server to choose from before connecting (termpick.go); UI thread
+	adoptTried bool         // guarded by mu
+	pick       *keptPick    // the sessions left on the server to choose from before connecting (termpick.go); UI thread
+	rmenu      *termMenu    // the menu a secondary click opened (termmenu.go); UI thread
+	raw        func([]byte) // writes to the server as it is (termmenu.go); guarded by mu
 
 	mu sync.Mutex // guards term for the assistant's goroutine (termHost); the UI thread writes it through setTerm
 
@@ -331,8 +333,13 @@ func (tw *TermWindow) connect(tab *termTab) {
 	// the executor of the assistant's commands sees what the terminal receives and what is written to it
 	mgr := termexec.NewManager(tabPane{tab}, termexec.Options{OnChange: func() { tw.update(func() {}) }, Tmux: tw.app.keptTmuxOf(tab)})
 	link := newTermLink(sh, dial, cols, rows, mgr, func() { tw.update(func() {}) })
+	conn := &teeConn{rwc: link, m: mgr}
+	if tab.keepName() != "" {
+		conn.rightClick = tw.rightClickMenu(tab) // tmux takes the mouse: see termmouse.go
+		tab.setRaw(conn.sendRaw)
+	}
 	term, err := terminal.New(terminal.Options{
-		Conn:  &teeConn{rwc: link, m: mgr},
+		Conn:  conn,
 		Font:  termFont(),
 		Theme: termTheme(tk),
 		OnTitle: func(t string) {
@@ -603,7 +610,8 @@ func (tw *TermWindow) body(c *ui.Context, tk *Tokens) {
 				ui.Textf(c, tr("正在连接 %s…"), t.title).TextColor(tk.TermDim)
 			})
 		default:
-			termView(c.Key(t.id), t.term).Grow(1).AutoFocus()
+			tv := termView(c.Key(t.id), t.term).Grow(1).AutoFocus()
+			tw.termMenu(c, tk, t, tv)
 			if tw.app.isPhone() {
 				tw.phoneKeys(c, tk, t)
 			}
