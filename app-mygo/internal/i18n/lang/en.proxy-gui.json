@@ -2,6 +2,7 @@
   "code": "en",
   "name": "English",
   "strings": {
+    "保存中…": "Saving…",
     "%s：失败 · %s": "%s: failed · %s",
     "%s：连通 · %d ms": "%s: reachable · %d ms",
     "Windows 系统设置": "Windows system settings",

@@ -12,7 +12,10 @@ import (
 )
 
 // pxgCore is the proxy service on the real core (spec/design/proxy-contract.md).
-type pxgCore struct{ c *core.Core }
+type pxgCore struct {
+	c       *core.Core
+	repaint func() // draws again (the app's thread): a password that was read in the background is known now
+}
 
 func errPxgNeedProxy() error { return errors.New(tr("需要先添加一个代理")) }
 
@@ -64,7 +67,7 @@ func (p pxgCore) List() []pxgProxy {
 	var out []pxgProxy
 	for _, q := range p.c.ProxyConfig().Proxies {
 		out = append(out, pxgProxy{ID: q.ID, Name: q.Name, Kind: q.Type, Host: q.Host, Port: q.Port, User: q.Username,
-			HasPassword: p.c.ProxyHasPassword(q.ID), SSH: q.SSH, NoProxy: q.NoProxy})
+			HasPassword: p.c.ProxyHasPasswordNow(q.ID, p.repaint), SSH: q.SSH, NoProxy: q.NoProxy})
 	}
 	return out
 }

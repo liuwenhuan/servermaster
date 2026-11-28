@@ -108,7 +108,7 @@ func (a *App) proxyAPI() proxyBackend {
 		return a.px
 	}
 	if a.Core != nil {
-		return pxgCore{a.Core}
+		return pxgCore{a.Core, func() { a.update(func() {}) }}
 	}
 	return pxgNone{a}
 }

@@ -35,6 +35,7 @@ type Manager struct {
 	sec    Secrets
 	pw     map[string]string // password cache, so a request does not ask the keychain
 	pwMiss map[string]bool
+	pwLoad map[string]bool // proxies whose password is being read in the background (HasPasswordNow)
 	sys    SystemProxy
 	sysAt  time.Time
 	tr     *http.Transport
@@ -158,8 +159,43 @@ func (m *Manager) Password(id string) string {
 	return string(b)
 }
 
-// HasPassword reports whether a password is stored for a proxy.
+// HasPassword reports whether a password is stored for a proxy. It may wait for the keychain (a locked keyring waits
+// for its unlock dialog without end): not for the interface's thread, which has HasPasswordNow.
 func (m *Manager) HasPassword(id string) bool { return m.Password(id) != "" }
+
+// HasPasswordNow is HasPassword that never waits for the keychain. While the password has not been read it says
+// known false and starts reading it in the background (once for a proxy, however often it is asked), and calls loaded
+// when the answer is in, so that the caller draws again; after that it answers from the cache.
+func (m *Manager) HasPasswordNow(id string, loaded func()) (has, known bool) {
+	m.mu.Lock()
+	v, cached := m.pw[id]
+	switch {
+	case cached:
+		m.mu.Unlock()
+		return v != "", true
+	case m.pwMiss[id] || m.sec == nil:
+		m.mu.Unlock()
+		return false, true
+	case m.pwLoad[id]:
+		m.mu.Unlock()
+		return false, false
+	}
+	if m.pwLoad == nil {
+		m.pwLoad = map[string]bool{}
+	}
+	m.pwLoad[id] = true
+	m.mu.Unlock()
+	go func() {
+		m.Password(id)
+		m.mu.Lock()
+		delete(m.pwLoad, id)
+		m.mu.Unlock()
+		if loaded != nil {
+			loaded()
+		}
+	}()
+	return false, false
+}
 
 // RefreshSystem drops the cached system proxy so the next request detects it again.
 func (m *Manager) RefreshSystem() {

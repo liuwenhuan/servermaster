@@ -1,6 +1,7 @@
 package gui
 
 import (
+	"errors"
 	"github.com/vpsmaster/app-mygo/internal/core"
 	"strings"
 	"testing"
@@ -69,7 +70,7 @@ func TestPxgAddEditDeletePassword(t *testing.T) {
 	if err := tt.Click("保存"); err != nil {
 		t.Fatal(err)
 	}
-	settle(tt)
+	pxgDone(t, a, tt)
 	if a.pxg.edit != nil || len(fk.list) != 1 {
 		t.Fatalf("not saved: %v err=%q", fk.list, e.err)
 	}
@@ -99,7 +100,7 @@ func TestPxgAddEditDeletePassword(t *testing.T) {
 	if err := tt.Click("保存"); err != nil {
 		t.Fatal(err)
 	}
-	settle(tt)
+	pxgDone(t, a, tt)
 	if fk.list[0].Name != "东京出口2" || fk.pw[p.ID] != "s3cret" || !fk.list[0].HasPassword {
 		t.Fatalf("after edit %+v pw=%q", fk.list[0], fk.pw[p.ID])
 	}
@@ -111,7 +112,7 @@ func TestPxgAddEditDeletePassword(t *testing.T) {
 	if err := tt.Click("保存"); err != nil {
 		t.Fatal(err)
 	}
-	settle(tt)
+	pxgDone(t, a, tt)
 	if a.pxg.edit == nil || a.pxg.edit.err == "" || len(fk.list) != 1 {
 		t.Fatal("empty proxy accepted")
 	}
@@ -138,7 +139,7 @@ func TestPxgAddEditDeletePassword(t *testing.T) {
 	if err := tt.Click("确认删除"); err != nil {
 		t.Fatal(err)
 	}
-	settle(tt)
+	pxgDone(t, a, tt)
 	if len(fk.list) != 0 || fk.def != "" {
 		t.Fatalf("not deleted: %v", fk.list)
 	}
@@ -334,7 +335,7 @@ func TestPxgRealCore(t *testing.T) {
 	if err := tt.Click("保存"); err != nil {
 		t.Fatal(err)
 	}
-	settle(tt)
+	pxgDone(t, a, tt)
 	cfg := a.Core.ProxyConfig()
 	if a.pxg.edit != nil || len(cfg.Proxies) != 1 || cfg.Default != cfg.Proxies[0].ID || cfg.Mode != "custom" || !a.Core.ProxyHasPassword(cfg.Proxies[0].ID) {
 		t.Fatalf("not saved: %+v err=%q", cfg, e.err)
@@ -369,7 +370,7 @@ func TestPxgRealCore(t *testing.T) {
 	if err := tt.Click("确认删除"); err != nil {
 		t.Fatal(err)
 	}
-	settle(tt)
+	pxgDone(t, a, tt)
 	if sv, _ := a.Core.Server("la-backup"); sv.ProxyID != "" || len(a.Core.ProxyConfig().Proxies) != 0 || a.Core.ProxyConfig().Mode != "system" {
 		t.Fatalf("after delete: %q %+v", sv.ProxyID, a.Core.ProxyConfig())
 	}
@@ -382,5 +383,165 @@ func pxgSetServerProxy(t *testing.T, a *App, id, proxyID string) {
 	sv.ProxyID = proxyID
 	if _, err := a.Core.SaveServer(t.Context(), sv, core.Credentials{}); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// slowPxg is a proxy service whose keychain does not answer: Save and Delete wait until release is closed.
+type slowPxg struct {
+	*pxgFake
+	release chan struct{}
+	saves   int
+}
+
+func (s *slowPxg) Save(p pxgProxy, password string, clear bool) (string, error) {
+	<-s.release
+	s.mu.Lock()
+	s.saves++
+	s.mu.Unlock()
+	return s.pxgFake.Save(p, password, clear)
+}
+
+func (s *slowPxg) Delete(id string) error {
+	<-s.release
+	return s.pxgFake.Delete(id)
+}
+
+func slowPxgSetup(t *testing.T) (*App, *slowPxg, *ui.Tester) {
+	t.Helper()
+	a, fk, tt := pxgSetup(t, 1100, 720)
+	fk.mode = pxgModeCustom
+	sp := &slowPxg{pxgFake: fk, release: make(chan struct{})}
+	a.px = sp
+	settle(tt)
+	return a, sp, tt
+}
+
+// Saving a proxy writes the keychain, which may not answer (a locked keyring waiting for its unlock dialog): the
+// click comes back at once, the window shows 保存中… and stays usable, a second click does not save twice, and the
+// window closes when the save is done.
+func TestPxgSaveDoesNotStandStill(t *testing.T) {
+	a, sp, tt := slowPxgSetup(t)
+	if err := tt.Click("添加代理"); err != nil {
+		t.Fatal(err)
+	}
+	settle(tt)
+	e := a.pxg.edit
+	e.p.Name, e.p.Host, e.port, e.password = "东京出口", "10.0.0.2", 1081, "s3cret"
+	t0 := time.Now()
+	if err := tt.Click("保存"); err != nil {
+		t.Fatal(err)
+	}
+	if d := time.Since(t0); d > time.Second {
+		t.Fatalf("the click took %v: the window stood still for that long", d)
+	}
+	settle(tt)
+	if !e.busy || !tt.HasText("保存中…") || a.pxg.edit != e {
+		t.Fatalf("busy %v, the window %v: %q", e.busy, a.pxg.edit == e, tt.Texts())
+	}
+	shot(t, tt, "pxg-saving")
+	if err := tt.Click("保存中…"); err != nil { // a second click while it waits
+		t.Fatal(err)
+	}
+	settle(tt)
+	if err := tt.Click("取消"); err != nil || a.pxg.edit != nil { // the window can still be closed
+		t.Fatalf("cancel: %v, window %v", err, a.pxg.edit)
+	}
+	close(sp.release) // the keychain answers
+	pumpUntil(t, a, tt, "the save to end", func() bool { return !e.busy })
+	settle(tt)
+	sp.mu.Lock()
+	saves := sp.saves
+	sp.mu.Unlock()
+	if saves != 1 || len(sp.list) != 1 || sp.list[0].Name != "东京出口" {
+		t.Fatalf("saved %d times: %+v", saves, sp.list)
+	}
+	if a.pxg.edit != nil {
+		t.Fatal("a closed window came back")
+	}
+}
+
+// The window closes by itself when the save is done and it is still open.
+func TestPxgSaveClosesTheWindowWhenDone(t *testing.T) {
+	a, sp, tt := slowPxgSetup(t)
+	if err := tt.Click("添加代理"); err != nil {
+		t.Fatal(err)
+	}
+	settle(tt)
+	e := a.pxg.edit
+	e.p.Name, e.p.Host, e.port = "A", "10.0.0.3", 1080
+	if err := tt.Click("保存"); err != nil {
+		t.Fatal(err)
+	}
+	settle(tt)
+	if a.pxg.edit != e {
+		t.Fatal("the window closed before the save was done")
+	}
+	close(sp.release)
+	pxgDone(t, a, tt)
+	if a.pxg.edit != nil || len(sp.list) != 1 || tt.HasText("保存中…") {
+		t.Fatalf("window %v, list %v", a.pxg.edit, sp.list)
+	}
+}
+
+// A save that fails shows its error in the window, which stays open for another try.
+func TestPxgSaveFailureShowsInTheWindow(t *testing.T) {
+	a, fk, tt := pxgSetup(t, 1100, 720)
+	fk.mode = pxgModeCustom
+	fail := &failingPxg{pxgFake: fk}
+	a.px = fail
+	settle(tt)
+	if err := tt.Click("添加代理"); err != nil {
+		t.Fatal(err)
+	}
+	settle(tt)
+	e := a.pxg.edit
+	e.p.Name, e.p.Host, e.port = "A", "10.0.0.3", 1080
+	if err := tt.Click("保存"); err != nil {
+		t.Fatal(err)
+	}
+	pxgDone(t, a, tt)
+	if a.pxg.edit != e || e.busy || e.err == "" {
+		t.Fatalf("window %v busy %v err %q", a.pxg.edit == e, e.busy, e.err)
+	}
+	if !tt.HasText(e.err) || tt.HasText("保存中…") {
+		t.Fatalf("the error is not shown, or the window still says it saves: %q", tt.Texts())
+	}
+}
+
+type failingPxg struct{ *pxgFake }
+
+func (f *failingPxg) Save(pxgProxy, string, bool) (string, error) {
+	return "", errors.New("keychain: access denied")
+}
+
+// Deleting a proxy deletes its password from the keychain, which may not answer: the click comes back at once, a
+// second click does not delete twice, and the proxy goes when the keychain answers.
+func TestPxgDeleteDoesNotStandStill(t *testing.T) {
+	a, sp, tt := slowPxgSetup(t)
+	close(sp.release) // the first save goes through at once
+	sp.pxgFake.Save(pxgProxy{Name: "X", Host: "10.0.0.9", Port: 1080, Kind: pxgSocks5, SSH: true}, "", false)
+	sp.release = make(chan struct{}) // from now on the keychain does not answer
+	tt.Advance(time.Second)
+	settle(tt)
+	if err := tt.Click("删除"); err != nil {
+		t.Fatal(err)
+	}
+	settle(tt)
+	t0 := time.Now()
+	if err := tt.Click("确认删除"); err != nil {
+		t.Fatal(err)
+	}
+	if d := time.Since(t0); d > time.Second {
+		t.Fatalf("the click took %v: the window stood still for that long", d)
+	}
+	settle(tt)
+	if a.pxg.deleting == "" || len(sp.list) != 1 {
+		t.Fatalf("deleting %q, list %v", a.pxg.deleting, sp.list)
+	}
+	a.pxgDelete(sp, a.pxg.deleting) // a second delete while the first waits: nothing
+	close(sp.release)
+	pxgDone(t, a, tt)
+	if len(sp.list) != 0 || a.pxg.deleting != "" {
+		t.Fatalf("list %v, deleting %q", sp.list, a.pxg.deleting)
 	}
 }

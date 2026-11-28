@@ -243,7 +243,7 @@ func pxeAdd(t *testing.T, a *App, tt *ui.Tester, name string, kind int, addr, us
 	if err := tt.Click("保存"); err != nil {
 		t.Fatal(err)
 	}
-	settle(tt)
+	pxgDone(t, a, tt)
 	if a.pxg.edit != nil {
 		t.Fatalf("not saved: %s", e.err)
 	}
@@ -376,7 +376,7 @@ func TestPxeSocks5SSHFlow(t *testing.T) {
 	if err := tt.Click("保存"); err != nil {
 		t.Fatal(err)
 	}
-	settle(tt)
+	pxgDone(t, a, tt)
 	if sv, _ := pxeServer(a, "via-socks"); sv.ProxyID != "" {
 		t.Fatalf("still on the proxy: %+v", sv)
 	}
@@ -444,7 +444,7 @@ func TestPxeHTTPProxyAndDelete(t *testing.T) {
 	if err := tt.Click("确认删除"); err != nil {
 		t.Fatal(err)
 	}
-	settle(tt)
+	pxgDone(t, a, tt)
 	if sv, _ := pxeServer(a, "via-http"); sv.ProxyID != "" {
 		t.Fatalf("server still on the proxy: %+v", sv)
 	}

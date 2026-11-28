@@ -56,8 +56,15 @@ func (c *Core) SetProxyPassword(id, pw string) error {
 	return c.Proxy.SetPassword(id, pw)
 }
 
-// ProxyHasPassword reports whether a proxy has a stored password.
+// ProxyHasPassword reports whether a proxy has a stored password. It may wait for the keychain.
 func (c *Core) ProxyHasPassword(id string) bool { return c.Proxy.HasPassword(id) }
+
+// ProxyHasPasswordNow is ProxyHasPassword for the interface's thread: it does not wait for the keychain (see
+// netproxy.Manager.HasPasswordNow), and repaint is called when an answer that was not known arrives.
+func (c *Core) ProxyHasPasswordNow(id string, repaint func()) bool {
+	has, _ := c.Proxy.HasPasswordNow(id, repaint)
+	return has
+}
 
 // ProxyUsers lists the servers whose SSH connection goes through the proxy.
 func (c *Core) ProxyUsers(ctx context.Context, id string) ([]store.Server, error) {

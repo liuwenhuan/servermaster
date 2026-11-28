@@ -39,13 +39,14 @@ type pxgEdit struct {
 
 // pxgState is everything the page keeps.
 type pxgState struct {
-	edit    *pxgEdit
-	tests   map[string]*pxgTestState
-	arm     string // proxy whose deletion waits for the second click
-	srv     string // alias of the server the SSH test goes to
-	modeIdx int
-	custom  bool // the custom list is shown although the service has no default proxy yet (it needs one)
-	err     string
+	edit     *pxgEdit
+	tests    map[string]*pxgTestState
+	arm      string // proxy whose deletion waits for the second click
+	deleting string // proxy being deleted in the background
+	srv      string // alias of the server the SSH test goes to
+	modeIdx  int
+	custom   bool // the custom list is shown although the service has no default proxy yet (it needs one)
+	err      string
 }
 
 func (a *App) pxgTest(id string) *pxgTestState {
@@ -203,11 +204,7 @@ func (a *App) pxgRow(c *ui.Context, tk *Tokens, api proxyBackend, p pxgProxy, is
 			if dangerButton(c.Key("pxg-x-"+p.ID), tk, label, armed).Clicked() {
 				if armed {
 					a.pxg.arm = ""
-					if err := api.Delete(p.ID); err != nil {
-						a.pxg.err = err.Error()
-					} else {
-						a.pxgServersChanged()
-					}
+					a.pxgDelete(api, p.ID)
 				} else {
 					a.pxg.arm = p.ID
 				}
@@ -294,28 +291,71 @@ func (a *App) pxgSaveEdit(e *pxgEdit) {
 	if e.isNew || e.replacePw {
 		pw = e.password
 	}
-	api := a.proxyAPI()
-	var released []string // servers that go direct because SSH is switched off
-	if e.wasSSH && !p.SSH {
-		released = api.ServersUsing(p.ID)
-	}
-	id, err := api.Save(p, pw, e.clearPw)
-	if err != nil {
-		e.err = pxgErr(err.Error())
+	if e.busy {
 		return
 	}
-	if a.pxg.custom || (api.Mode() == pxgModeCustom && api.Default() == "") {
-		if err := api.SetDefault(id); err != nil {
-			e.err = pxgErr(err.Error())
-			return
+	api := a.proxyAPI()
+	custom := a.pxg.custom
+	// Saving writes the keychain (a password) and may have to wait for it: a locked keyring waits for its unlock
+	// dialog. It runs in the background, with the window showing 保存中…, not on the interface's thread.
+	e.busy, e.err = true, ""
+	go func() {
+		var released []string // servers that go direct because SSH is switched off
+		if e.wasSSH && !p.SSH {
+			released = api.ServersUsing(p.ID)
 		}
+		id, err := api.Save(p, pw, e.clearPw)
+		defaulted := false
+		if err == nil && (custom || (api.Mode() == pxgModeCustom && api.Default() == "")) {
+			defaulted = true
+			err = api.SetDefault(id)
+		}
+		a.update(func() { a.pxgSaved(e, released, defaulted && err == nil, err) })
+	}()
+}
+
+// pxgSaved is the end of pxgSaveEdit, on the interface's thread: the window closes, or shows what went wrong. The
+// window may have been closed meanwhile (取消, ×): then a failure shows on the page instead.
+func (a *App) pxgSaved(e *pxgEdit, released []string, defaulted bool, err error) {
+	e.busy = false
+	if err != nil {
+		if a.pxg.edit == e {
+			e.err = pxgErr(err.Error())
+		} else {
+			a.pxg.err = pxgErr(err.Error())
+		}
+		return
+	}
+	if defaulted {
 		a.pxg.custom = false
 	}
-	a.pxg.edit = nil
+	if a.pxg.edit == e {
+		a.pxg.edit = nil
+	}
 	if len(released) > 0 {
 		a.pxgServersChanged()
 		a.toastMsg = fmt.Sprintf(tr("%d 台服务器改为直连：%s"), len(released), strings.Join(released, "、"))
 	}
+}
+
+// pxgDelete deletes a proxy in the background (it deletes the password from the keychain, which may take as long as
+// the keychain does) and shows the result on the interface's thread.
+func (a *App) pxgDelete(api proxyBackend, id string) {
+	if a.pxg.deleting != "" {
+		return
+	}
+	a.pxg.deleting, a.pxg.err = id, ""
+	go func() {
+		err := api.Delete(id)
+		a.update(func() {
+			a.pxg.deleting = ""
+			if err != nil {
+				a.pxg.err = err.Error()
+				return
+			}
+			a.pxgServersChanged()
+		})
+	}()
 }
 
 // pxgServersChanged re-reads the servers after the proxy service sent some of them back to a direct connection.
@@ -360,7 +400,11 @@ func (a *App) pxgEditWindow(c *ui.Context, tk *Tokens, w, h float32) {
 					if smallButton(c, tk, tr("取消"), nil).Clicked() {
 						a.pxg.edit = nil
 					}
-					if accentButton(c, tk, tr("保存"), nil).Clicked() {
+					label := tr("保存")
+					if e.busy {
+						label = tr("保存中…")
+					}
+					if accentButton(c, tk, label, nil).Clicked() && !e.busy {
 						a.pxgSaveEdit(e)
 					}
 				})
