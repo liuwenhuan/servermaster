@@ -370,6 +370,9 @@ func (m *Monitor) apply(id string, l *loop, c remote.Collect) {
 }
 
 func (m *Monitor) fail(id string, l *loop, err error) {
+	if errors.Is(err, sshx.ErrDropped) { // the user reset the connection (重连) while it was being made: not the server's
+		return // failure; the poll that reset asks for follows at once
+	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	s := &l.snap

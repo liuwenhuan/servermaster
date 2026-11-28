@@ -198,14 +198,28 @@ func Dial(ctx context.Context, t Target, hk HostKeys) (*ssh.Client, error) {
 	if dl, ok := ctx.Deadline(); ok {
 		conn.SetDeadline(dl)
 	}
+	// The handshake does not look at ctx: a cancel (the user asked to reconnect, Pool.Drop) closes the connection
+	// under it, so that it ends at once and not when the deadline comes.
+	stop := context.AfterFunc(ctx, func() { conn.Close() })
 	c, chans, reqs, err := ssh.NewClientConn(conn, t.addr(), cfg)
 	release()
 	if err != nil {
+		stop()
 		conn.Close()
 		if jump != nil {
 			jump.Close()
 		}
-		return nil, err
+		if errors.Is(ctx.Err(), context.Canceled) {
+			return nil, ctx.Err()
+		}
+		return nil, err // a deadline's own error says more (i/o timeout) than "context deadline exceeded"
+	}
+	if !stop() { // cancelled just as the handshake ended: the connection is closed already
+		c.Close()
+		if jump != nil {
+			jump.Close()
+		}
+		return nil, ctx.Err()
 	}
 	conn.SetDeadline(time.Time{})
 	client := ssh.NewClient(c, chans, reqs)

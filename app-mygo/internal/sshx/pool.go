@@ -20,15 +20,28 @@ type Pool struct {
 	stop  chan struct{}
 }
 
+// entry is the connection to one server. Two locks, so that no one waits for the network:
+//   - mu guards the fields below and is only ever held for a moment: never while dialing, probing or waiting for a
+//     connection to answer. Drop, Retry, Hold, Failures and the idle reaper take it, and some of them run on the
+//     interface's thread (the 重连 button), so they must not stand behind a dial that takes seconds to give up.
+//   - dial makes the callers of Client for the same server go one at a time (one dial, not several); it is held for
+//     as long as the dial or the liveness check takes.
 type entry struct {
+	dial sync.Mutex
+
 	mu       sync.Mutex
 	client   *ssh.Client
 	lastUse  time.Time
 	failures int
 	nextTry  time.Time
 	lastErr  error
-	holds    int // open terminals on this connection
+	holds    int                // open terminals on this connection
+	cancel   context.CancelFunc // ends the dial in progress, if any (Drop)
+	dropped  bool               // Drop was called: this entry is out of the pool and is not dialed or kept any more
 }
+
+// ErrDropped is what a dial gets when the connection was reset by Drop while it was being made.
+var ErrDropped = errors.New("the connection was reset")
 
 // NewPool creates a pool and starts its idle reaper.
 func NewPool(hk HostKeys) *Pool { return newPool(hk, 5*time.Minute, time.Minute) }
@@ -63,7 +76,8 @@ func (p *Pool) Failures(id string) int {
 	return e.failures
 }
 
-// Client returns a live connection to t, dialing if needed.
+// Client returns a live connection to t, dialing if needed. It does not hold the entry's state lock while it waits
+// for the network (see entry), so Drop ends a dial in progress at once.
 func (p *Pool) Client(ctx context.Context, t Target) (*ssh.Client, error) {
 	p.mu.Lock()
 	e := p.conns[t.ID]
@@ -73,13 +87,19 @@ func (p *Pool) Client(ctx context.Context, t Target) (*ssh.Client, error) {
 	}
 	p.mu.Unlock()
 
+	e.dial.Lock()
+	defer e.dial.Unlock()
 	e.mu.Lock()
-	defer e.mu.Unlock()
 	e.lastUse = time.Now()
-	if e.client != nil {
+	cl, dropped := e.client, e.dropped
+	e.mu.Unlock()
+	if dropped {
+		return nil, ErrDropped
+	}
+	if cl != nil {
 		// A connection that is missing its probes is left to its keepalive, which closes it or finds it answering
 		// again; until then nothing new waits on it.
-		if Suspect(e.client) {
+		if Suspect(cl) {
 			return nil, ErrNotAnswering
 		}
 		// Cheap liveness check: a dead transport fails at once, and one that does not answer in time (the network
@@ -88,21 +108,48 @@ func (p *Pool) Client(ctx context.Context, t Target) (*ssh.Client, error) {
 		if dl, ok := ctx.Deadline(); ok {
 			wait = min(wait, max(time.Until(dl), 0))
 		}
-		alive, closed := answers(e.client, wait)
+		alive, closed := answers(cl, wait)
 		if alive {
-			return e.client, nil
+			return cl, nil
 		}
 		if !closed {
-			Probe(e.client)
+			Probe(cl)
 			return nil, ErrNotAnswering
 		}
-		e.client.Close()
-		e.client = nil
+		cl.Close()
+		e.mu.Lock()
+		if e.client == cl {
+			e.client = nil
+		}
+		e.mu.Unlock()
 	}
-	if time.Now().Before(e.nextTry) {
-		return nil, &ErrBackoff{Until: e.nextTry, Last: e.lastErr}
+	e.mu.Lock()
+	next, last := e.nextTry, e.lastErr
+	e.mu.Unlock()
+	if time.Now().Before(next) {
+		return nil, &ErrBackoff{Until: next, Last: last}
 	}
-	c, err := Dial(ctx, t, p.HostKeys)
+	dctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	e.mu.Lock()
+	if e.dropped {
+		e.mu.Unlock()
+		return nil, ErrDropped
+	}
+	e.cancel = cancel
+	e.mu.Unlock()
+
+	c, err := Dial(dctx, t, p.HostKeys)
+
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.cancel = nil
+	if e.dropped { // reset while dialing: not a failure of the server, and nothing is kept
+		if err == nil {
+			go c.Close()
+		}
+		return nil, ErrDropped
+	}
 	if err != nil {
 		e.failures++
 		e.lastErr = err
@@ -172,18 +219,27 @@ func (p *Pool) Exec(ctx context.Context, t Target, command string, stdin []byte,
 	return Exec(ctx, c, command, stdin, onOutput, !t.Windows)
 }
 
-// Drop closes and forgets the connection to a server (after its settings change).
+// Drop closes and forgets the connection to a server (after its settings change, or the user asked to reconnect). It
+// ends a dial in progress and returns at once: it is called on the interface's thread, and closing a connection
+// that does not answer is left to the background.
 func (p *Pool) Drop(id string) {
 	p.mu.Lock()
 	e := p.conns[id]
 	delete(p.conns, id)
 	p.mu.Unlock()
-	if e != nil {
-		e.mu.Lock()
-		if e.client != nil {
-			e.client.Close()
-		}
-		e.mu.Unlock()
+	if e == nil {
+		return
+	}
+	e.mu.Lock()
+	e.dropped = true
+	if e.cancel != nil {
+		e.cancel()
+	}
+	cl := e.client
+	e.client = nil
+	e.mu.Unlock()
+	if cl != nil {
+		go cl.Close()
 	}
 }
 
@@ -211,14 +267,21 @@ func (p *Pool) reap() {
 		case <-t.C:
 		}
 		p.mu.Lock()
+		es := make([]*entry, 0, len(p.conns))
 		for _, e := range p.conns {
+			es = append(es, e)
+		}
+		p.mu.Unlock() // the pool's lock is not held while the entries are looked at
+		for _, e := range es {
+			var idle *ssh.Client
 			e.mu.Lock()
 			if e.client != nil && e.holds == 0 && time.Since(e.lastUse) > p.Idle {
-				e.client.Close()
-				e.client = nil
+				idle, e.client = e.client, nil
 			}
 			e.mu.Unlock()
+			if idle != nil {
+				idle.Close()
+			}
 		}
-		p.mu.Unlock()
 	}
 }
