@@ -29,11 +29,14 @@ func (a *App) overview(c *ui.Context, tk *Tokens, w float32) {
 	a.bodyPrev, a.bodies = a.bodies, map[string]ui.Rect{}
 	vis := a.visible()
 	groups := a.sortedGroups(vis)
+	_, winH := c.Size()
+	a.centerID = a.centerTarget(a.mainWidth(w), winH)
 	ui.Column(c).Shrink(0).Children(func() {
 		a.attentionBar(c, tk)
 		a.toolRow(c, tk, a.mainWidth(w))
 	})
 	sc := ui.Scroll(c).Grow(1).Basis(0)
+	a.ovView = sc.Bounds()          // where the list scrolls (tests check the docked host's card is in its middle)
 	a.attn.listHover = sc.Hovered() // the 需要处理 banner holds back while the user points here
 	sc.Children(func() {
 		col := ui.Column(c).Padding(4, 14, 18, 14).Gap(8)
@@ -371,6 +374,7 @@ func (a *App) card(c *ui.Context, tk *Tokens, s store.Server, i int) {
 	}
 
 	lifted := a.dragStep(c, card, s)
+	a.keepCentered(card, s.ID)
 	th, tg, after := a.dropTarget()
 	mark := th == s.ID && !a.dnd.whole // a host is dropped here
 	if lifted {
@@ -438,8 +442,13 @@ func (a *App) card(c *ui.Context, tk *Tokens, s store.Server, i int) {
 		if nocred {
 			a.credNotice(c, tk, s, sn)
 		} else if off {
+			busy := a.reconnecting(s.ID)
 			ui.Row(c).Gap(8).Padding(10).Radius(8).Background(tk.BadWeak).Children(func() {
-				ui.Icon(c, iInfo).FontSize(14).TextColor(tk.Bad)
+				if busy {
+					runIndicator(c, tk)
+				} else {
+					ui.Icon(c, iInfo).FontSize(14).TextColor(tk.Bad)
+				}
 				msg := tr("无法连接")
 				if !sn.LastSeen.IsZero() {
 					msg = fmt.Sprintf(tr("%s无响应"), ago(time.Since(sn.LastSeen)))
@@ -448,12 +457,19 @@ func (a *App) card(c *ui.Context, tk *Tokens, s store.Server, i int) {
 					msg = tr("服务器拒绝了登录")
 				}
 				ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-					ui.Text(c, msg).FontSize(12.5).TextColor(tk.Bad).FontWeight(600)
+					if busy { // the state of the click, in the place of the old verdict; the reason it went down stays below
+						ui.Text(c, tr("正在重连…")).FontSize(12.5).TextColor(tk.Warn).FontWeight(600)
+					} else {
+						ui.Text(c, msg).FontSize(12.5).TextColor(tk.Bad).FontWeight(600)
+					}
 					ui.Text(c, shortErr(sn.Err)).FontSize(11).TextColor(tk.Muted).MaxLines(2)
 				})
-				if a.ops(ui.Button(c, tr("重连")).Height(26)).Clicked() && !a.viewOnly() {
-					a.Core.Pool.Drop(s.ID)
-					a.Core.Monitor.Refresh(s.ID)
+				rb := a.ops(ui.Button(c, tr("重连")).Height(26).Shrink(0))
+				if busy {
+					rb.Disabled(true)
+				}
+				if rb.Clicked() && !busy && !a.viewOnly() {
+					a.reconnect(c, s.ID)
 				}
 			})
 		} else {
@@ -478,7 +494,7 @@ func (a *App) card(c *ui.Context, tk *Tokens, s store.Server, i int) {
 				a.askServer(s.ID)
 			}
 			if a.ops(a.iconButton(c, tk, iTerm, "", tr("打开终端"), false, 0)).Clicked() {
-				a.openTerminal(s.ID)
+				a.openTerminalOn(s.ID)
 			}
 			a.fmButton(c, tk, s.ID)
 			if s.OSFamily == "windows" && a.ops(a.iconButton(c, tk, iRdp, "", tr("用远程桌面客户端打开"), false, 0)).Clicked() {
@@ -504,6 +520,24 @@ func (a *App) toggleSel(id string) {
 	} else {
 		a.sel[id] = true
 	}
+}
+
+// selectOnly makes one host the whole selection: opening a terminal, the assistant or the details from a card or a row
+// leaves that card selected and every other one not.
+func (a *App) selectOnly(id string) {
+	if a.viewOnly() {
+		return
+	}
+	if len(a.sel) == 1 && a.sel[id] {
+		return
+	}
+	a.sel = map[string]bool{id: true}
+}
+
+// openTerminalOn opens a terminal from one host's card or row and selects that host alone.
+func (a *App) openTerminalOn(id string) {
+	a.selectOnly(id)
+	a.openTerminal(id)
 }
 
 func (a *App) openDetail(id string) {
@@ -647,6 +681,7 @@ func (a *App) moreMenu(c *ui.Context, tk *Tokens, s store.Server) {
 			}
 		}
 		if m.Item(tr("查看详情")).Icon(menuIcon(iInfo)).Disabled(multi).Chosen() {
+			a.selectOnly(s.ID)
 			a.openDetail(s.ID)
 		}
 		if a.isPhone() && m.Item(tr("用外部 SSH 应用打开")).Icon(menuIcon(iExternal)).Subtitle(tr("Termux、ConnectBot 等")).Disabled(multi || a.viewOnly()).Chosen() {
@@ -862,8 +897,9 @@ func shortErr(s string) string {
 // which case it connects to that host.
 func (a *App) clickHost(id string) {
 	if a.terms != nil && a.terms.waiting && len(a.terms.tabs) == 0 {
-		a.openTerminal(id)
+		a.openTerminalOn(id)
 		return
 	}
+	a.selectOnly(id)
 	a.openDetail(id)
 }

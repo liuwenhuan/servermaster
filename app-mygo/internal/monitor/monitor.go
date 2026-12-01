@@ -54,6 +54,7 @@ type Snapshot struct {
 	Cred      string // "password" or "key" when Status is NoCred
 	AuthFail  bool   // the last failure was the server refusing the credentials (not a network problem)
 	HasRates  bool   // false until two samples exist
+	Polls     uint64 // how many polls have finished (a reconnect waits for this to grow)
 }
 
 // Thresholds decide Warn. Zero values disable a check.
@@ -94,6 +95,7 @@ type loop struct {
 	prev   *remote.Collect
 	family remote.Family
 	hot    hotState // which thresholds are crossed, with hysteresis (see judge)
+	busy   bool     // a poll is running
 }
 
 // hotState remembers which warnings are on, so a value hovering around a threshold does not turn the warning on and
@@ -200,6 +202,14 @@ func (m *Monitor) SetFocus(id string) {
 // Refresh polls a server now.
 func (m *Monitor) Refresh(id string) { m.SetFocusKeep(id) }
 
+// Polling reports whether a poll of the server is running right now: its result predates a reconnect asked for now.
+func (m *Monitor) Polling(id string) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	l, ok := m.loops[id]
+	return ok && l.busy
+}
+
 // SetFocusKeep wakes a server's loop without changing focus.
 func (m *Monitor) SetFocusKeep(id string) {
 	m.mu.Lock()
@@ -265,6 +275,7 @@ func (m *Monitor) poll(ctx context.Context, id string, l *loop) {
 	m.mu.Lock()
 	family := l.family
 	needSys := l.snap.Sysinfo == nil
+	l.busy = true
 	m.mu.Unlock()
 
 	err := func() error {
@@ -314,6 +325,8 @@ func (m *Monitor) poll(ctx context.Context, id string, l *loop) {
 		m.fail(id, l, err)
 	}
 	m.mu.Lock()
+	l.busy = false
+	l.snap.Polls++
 	snap := clone(l.snap)
 	m.mu.Unlock()
 	if m.cfg.OnUpdate != nil {

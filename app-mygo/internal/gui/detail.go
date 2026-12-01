@@ -93,7 +93,7 @@ func (a *App) detailSheet(c *ui.Context, tk *Tokens, width float32, docked bool)
 						termLabel = tr("终端")
 					}
 					if a.ops(ui.Button(c, termLabel).Grow(1).Basis(0).MinWidth(0).PaddingX(6)).Clicked() {
-						a.openTerminal(s.ID)
+						a.openTerminalOn(s.ID)
 					}
 					why := a.fmBlocked(s.ID)
 					files := a.ops(ui.Button(c, tr("传文件")).Grow(1).Basis(0).MinWidth(0).PaddingX(6))

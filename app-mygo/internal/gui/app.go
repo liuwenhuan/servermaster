@@ -158,6 +158,15 @@ type App struct {
 	geom             winGeom            // the main window's bounds and screen; tests replace it (termdock_grow.go)
 	winZoom          float32            // the interface zoom of the last frame
 	minW             int                // the minimum width (layout units) last set: wider while terminals are docked
+	lastMainW        float32            // the overview's width at the last frame (keeps the docked host in the middle while it changes)
+	ovView           ui.Rect            // the overview's scroll area, as laid out last
+	lastWinH         float32            // the window's height at the last frame
+	lastOvW, lastOvH float32            // the list's size at the last frame
+	lastDocked       string             // the host beside the panel at the last frame
+	centerUntil      time.Time          // the host stays centered until then (the overview's size changed shortly before)
+	centerID         string             // the host whose card or row is lined up in the middle of the overview this frame
+	recon            map[string]*reconState
+	reconnectFn      func(id string) bool // drops the connection and polls again; says whether a poll was already running (tests replace it)
 
 	mu      sync.Mutex
 	pending map[string]monitor.Snapshot
@@ -228,6 +237,7 @@ func (a *App) apply(batch map[string]monitor.Snapshot) {
 	for id, s := range batch {
 		prev, seen := a.snaps[id]
 		a.snaps[id] = s
+		a.reconnectSeen(id, s)
 		if !seen || prev.Status == s.Status {
 			continue
 		}
@@ -817,5 +827,6 @@ func (a *App) openAssistant(sc assistant.Scope) {
 }
 
 func (a *App) askServer(id string) {
+	a.selectOnly(id)
 	a.openAssistant(assistant.Scope{Kind: assistant.ScopeServer, IDs: []string{id}})
 }

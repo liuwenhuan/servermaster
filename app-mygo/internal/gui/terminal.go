@@ -77,6 +77,7 @@ type TermWindow struct {
 	// own. That is what opening one does while the app is maximized. dockW is the width the user dragged it to.
 	docked bool
 	dockW  float32
+	split  bool // the divider of the docked pane is being dragged
 	// waiting: the terminals were opened with no host chosen; the next host clicked in the overview connects.
 	waiting bool
 	docking bool // a move of the window into the main window is queued
@@ -441,6 +442,7 @@ func (tw *TermWindow) dockView(c *ui.Context, total float32) {
 	tk := &dark
 	edge := ui.Box(c.Key("term-split")).Width(dockSplitW).Shrink(0).Cursor(ui.CursorResizeEW).Background(tk.TermLine).Label(tr("拖动调整终端宽度"))
 	w := tw.dockWidth(total)
+	_, _, tw.split = edge.Dragged()
 	if dx, _, ok := edge.Dragged(); ok && dx != 0 {
 		// A drag starts from what is shown and becomes the width the user chose.
 		w = max(dockMinW, min(w-dx, total-dockMainW))

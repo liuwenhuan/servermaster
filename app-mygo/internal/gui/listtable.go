@@ -226,6 +226,7 @@ func (a *App) listRow(c *ui.Context, tk *Tokens, s store.Server, i int, cols []l
 		r.Background(tk.Sunken.Alpha(0.6))
 	}
 	lifted := a.dragStep(c, r, s)
+	a.keepCentered(r, s.ID)
 	th, _, after := a.dropTarget()
 	if lifted {
 		r.Opacity(0)
@@ -269,6 +270,8 @@ func (a *App) listRow(c *ui.Context, tk *Tokens, s store.Server, i int, cols []l
 				ui.Text(c, hostPort(s)).Font(fontMono).FontSize(11.5).TextColor(tk.Muted).SingleLine().MinWidth(0)
 				if sn.Status == monitor.NoCred && !slices.ContainsFunc(cols, func(l listColumn) bool { return l.key == "cpu" }) {
 					a.credPill(c, tk, s, sn) // a narrow list has no status column: the badge goes beside the name
+				} else if off && sn.Status != monitor.NoCred && a.reconnecting(s.ID) && !slices.ContainsFunc(cols, func(l listColumn) bool { return l.key == "cpu" }) {
+					a.reconnectPill(c, tk)
 				}
 			})
 			sub := osLabel(sn, s)
@@ -289,6 +292,8 @@ func (a *App) listRow(c *ui.Context, tk *Tokens, s store.Server, i int, cols []l
 						switch {
 						case sn.Status == monitor.NoCred:
 							a.credPill(c, tk, s, sn)
+						case a.reconnecting(s.ID):
+							a.reconnectPill(c, tk)
 						case sn.AuthFail:
 							ui.Text(c, tr("认证失败")).FontSize(11).FontWeight(600).Padding(1, 7).Radius(999).Background(tk.BadWeak).TextColor(tk.Bad).SingleLine()
 						default:
@@ -355,7 +360,7 @@ func (a *App) listRow(c *ui.Context, tk *Tokens, s store.Server, i int, cols []l
 				a.askServer(s.ID)
 			}
 			if a.iconButton(c, tk, iTerm, "", tr("打开终端"), false, 0).Clicked() {
-				a.openTerminal(s.ID)
+				a.openTerminalOn(s.ID)
 			}
 			if files {
 				a.fmButton(c, tk, s.ID)
