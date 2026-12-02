@@ -2,6 +2,8 @@ package gui
 
 import (
 	"github.com/egoist/mygo/ui"
+
+	terminal "github.com/vpsmaster/app-mygo/internal/termui"
 )
 
 // termMenu is the menu a secondary click opened in a terminal in a tmux session (termmouse.go): where it was, what
@@ -49,7 +51,7 @@ func (tw *TermWindow) termMenu(c *ui.Context, tk *Tokens, t *termTab, tv ui.Elem
 	}
 	var x, y float32
 	if term := t.getTerm(); term != nil {
-		cols, rows := term.Size()
+		cols, rows := terminal.GridSize(term)
 		if b := tv.Bounds(); cols > 0 && rows > 0 {
 			x = (float32(m.at.col) - 0.5) * b.W / float32(cols)
 			y = (float32(m.at.row) - 0.5) * b.H / float32(rows)
@@ -59,7 +61,7 @@ func (tw *TermWindow) termMenu(c *ui.Context, tk *Tokens, t *termTab, tv ui.Elem
 	anchor.PopoverMenuButton(func(menu *ui.Menu) {
 		if menu.Item(tr("粘贴")).Disabled(m.text == "").Chosen() {
 			if term := t.getTerm(); term != nil {
-				term.Paste(m.text)
+				terminal.PasteText(term, m.text)
 			}
 		}
 		menu.Separator()

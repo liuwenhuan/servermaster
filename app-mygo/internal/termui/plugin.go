@@ -51,3 +51,10 @@ func Selection(*Terminal) string { return "" }
 
 // Paste types text into the terminal.
 func Paste(term *Terminal, text string) { term.Send([]byte(text)) }
+
+// PasteText pastes text as the terminal's own paste does: bracketed when the program asked for it, so that several
+// lines are not run one by one (Paste above types it, for the phone's key row).
+func PasteText(term *Terminal, text string) { term.Paste(text) }
+
+// GridSize is the columns and rows of the terminal's grid.
+func GridSize(term *Terminal) (cols, rows int) { return term.Size() }

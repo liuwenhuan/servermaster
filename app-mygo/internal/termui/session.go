@@ -242,6 +242,9 @@ func (s *Session) Paste(text string) {
 	_ = s.page.Eval("__t.paste(" + string(j) + ")")
 }
 
+// Grid is the columns and rows of the page's grid (0, 0 until the page has said).
+func (s *Session) Grid() (cols, rows int) { return s.size.Size() }
+
 // SetFont changes the page's font.
 func (s *Session) SetFont(family string, size float32) {
 	j, _ := json.Marshal(CSSFamily(family))
@@ -282,6 +285,13 @@ type sizeGate struct {
 
 func newSizeGate(wait time.Duration, fn func(c, r int)) *sizeGate {
 	return &sizeGate{wait: wait, fn: fn}
+}
+
+// Size is the latest size the page reported, settled or not.
+func (g *sizeGate) Size() (c, r int) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return g.c, g.r
 }
 
 func (g *sizeGate) Set(c, r int) {

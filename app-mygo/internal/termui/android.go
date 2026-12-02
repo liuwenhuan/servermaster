@@ -156,3 +156,9 @@ func Selection(t *Terminal) string { return t.s.Selection() }
 
 // Paste hands text to the page, which pastes it.
 func Paste(t *Terminal, text string) { t.s.Paste(text) }
+
+// PasteText pastes text as the terminal's own paste does (the page's: bracketed when the program asked for it).
+func PasteText(t *Terminal, text string) { t.s.Paste(text) }
+
+// GridSize is the columns and rows of the terminal's grid.
+func GridSize(t *Terminal) (cols, rows int) { return t.s.Grid() }
