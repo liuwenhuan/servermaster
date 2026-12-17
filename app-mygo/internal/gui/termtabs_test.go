@@ -2,41 +2,219 @@ package gui
 
 import (
 	"fmt"
+	"io"
+	"sort"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/ui"
 )
 
-// With more tabs than the strip can show, the active one is scrolled into view, and a list offers every tab.
-func TestManyTerminalTabsStayReachable(t *testing.T) {
+// The terminal window has no strip of tabs: it shows the one terminal on show, and the status bar's 终端 menu is the
+// only way to another.
+func TestTerminalsHaveNoTabStrip(t *testing.T) {
 	a := fixture(t)
 	tw := &TermWindow{app: a}
-	for i := 1; i <= 12; i++ {
+	for i := 1; i <= 3; i++ {
 		tw.tabs = append(tw.tabs, &termTab{id: i, serverID: "tokyo-web-01", title: fmt.Sprintf("server-number-%02d", i), err: "x"})
 	}
-	tw.active, tw.nextID = 11, 12
+	tw.active, tw.nextID = 2, 3
 	tt := ui.NewTester(tw.view, 640, 520)
 	settle(tt)
-	r, ok := tt.Find("server-number-12")
-	if !ok || r.X < 0 || r.X+r.W > 640 {
-		t.Fatalf("the active (last) tab is not in view: %+v ok=%v", r, ok)
+	if !tt.HasText("server-number-03") || tt.HasText("server-number-01") || tt.HasText("server-number-02") {
+		t.Fatalf("only the active terminal is named: %q", tt.Texts())
 	}
-	shot(t, tt, "term-tabs-12")
-	// the list: choose the first tab, and it is scrolled into view too
-	if err := tt.Click("全部标签（12）"); err != nil {
-		t.Fatal(err)
+	if tt.HasText("全部标签（3）") {
+		t.Fatal("the list of tabs is still there")
 	}
-	tt.Frame()
-	if err := tt.ChooseMenuItem("server-number-01"); err != nil {
+	// Ctrl+Tab no longer switches
+	tt.Key(ui.Ctrl, ui.KeyTab)
+	settle(tt)
+	if tw.active != 2 {
+		t.Fatalf("Ctrl+Tab switched to %d", tw.active)
+	}
+}
+
+// samePlace fails when a button is not where it was (the buttons of the terminal's bar stay put when the assistant opens
+// and closes: they move from the bar to the top of the assistant's column, at the same place).
+func samePlace(t *testing.T, what string, was, now ui.Rect) {
+	t.Helper()
+	if d := was.X - now.X; d > 1 || d < -1 || was.W != now.W {
+		t.Errorf("%s moved: was %+v, now %+v", what, was, now)
+	}
+	if d := was.Y - now.Y; d > 1 || d < -1 {
+		t.Errorf("%s moved: was %+v, now %+v", what, was, now)
+	}
+}
+
+// The assistant opened in a terminal window is a column beside the terminal, as tall as the window: the buttons of the
+// bar (助手, back into the app window, the window's own) are at the top of that column, where they were, and 助手 shows
+// pressed instead of the column saying it; a second click on it closes the assistant again.
+func TestTerminalAssistantSplitsTheWholeWindow(t *testing.T) {
+	a := fixture(t)
+	tw := &TermWindow{app: a}
+	tw.tabs = append(tw.tabs, &termTab{id: 1, serverID: "tokyo-web-01", title: "server-01", err: "x"})
+	tw.active, tw.nextID = 0, 1
+	tt := ui.NewTester(tw.view, 900, 520)
+	settle(tt)
+	names := []string{"助手", "嵌入应用窗口", "最小化", "最大化", "关闭"}
+	was := map[string]ui.Rect{}
+	for _, n := range names {
+		r := btnNamed(tt, n)
+		if len(r) != 1 {
+			t.Fatalf("before: %d buttons named %q", len(r), n)
+		}
+		was[n] = r[0]
+	}
+	tw.aiOpen = true
+	settle(tt)
+	shot(t, tt, "term-ai-split")
+	for _, n := range names {
+		r := btnNamed(tt, n)
+		if len(r) != 1 {
+			t.Fatalf("with the assistant: %d buttons named %q", len(r), n)
+		}
+		samePlace(t, n, was[n], r[0])
+	}
+	if n := len(btnNamed(tt, "关闭终端")) + len(btnNamed(tt, "关闭标签")) + len(btnNamed(tt, "关闭终端和助手")); n != 0 {
+		t.Errorf("a button to close the terminal or both (%d): the window's own close does it", n)
+	}
+	// the column starts at the top of the window, and the terminal's bar stops where it starts
+	chip, ok := tt.Find("仅 tokyo-web-01")
+	if !ok || chip.Y > 20 {
+		t.Fatalf("the assistant's header is not at the window's top: %+v ok=%v", chip, ok)
+	}
+	name, ok := tt.Find("server-01")
+	if !ok || name.X+name.W > chip.X {
+		t.Errorf("the terminal's bar runs under the assistant: %+v vs %+v", name, chip)
+	}
+	// a second click on the 助手 button closes the assistant only
+	btn := btnNamed(tt, "助手")[0]
+	tt.ClickAt(btn.X+btn.W/2, btn.Y+btn.H/2)
+	settle(tt)
+	if tw.aiOpen || len(tw.tabs) != 1 {
+		t.Errorf("after the second click: assistant open %v, %d terminals", tw.aiOpen, len(tw.tabs))
+	}
+	for _, n := range names {
+		r := btnNamed(tt, n)
+		if len(r) != 1 {
+			t.Fatalf("after: %d buttons named %q", len(r), n)
+		}
+		samePlace(t, n, was[n], r[0])
+	}
+	// and the first opens it again
+	btn = btnNamed(tt, "助手")[0]
+	tt.ClickAt(btn.X+btn.W/2, btn.Y+btn.H/2)
+	settle(tt)
+	if !tw.aiOpen {
+		t.Error("the assistant button did not open the assistant")
+	}
+}
+
+// dockedRig is the terminals docked in the main window with n terminals, the last on show, the dock w wide (0: its default).
+func dockedRig(t *testing.T, n int, w float32) (*App, *ui.Tester) {
+	t.Helper()
+	a, tt := swapRig(t, true)
+	tw := a.terms
+	for i := 2; i <= n; i++ {
+		tw.tabs = append(tw.tabs, &termTab{id: i, serverID: "tokyo-web-01", title: fmt.Sprintf("tokyo-web-%02d", i), err: "x"})
+	}
+	tw.active, tw.nextID, tw.dockW = n-1, n, w
+	settle(tt)
+	return a, tt
+}
+
+// Docked in the main window: 助手, the pop-out button and the close button stay where they are when the assistant opens
+// (the close button then closes the terminal on show and its assistant, and the terminals' own close-all is not there).
+func TestDockedTerminalAssistantKeepsTheButtonsInPlace(t *testing.T) {
+	a, tt := dockedRig(t, 1, 0)
+	tw := a.terms
+	was := map[string]ui.Rect{}
+	for _, n := range []string{"助手", "弹出为独立窗口", "关闭全部终端"} {
+		r := btnNamed(tt, n)
+		if len(r) != 1 {
+			t.Fatalf("before: %d buttons named %q", len(r), n)
+		}
+		was[n] = r[0]
+	}
+	tw.aiOpen = true
+	settle(tt)
+	shot(t, tt, "term-ai-docked")
+	for from, to := range map[string]string{"助手": "助手", "弹出为独立窗口": "弹出为独立窗口", "关闭全部终端": "关闭终端和助手"} {
+		r := btnNamed(tt, to)
+		if len(r) != 1 {
+			t.Fatalf("with the assistant: %d buttons named %q", len(r), to)
+		}
+		samePlace(t, to, was[from], r[0])
+	}
+	if n := len(btnNamed(tt, "关闭全部终端")); n != 0 {
+		t.Errorf("close-all is still there with the assistant open (%d)", n)
+	}
+	// 助手 closes the assistant, and the terminals' close-all is back
+	btn := btnNamed(tt, "助手")[0]
+	tt.ClickAt(btn.X+btn.W/2, btn.Y+btn.H/2)
+	settle(tt)
+	if tw.aiOpen || len(tw.tabs) != 1 || len(btnNamed(tt, "关闭全部终端")) != 1 {
+		t.Fatalf("after the second click: assistant open %v, %d terminals, close-all %d", tw.aiOpen, len(tw.tabs), len(btnNamed(tt, "关闭全部终端")))
+	}
+	samePlace(t, "关闭全部终端", was["关闭全部终端"], btnNamed(tt, "关闭全部终端")[0])
+	// the close button with the assistant open closes both
+	tw.aiOpen = true
+	settle(tt)
+	if err := tt.Click("关闭终端和助手"); err != nil {
 		t.Fatal(err)
 	}
 	settle(tt)
-	if tw.active != 0 {
-		t.Fatalf("active = %d, want 0", tw.active)
+	if len(tw.tabs) != 0 || tw.aiOpen {
+		t.Errorf("tabs %d, assistant open %v after the close button", len(tw.tabs), tw.aiOpen)
 	}
-	if r, ok := tt.Find("server-number-01"); !ok || r.X < 0 || r.X+r.W > 640 {
-		t.Fatalf("the chosen tab is not in view: %+v", r)
+}
+
+// The close button with the assistant open, beside the terminal and over it (a dock too narrow to share), closes the
+// terminal on show and its assistant; with two terminals the other one stays. The frame that closes the last one must
+// not take the application down: it still builds the assistant.
+func TestClosingTheTerminalWithItsAssistantOpen(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		n     int
+		dockW float32
+	}{{"beside", 1, 0}, {"over", 1, 420}, {"beside, two", 2, 0}, {"over, two", 2, 420}} {
+		a, tt := dockedRig(t, tc.n, tc.dockW)
+		tw := a.terms
+		tw.aiOpen = true
+		settle(tt)
+		if n := len(btnNamed(tt, "关闭终端")); n != 0 {
+			t.Fatalf("%s: a close button on the terminal", tc.name)
+		}
+		if err := tt.Click("关闭终端和助手"); err != nil {
+			t.Fatalf("%s: %v", tc.name, err)
+		}
+		settle(tt)
+		if len(tw.tabs) != tc.n-1 || tw.aiOpen {
+			t.Fatalf("%s: %d terminals left, assistant open %v", tc.name, len(tw.tabs), tw.aiOpen)
+		}
+	}
+}
+
+// A shell that ends (exit) takes its terminal with it; closing a terminal that is gone already does nothing.
+func TestAShellThatEndsClosesItsTerminal(t *testing.T) {
+	a := fixture(t)
+	tw := &TermWindow{app: a}
+	one := &termTab{id: 1, serverID: "tokyo-web-01", title: "one", err: "x"}
+	two := &termTab{id: 2, serverID: "tokyo-web-01", title: "two", err: "x"}
+	tw.tabs = []*termTab{one, two}
+	tw.active, tw.nextID = 1, 2
+	tw.closeTabOf(two)
+	tw.closeTabOf(two)
+	if len(tw.tabs) != 1 || tw.tabs[0] != one || tw.active != 0 {
+		t.Fatalf("tabs %d, active %d", len(tw.tabs), tw.active)
+	}
+	tw.closeTabOf(one)
+	if len(tw.tabs) != 0 {
+		t.Fatalf("%d terminals left", len(tw.tabs))
 	}
 }
 
@@ -161,5 +339,69 @@ func TestWindowedTerminalsHaveAnEmbedButton(t *testing.T) {
 	settle(tt)
 	if _, ok := tt.Find("fra-db-01"); !ok {
 		t.Fatalf("the terminals are not shown in the main window: %v", tt.Texts())
+	}
+}
+
+// btnNamed is byName for the buttons only (a header's text or a tip may carry the same name).
+func btnNamed(tt *ui.Tester, name string) []ui.Rect {
+	var out []ui.Rect
+	for _, n := range tt.AccessAll() {
+		if n.Role == ui.RoleButton && n.Name == name {
+			out = append(out, n.Bounds)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Y < out[j].Y })
+	return out
+}
+
+// onceConn is a shell's connection that ends (EOF) when the test says the shell exited.
+type onceConn struct {
+	exit chan struct{}
+	once sync.Once
+}
+
+func (c *onceConn) Read([]byte) (int, error)    { <-c.exit; return 0, io.EOF }
+func (c *onceConn) Write(p []byte) (int, error) { return len(p), nil }
+func (c *onceConn) Close() error                { c.once.Do(func() { close(c.exit) }); return nil }
+
+// With the real terminal component: when the shell ends the terminal reports its exit and its tab goes; closing a tab
+// by hand reports the exit too, and that must not close anything again.
+func TestTerminalComponentExitClosesTheTab(t *testing.T) {
+	a := fixture(t)
+	tw := &TermWindow{app: a}
+	mk := func(id int) (*termTab, *onceConn, *terminal.Terminal) {
+		tab := &termTab{id: id, serverID: "tokyo-web-01", title: fmt.Sprintf("t%d", id)}
+		conn := &onceConn{exit: make(chan struct{})}
+		exited := make(chan struct{}, 4)
+		term, err := terminal.New(terminal.Options{Conn: conn, Font: termFont(),
+			OnExit: func(int) { exited <- struct{}{}; tw.closeTabOf(tab) }})
+		if err != nil {
+			t.Skipf("terminal library not available: %v", err)
+		}
+		tab.term = term
+		tw.tabs = append(tw.tabs, tab)
+		return tab, conn, term
+	}
+	one, conn1, _ := mk(1)
+	two, _, _ := mk(2)
+	tw.active = 1
+	// the shell of the first one exits
+	conn1.Close()
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		if len(tw.tabs) == 1 {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if len(tw.tabs) != 1 || tw.tabs[0] != two || tw.active != 0 {
+		t.Fatalf("the exited shell's tab is still there: %d tabs", len(tw.tabs))
+	}
+	_ = one
+	// closing the second by hand: its exit report finds it closing, and nothing else happens
+	tw.closeTab(0)
+	time.Sleep(200 * time.Millisecond)
+	if len(tw.tabs) != 0 {
+		t.Fatalf("%d tabs left", len(tw.tabs))
 	}
 }

@@ -244,14 +244,6 @@ func TestAttentionSummaryAndFilter(t *testing.T) {
 		t.Error("the due item should open the billing sidebar")
 	}
 	a.bill = nil
-	// 只看需关注 keeps servers that only have a renewal or traffic issue.
-	if !a.needsAttention("tokyo-web-01") || !a.needsAttention("hk-cn2-gia") || a.needsAttention("win-build") {
-		t.Errorf("needsAttention tokyo=%v hk=%v win=%v", a.needsAttention("tokyo-web-01"), a.needsAttention("hk-cn2-gia"), a.needsAttention("win-build"))
-	}
-	a.attnOnly = true
-	tt.Frame()
-	noTexts(t, tt, "win-build")
-	wantTexts(t, tt, "tokyo-web-01", "hk-cn2-gia")
 }
 
 func TestServerFormClearingBillingDeletesRow(t *testing.T) {

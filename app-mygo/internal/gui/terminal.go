@@ -3,7 +3,6 @@ package gui
 import (
 	"context"
 	"errors"
-	"fmt"
 	"strings"
 	"sync"
 	"time"
@@ -24,7 +23,7 @@ type termTab struct {
 	title    string
 	term     *terminal.Terminal
 	err      string
-	exited   bool
+	closing  bool // closeTab is on it
 	started  time.Time
 	ai       *aiPanel          // the assistant for this tab's server, created on first use
 	exec     *termexec.Manager // runs the assistant's commands in this terminal (termexec.go); guarded by mu
@@ -63,15 +62,15 @@ func (t *termTab) setTerm(x *terminal.Terminal) {
 
 // TermWindow is the floating multi-tab terminal window (design v5: terminals never embed in the main window).
 type TermWindow struct {
-	app     *App
-	win     *mygo.Window
-	minZoom float32 // the zoom the window's minimum size was last set for (fontlay_b.go)
-	tabs    []*termTab
-	active  int
-	nextID  int
-	aiOpen  bool
-	bar     barState
-	shown   int // id of the tab last scrolled into view in the tab strip
+	app       *App
+	win       *mygo.Window
+	minZoom   float32 // the zoom the window's minimum size was last set for (fontlay_b.go)
+	tabs      []*termTab
+	active    int
+	nextID    int
+	aiOpen    bool
+	closeBoth bool // the assistant's close button was clicked: the terminal and the assistant close next frame
+	bar       barState
 
 	// docked: the terminals sit in the main window, to the right of the overview, instead of in a window of their
 	// own. That is what opening one does while the app is maximized. dockW is the width the user dragged it to.
@@ -350,7 +349,8 @@ func (tw *TermWindow) connect(tab *termTab) {
 				}
 			})
 		},
-		OnExit: func(int) { tw.update(func() { tab.exited = true }) },
+		// the shell ended (exit): the terminal goes. A dropped connection is not that: it reconnects (termlink)
+		OnExit: func(int) { tw.update(func() { tw.closeTabOf(tab) }) },
 		OpenLink: func(u string) bool {
 			tw.app.open(u)
 			return true
@@ -380,10 +380,22 @@ func termTheme(tk *Tokens) *terminal.Theme {
 	return t
 }
 
+// closeTabOf closes the terminal tab (nothing when it is gone already: closing a terminal ends its shell, which reports
+// the exit once more).
+func (tw *TermWindow) closeTabOf(tab *termTab) {
+	for i, t := range tw.tabs {
+		if t == tab && !t.closing {
+			tw.closeTab(i)
+			return
+		}
+	}
+}
+
 func (tw *TermWindow) closeTab(i int) {
 	if i < 0 || i >= len(tw.tabs) {
 		return
 	}
+	tw.tabs[i].closing = true // closing the terminal reports its exit: that must not close it again
 	if t := tw.tabs[i].term; t != nil {
 		t.Close()
 	}
@@ -462,9 +474,42 @@ func (tw *TermWindow) content(c *ui.Context, tk *Tokens, w float32, embedded boo
 			return
 		}
 	}
-	if c.Shortcut(ui.Ctrl, ui.KeyTab) && len(tw.tabs) > 1 {
-		tw.active = (tw.active + 1) % len(tw.tabs)
+	if tw.closeBoth { // the close button of the assistant's header: the terminal on show and its assistant go
+		tw.closeBoth = false
+		tw.aiOpen = false
+		tw.closeTab(tw.active)
+		if tw.active < 0 || len(tw.tabs) == 0 {
+			return
+		}
 	}
+	tw.app.sizes().termW = w
+	panelW := tw.app.termPanelWidth(w)
+	if w < 560 {
+		panelW = w // too narrow to share: the assistant covers the terminal
+	}
+	showAI := tw.aiOpen && tw.active >= 0 && tw.active < len(tw.tabs)
+	// Beside the terminal the assistant is a column of its own, as tall as the window: the title bar belongs to the
+	// terminal's column, and the window's buttons move to the top of the assistant's, the window's right edge.
+	split := showAI && panelW < w
+	ui.Row(c.Key("term-split-row")).Fill().AlignItems(ui.Stretch).Children(func() {
+		ui.Column(c.Key("term-left")).Grow(1).Basis(0).MinWidth(0).Children(func() {
+			tw.titleBar(c, tk, embedded, split, showAI)
+			if !showAI || split {
+				tw.body(c, tk)
+			}
+			if showAI && !split { // too narrow to share: it covers the terminal, under the bar
+				tw.aiPanelView(c, tk, panelW, true, embedded, false)
+			}
+		})
+		if split {
+			tw.aiPanelView(c, tk, panelW, false, embedded, true)
+		}
+	})
+}
+
+// titleBar is the bar at the top of the terminal: its name, and at the right end the buttons (rightButtons). Beside the
+// assistant (split) the buttons are at the top of the assistant's column instead, at the same place.
+func (tw *TermWindow) titleBar(c *ui.Context, tk *Tokens, embedded, split, showAI bool) {
 	barH := float32(38)
 	if tw.app.isPhone() { // the phone's 返回 / 助手 buttons are phoneTouchMin tall: room for them and the border line
 		barH = phoneTouchMin + 2
@@ -483,61 +528,44 @@ func (tw *TermWindow) content(c *ui.Context, tk *Tokens, w float32, embedded boo
 				tw.phoneBack()
 			}
 		}
-		ui.ScrollHorizontal(c).Grow(1).Basis(0).Gap(2).Children(func() {
-			for i, t := range tw.tabs {
-				b := tw.tabButton(c.Key(t.id), tk, i, t)
-				// The strip is narrower than its tabs: bring the chosen one into view when the choice changes
-				// (a new tab, a click, Ctrl+Tab, the list), but not every frame, so the user can scroll on.
-				if i == tw.active && t.id != tw.shown {
-					tw.shown = t.id
-					b.ScrollIntoView()
-				}
-			}
-		})
-		if len(tw.tabs) > 1 {
-			tw.tabList(c, tk)
+		tw.titleLabel(c, tk)
+		if !split {
+			tw.rightButtons(c, tk, embedded, showAI)
 		}
+	})
+	if !embedded {
+		tw.app.bar = nil
+	}
+}
+
+// rightButtons are the buttons at the right end of the terminal's bar: the assistant's (it opens it, and closes it again
+// when it is open: it shows pressed then), the one that takes the terminals out of the main window or back into it, and
+// the close button (of the window's own buttons, in a window). While the assistant is beside the terminal they are the
+// same buttons at the same place at the top of its column, so nothing moves when it opens or closes.
+func (tw *TermWindow) rightButtons(c *ui.Context, tk *Tokens, embedded, showAI bool) {
+	ui.Row(c.Key("term-buttons")).Gap(2).Shrink(0).AlignItems(ui.Center).Children(func() {
 		if _, ok := tw.currentServer(); ok {
-			btn := tw.app.iconButton(c, tk, iChat, tr("助手"), tr("助手（只操作当前标签的服务器）"), tw.aiOpen, 0)
+			btn := tw.app.iconButton(c, tk, iChat, tr("助手"), tr("助手（只操作当前终端的服务器）"), tw.aiOpen, 0)
 			if (!embedded && tw.bar.clicked(btn)) || (embedded && btn.Clicked()) {
 				tw.toggleAI()
 			}
 		}
-		if s, ok := tw.currentServer(); ok {
-			add := ui.ButtonBase(c).Size(titleBtnSize, titleBtnSize).Radius(6).Center().Cursor(ui.CursorPointer).Tooltip(tr("再开一个 ") + s)
-			if add.Hovered() {
-				add.Background(tk.TermLine)
-			}
-			add.Children(func() { ui.Icon(c, iPlus).FontSize(14).TextColor(tk.TermDim) })
-			if add.Clicked() {
-				tw.app.openTerminal(tw.tabs[tw.active].serverID)
-			}
-		}
-		if embedded && tw.app.isPhone() {
-			// a phone has no second window to pop out into: only the way to close every terminal
-			cl := ui.ButtonBase(c).Size(titleBtnSize, titleBtnSize).Radius(6).Center().Cursor(ui.CursorPointer).Tooltip(tr("关闭全部终端")).Label(tr("关闭全部终端"))
-			cl.Children(func() { ui.Icon(c, iX).FontSize(14).TextColor(tk.TermDim) })
-			if cl.Clicked() {
+		switch {
+		case embedded && tw.app.isPhone():
+			// a phone has no second window to pop out into: only the way to close the terminals
+			if showAI {
+				tw.closeBothButton(c, tk)
+			} else if tw.closeButton(c, tk, tr("关闭全部终端")).Clicked() {
 				for len(tw.tabs) > 0 {
 					tw.closeTab(len(tw.tabs) - 1)
 				}
 				tw.setDocked(false)
 			}
-		} else if embedded {
-			pop := ui.ButtonBase(c).Size(titleBtnSize, titleBtnSize).Radius(6).Center().Cursor(ui.CursorPointer).Tooltip(tr("弹出为独立窗口")).Label(tr("弹出为独立窗口"))
-			if pop.Hovered() {
-				pop.Background(tk.TermLine)
-			}
-			pop.Children(func() { ui.Icon(c, iExternal).FontSize(14).TextColor(tk.TermDim) })
-			if pop.Clicked() {
-				tw.popOut()
-			}
-			cl := ui.ButtonBase(c).Size(titleBtnSize, titleBtnSize).Radius(6).Center().Cursor(ui.CursorPointer).Tooltip(tr("关闭全部终端")).Label(tr("关闭全部终端"))
-			if cl.Hovered() {
-				cl.Background(tk.TermLine)
-			}
-			cl.Children(func() { ui.Icon(c, iX).FontSize(14).TextColor(tk.TermDim) })
-			if cl.Clicked() {
+		case embedded:
+			tw.popOutButton(c, tk)
+			if showAI {
+				tw.closeBothButton(c, tk) // the assistant is open: the close button closes it with the terminal on show
+			} else if tw.closeButton(c, tk, tr("关闭全部终端")).Clicked() {
 				if len(tw.tabs) == 0 {
 					tw.waiting = false
 					tw.leaveDock()
@@ -546,36 +574,54 @@ func (tw *TermWindow) content(c *ui.Context, tk *Tokens, w float32, embedded boo
 					tw.closeTab(len(tw.tabs) - 1)
 				}
 			}
-		} else {
-			// The way back into the app window: the sessions stay connected, they are only shown beside the overview.
-			dock := ui.ButtonBase(c).Size(titleBtnSize, titleBtnSize).Radius(6).Center().Cursor(ui.CursorPointer).Tooltip(tr("嵌入应用窗口")).Label(tr("嵌入应用窗口"))
-			if dock.Hovered() {
-				dock.Background(tk.TermLine)
-			}
-			dock.Children(func() { ui.Icon(c, iDockIn).FontSize(14).TextColor(tk.TermDim) })
-			if tw.bar.clicked(dock) {
-				tw.dockFromWindow()
-			}
-			windowControls(c, tk, tw.win, tk.TermDim, tk.TermLine)
+		default:
+			tw.dockButton(c, tk)
+			windowControls(c, tk, tw.win, tk.TermDim, tk.TermLine) // closing the window closes the terminals and the assistant
 		}
 	})
-	if !embedded {
-		tw.app.bar = nil
+}
+
+// closeButton is a close button of the terminal's bar.
+func (tw *TermWindow) closeButton(c *ui.Context, tk *Tokens, tip string) ui.Element {
+	cl := ui.ButtonBase(c).Size(titleBtnSize, titleBtnSize).Radius(6).Center().Cursor(ui.CursorPointer).Tooltip(tip).Label(tip)
+	if cl.Hovered() {
+		cl.Background(tk.TermLine)
 	}
-	tw.app.sizes().termW = w
-	panelW := tw.app.termPanelWidth(w)
-	if w < 560 {
-		panelW = w // too narrow to share: the assistant covers the terminal
+	cl.Children(func() { ui.Icon(c, iX).FontSize(14).TextColor(tk.TermDim) })
+	return cl
+}
+
+// closeBothButton closes the terminal on show and its assistant (at the start of the next frame: this one still draws
+// the assistant).
+func (tw *TermWindow) closeBothButton(c *ui.Context, tk *Tokens) {
+	if tw.closeButton(c, tk, tr("关闭终端和助手")).Clicked() {
+		tw.closeBoth = true
+		c.Invalidate()
 	}
-	showAI := tw.aiOpen && tw.active >= 0 && tw.active < len(tw.tabs)
-	ui.Row(c).Grow(1).Basis(0).AlignItems(ui.Stretch).Children(func() {
-		if !showAI || panelW < w {
-			tw.body(c, tk)
-		}
-		if showAI {
-			tw.aiPanelView(c, tk, panelW, panelW >= w) // beside the terminal it has its divider; covering it, none
-		}
-	})
+}
+
+// popOutButton takes the docked terminals out into a window of their own.
+func (tw *TermWindow) popOutButton(c *ui.Context, tk *Tokens) {
+	pop := ui.ButtonBase(c).Size(titleBtnSize, titleBtnSize).Radius(6).Center().Cursor(ui.CursorPointer).Tooltip(tr("弹出为独立窗口")).Label(tr("弹出为独立窗口"))
+	if pop.Hovered() {
+		pop.Background(tk.TermLine)
+	}
+	pop.Children(func() { ui.Icon(c, iExternal).FontSize(14).TextColor(tk.TermDim) })
+	if pop.Clicked() {
+		tw.popOut()
+	}
+}
+
+// dockButton is the way back into the app window: the sessions stay connected, they are only shown beside the overview.
+func (tw *TermWindow) dockButton(c *ui.Context, tk *Tokens) {
+	dock := ui.ButtonBase(c).Size(titleBtnSize, titleBtnSize).Radius(6).Center().Cursor(ui.CursorPointer).Tooltip(tr("嵌入应用窗口")).Label(tr("嵌入应用窗口"))
+	if dock.Hovered() {
+		dock.Background(tk.TermLine)
+	}
+	dock.Children(func() { ui.Icon(c, iDockIn).FontSize(14).TextColor(tk.TermDim) })
+	if tw.bar.clicked(dock) {
+		tw.dockFromWindow()
+	}
 }
 
 func (tw *TermWindow) body(c *ui.Context, tk *Tokens) {
@@ -619,17 +665,6 @@ func (tw *TermWindow) body(c *ui.Context, tk *Tokens) {
 			}
 			tw.assistantStrip(c, tk, t)
 			tw.linkStrip(c, tk, t)
-			if t.exited {
-				ui.Row(c).Padding(6, 12).Gap(8).Background(tk.TermLine).Children(func() {
-					ui.Text(c, tr("会话已结束")).TextColor(tk.TermDim)
-					ui.Spacer(c)
-					if ui.Button(c, tr("重新连接")).Height(24).Clicked() {
-						t.setTerm(nil)
-						t.exited = false
-						go tw.connect(t)
-					}
-				})
-			}
 		}
 	})
 }
@@ -690,27 +725,46 @@ func (tw *TermWindow) ensureAI() {
 }
 
 // aiPanelView is the assistant beside the terminal; it follows the active tab. With full it covers the whole terminal
-// area (a narrow window): no divider then, nothing to share.
-func (tw *TermWindow) aiPanelView(c *ui.Context, tk *Tokens, width float32, full bool) {
+// area (a narrow window), under the bar, which keeps its buttons: no divider then, nothing to share. With top it is the
+// column at the window's right edge, as tall as the window; its header carries the bar's buttons (rightButtons) at the
+// same place. The header does not say 助手: the assistant's button is pressed.
+func (tw *TermWindow) aiPanelView(c *ui.Context, tk *Tokens, width float32, full, embedded, top bool) {
+	if tw.active < 0 || tw.active >= len(tw.tabs) { // the bar just closed the last terminal, in this very frame
+		return
+	}
 	tw.ensureAI()
 	t := tw.tabs[tw.active]
 	col := ui.Column(c.Key("tai")).Width(width).Shrink(0).Background(tk.TermBg)
-	if !full {
+	if full {
+		col.Grow(1).Basis(0)
+	} else {
 		col.BorderWidth(0, 0, 0, 1).BorderColor(tk.TermLine)
 	}
 	col.Children(func() {
 		if !full {
 			tw.app.termGrip(c, tk, tw.app.sizes().termW)
 		}
-		ui.Row(c).Height(40).Shrink(0).Padding(0, 6, 0, 14).Gap(6).AlignItems(ui.Center).BorderWidth(0, 0, 1, 0).BorderColor(tk.TermLine).Children(func() {
-			ui.Text(c, tr("助手")).FontWeight(650).FontSize(13.5)
+		headH := float32(40)
+		if top {
+			headH = 38 // the same as the terminal's bar beside it: one line across the window
+		}
+		head := ui.Row(c).Height(headH).Shrink(0).Padding(0, 8, 0, 14).Gap(6).AlignItems(ui.Center).BorderWidth(0, 0, 1, 0).BorderColor(tk.TermLine)
+		windowed := top && !embedded
+		if windowed { // the top of the window: it drags it, as the bar did
+			head.DragWindow()
+			tw.bar.win = tw.win
+			tw.app.bar = &tw.bar
+		}
+		head.Children(func() {
 			scopeChip(c, tk, t.ai)
 			ui.Spacer(c)
-			tw.app.aiHeadActions(c, tk, t.ai)
-			if tw.app.iconButton(c, tk, iX, "", tr("关闭助手"), false, 0).Clicked() {
-				tw.aiOpen = false
+			if top {
+				tw.rightButtons(c, tk, embedded, true)
 			}
 		})
+		if windowed {
+			tw.app.bar = nil
+		}
 		tw.app.aiBody(c.Key(t.id), tk, t.ai)
 	})
 }
@@ -723,46 +777,18 @@ func (tw *TermWindow) currentServer() (string, bool) {
 	return s.Alias, ok
 }
 
-// tabList is the list of every tab, for when they do not all fit in the strip: it shows them all, with the
-// state of each, and a choice switches to that tab.
-func (tw *TermWindow) tabList(c *ui.Context, tk *Tokens) {
-	b := tw.app.iconButton(c, tk, iDown, "", fmt.Sprintf(tr("全部标签（%d）"), len(tw.tabs)), false, 0)
-	b.PopoverMenuButton(func(m *ui.Menu) {
-		for i, t := range tw.tabs {
-			state := ""
-			switch st := t.linkStatus(); {
-			case t.err != "" || t.exited || st == termlink.Stopped:
-				state = tr("已断开")
-			case st == termlink.Reconnecting:
-				state = tr("重连中")
-			case t.term == nil:
-				state = tr("连接中")
-			}
-			it := m.Item(t.title).Checked(i == tw.active)
-			if state != "" {
-				it = it.Subtitle(state)
-			}
-			if it.Chosen() {
-				tw.active, tw.shown = i, 0 // shown 0: scroll the strip to it
-			}
+// titleLabel is the terminal on show: its state and name. There is no strip of tabs and no button to close the tab: the
+// status bar's 终端 menu is the only way to go to another terminal.
+func (tw *TermWindow) titleLabel(c *ui.Context, tk *Tokens) {
+	row := ui.Row(c.Key("term-title")).Grow(1).Basis(0).MinWidth(0).Gap(6).AlignItems(ui.Center).Padding(0, 4, 0, 6)
+	row.Children(func() {
+		if tw.active < 0 || tw.active >= len(tw.tabs) {
+			return
 		}
-	})
-}
-
-func (tw *TermWindow) tabButton(c *ui.Context, tk *Tokens, i int, t *termTab) ui.Element {
-	on := i == tw.active
-	b := ui.ButtonBase(c).Shrink(0).Height(28).Padding(0, 4, 0, 10).Radius(7).Row().AlignItems(ui.Center).Gap(6).
-		Cursor(ui.CursorPointer).MaxWidth(200)
-	switch {
-	case on:
-		b.Background(tk.TermLine)
-	case b.Hovered():
-		b.Background(tk.TermLine.Alpha(0.5))
-	}
-	b.Children(func() {
+		t := tw.tabs[tw.active]
 		col := tk.TermGreen
 		switch st := t.linkStatus(); {
-		case t.err != "" || t.exited || st == termlink.Stopped:
+		case t.err != "" || st == termlink.Stopped:
 			col = tk.Bad
 		case t.term == nil || st == termlink.Reconnecting:
 			col = tk.TermYellow
@@ -772,22 +798,6 @@ func (tw *TermWindow) tabButton(c *ui.Context, tk *Tokens, i int, t *termTab) ui
 		} else {
 			ui.Box(c).Size(6, 6).Radius(3).Background(col)
 		}
-		fg := tk.TermDim
-		if on {
-			fg = tk.TermFg
-		}
-		ui.Text(c, t.title).TextColor(fg).SingleLine().Shrink(1).MinWidth(0)
-		x := ui.ButtonBase(c).Size(20, 20).Radius(5).Center().Label(tr("关闭标签"))
-		if x.Hovered() {
-			x.Background(tk.TermBg)
-		}
-		x.Children(func() { ui.Icon(c, iX).FontSize(11).TextColor(tk.TermDim) })
-		if x.Clicked() {
-			tw.closeTab(i)
-		}
+		ui.Text(c, t.title).TextColor(tk.TermFg).SingleLine().Shrink(1).MinWidth(0)
 	})
-	if b.Clicked() {
-		tw.active = i
-	}
-	return b
 }

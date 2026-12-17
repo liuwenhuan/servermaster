@@ -76,9 +76,8 @@ type App struct {
 	byOrder  map[string][]string // remembered orders of sections and hosts per way of grouping, by setting key (groupby.go)
 	listView bool
 	listSort map[string]listSort // per group: the column its list is sorted by
-	attnOnly bool
-	attnOpen bool   // the 需要处理 list is expanded
-	attn     attnUI // 已处理 / 忽略 decisions of that list (attention_state.go)
+	attnOpen bool                // the 需要处理 list is expanded
+	attn     attnUI              // 已处理 / 忽略 decisions of that list (attention_state.go)
 	sel      map[string]bool
 	menuFor  string
 
@@ -105,6 +104,7 @@ type App struct {
 	groupOrder   []string           // saved tab order
 	groupExtra   []string           // groups created by the user that have no server yet
 	systemDark   bool
+	picked       string              // the host last clicked, or opened from its buttons: it carries a bar (markBar)
 	scrollHost   string              // the host to bring to the middle of the list (hostscroll.go)
 	hold         holdState           // the press on a card on a phone (reorder.go)
 	barStyle     mygo.BarStyle       // the system bars' icon colour last asked for (phonebars.go)
@@ -346,9 +346,6 @@ func (a *App) visible() map[string][]store.Server {
 	for _, s := range a.orderedServers() {
 		g := a.catOf(s)
 		if picked && g != cur {
-			continue
-		}
-		if a.attnOnly && !a.needsAttention(s.ID) {
 			continue
 		}
 		out[g] = append(out[g], s)
@@ -827,6 +824,6 @@ func (a *App) openAssistant(sc assistant.Scope) {
 }
 
 func (a *App) askServer(id string) {
-	a.selectOnly(id)
+	a.picked = id
 	a.openAssistant(assistant.Scope{Kind: assistant.ScopeServer, IDs: []string{id}})
 }

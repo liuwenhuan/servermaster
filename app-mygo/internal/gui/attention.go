@@ -42,15 +42,6 @@ func (a *App) trafficHigh(id string) (trafficInfo, bool) {
 	return ti, ok && ti.Quota > 0 && ti.pct() >= thresholds.TrafficWarn
 }
 
-// needsAttention is the filter of 只看需关注.
-func (a *App) needsAttention(id string) bool {
-	if a.snap(id).Status != monitor.OK {
-		return true
-	}
-	_, hi := a.trafficHigh(id)
-	return hi || a.dueSoon(id)
-}
-
 // attentionAll is every event happening now, whatever the user decided about it.
 func (a *App) attentionAll() []attnItem {
 	var items []attnItem

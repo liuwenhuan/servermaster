@@ -24,20 +24,19 @@ func accessNode(tt *ui.Tester, name string) (ui.AccessInfo, bool) {
 	return ui.AccessInfo{}, false
 }
 
-// The mode button sits between the attention filter and the view switch; the card and list buttons are one.
+// The mode button sits before the view switch; the card and list buttons are one.
 func TestModeButtonPlacementAndMergedViewButton(t *testing.T) {
 	a := fixture(t)
 	tt := ui.NewTester(a.View, 1300, 760)
 	settle(tt)
-	attn, ok1 := accessNode(tt, "有 1 台主机需关注")
 	mode, ok2 := accessNode(tt, manageTip)
 	view, ok3 := accessNode(tt, "卡片视图，点击切换到列表视图")
 	add, ok4 := accessNode(tt, "添加")
-	if !ok1 || !ok2 || !ok3 || !ok4 {
-		t.Fatalf("toolbar buttons missing: %v %v %v %v", ok1, ok2, ok3, ok4)
+	if !ok2 || !ok3 || !ok4 {
+		t.Fatalf("toolbar buttons missing: %v %v %v", ok2, ok3, ok4)
 	}
-	if !(attn.Bounds.X < mode.Bounds.X && mode.Bounds.X < view.Bounds.X && view.Bounds.X < add.Bounds.X) {
-		t.Errorf("order: attention %v, mode %v, view %v, add %v", attn.Bounds.X, mode.Bounds.X, view.Bounds.X, add.Bounds.X)
+	if !(mode.Bounds.X < view.Bounds.X && view.Bounds.X < add.Bounds.X) {
+		t.Errorf("order: mode %v, view %v, add %v", mode.Bounds.X, view.Bounds.X, add.Bounds.X)
 	}
 	if _, old := accessNode(tt, "列表"); old {
 		t.Error("the separate list button is still there")

@@ -215,7 +215,8 @@ func TestTerminalReplacesWritingAssistant(t *testing.T) {
 	}
 }
 
-// The assistant of a terminal tab is listed in both status bar lists; picking it brings the terminal back with it open.
+// The assistant of a terminal tab is listed in the status bar's AI list (the terminal list has the hosts' names
+// only); picking it brings the terminal back with it open.
 func TestTerminalAssistantInStatusBarLists(t *testing.T) {
 	a, tt := swapRig(t, true)
 	a.terms.toggleAI()
@@ -234,15 +235,16 @@ func TestTerminalAssistantInStatusBarLists(t *testing.T) {
 	shot(t, tt, "termswap-ai-menu")
 	tt.CloseMenu()
 	settle(tt)
-	restoreFromMenu(t, tt, "    tokyo-web-01 · 助手", "termswap-term-menu-ai")
-	if _, ok := dividerX(tt); !ok || a.terms.hidden || !a.terms.aiOpen || a.terms.active != 0 || a.ai != nil {
-		t.Fatalf("not back with its assistant: hidden=%v aiOpen=%v ai=%v", a.terms.hidden, a.terms.aiOpen, a.ai != nil)
+	// The terminal list names the host and nothing about its assistant.
+	if err := tt.Click("终端"); err != nil {
+		t.Fatal(err)
 	}
-	shot(t, tt, "termswap-term-ai-back")
-
-	// From the AI list too.
-	a.askServer("fra-db-01")
-	a.terms.aiOpen = false
+	settle(tt)
+	if !tt.HasText("tokyo-web-01") || tt.HasText("tokyo-web-01 · 助手") || tt.HasText("终端内助手") {
+		t.Fatalf("the terminal list is not the host names only: %q", tt.Menu())
+	}
+	shot(t, tt, "termswap-term-menu-names")
+	tt.CloseMenu()
 	settle(tt)
 	if err := tt.Click("AI助手"); err != nil {
 		t.Fatal(err)

@@ -5,7 +5,6 @@
     "终端已收起，可从右下角「终端」恢复": "Terminals set aside — bring them back from Terminal at the bottom right",
     "助手已收起，可从右下角「AI助手」恢复": "Assistant set aside — bring it back from AI Assistant at the bottom right",
     "终端内助手": "terminal assistant",
-    "已收起": "set aside",
-    "打开这个终端和它的助手": "Open this terminal with its assistant"
+    "已收起": "set aside"
   }
 }

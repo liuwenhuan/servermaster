@@ -90,7 +90,7 @@ func TestFontlayAssistantPanel(t *testing.T) {
 					a.ai.follow = true
 					settle(tt)
 					shot(t, tt, "fontlay-ai-"+name)
-					fontlayInWindow(t, tt, w, name, tr("助手"), tr("发送"), tr("新对话"))
+					fontlayInWindow(t, tt, w, name, tr("助手"), tr("发送"))
 					// the confirm card shows its answer buttons, in the window
 					a.ai.scroll.Y = 1e6
 					settle(tt)

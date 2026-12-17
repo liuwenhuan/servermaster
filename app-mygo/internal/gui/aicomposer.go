@@ -532,16 +532,6 @@ func (a *App) takeAssistantNotice() bool {
 
 // ---- the header ----
 
-// aiHeadActions are the buttons of the assistant's header before close: a new conversation.
-func (a *App) aiHeadActions(c *ui.Context, tk *Tokens, p *aiPanel) {
-	if p == nil {
-		return
-	}
-	if a.iconButton(c, tk, iPlus, "", tr("新对话"), false, 0).Clicked() {
-		p.newChat()
-	}
-}
-
 // newChat starts over: a new conversation with a new session (the model forgets this one; the record stays), back to
 // the default level and model.
 func (p *aiPanel) newChat() {

@@ -39,7 +39,7 @@ func (a *App) splitDragging() bool {
 }
 
 // centerHost is the host whose card or row is kept in the middle: the one beside the panel, else the one host that is
-// selected (the one a card's terminal or assistant button just selected).
+// selected (by its box).
 func (a *App) centerHost() string {
 	if id := a.dockedHost(); id != "" {
 		return id

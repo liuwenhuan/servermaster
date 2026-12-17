@@ -332,7 +332,7 @@ func (a *App) focusTermTab(id int) {
 	}
 	for i, t := range tw.tabs {
 		if t.id == id {
-			tw.active, tw.shown = i, 0
+			tw.active = i
 			if win, docked := tw.snapshot(); win != nil && !docked {
 				win.Show()
 				win.Focus()

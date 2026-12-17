@@ -97,12 +97,10 @@ func (a *App) termAIs() []termAI {
 	return out
 }
 
-// termAILabel is the line of a terminal tab's assistant in the status bar's lists.
-func termAILabel(t *termTab, short bool) string {
+// termAILabel is the line of a terminal tab's assistant in the status bar's assistant list (the terminal list has the
+// hosts' names only).
+func termAILabel(t *termTab) string {
 	s := t.title + " · " + tr("终端内助手")
-	if short {
-		s = t.title + " · " + tr("助手")
-	}
 	if t.ai.needsAnswer() {
 		s += " · " + tr("等你确认")
 	}
@@ -115,7 +113,7 @@ func (a *App) showTermAI(i int) {
 	if tw == nil || i < 0 || i >= len(tw.tabs) {
 		return
 	}
-	tw.active, tw.shown = i, 0
+	tw.active = i
 	tw.aiOpen = true
 	a.showTerminals()
 }

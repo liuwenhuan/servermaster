@@ -116,8 +116,8 @@ func TestPhoneSwipeFromGroupHeaderScrolls(t *testing.T) {
 	}
 }
 
-// A tap still opens the host.
-func TestPhoneTapOnCardOpensDetail(t *testing.T) {
+// A tap on a card does nothing: the details open from its menu, and only the box selects.
+func TestPhoneTapOnCardDoesNothing(t *testing.T) {
 	asPhone(t)
 	for _, list := range []bool{false, true} {
 		a := fixture(t)
@@ -129,8 +129,8 @@ func TestPhoneTapOnCardOpensDetail(t *testing.T) {
 		tt.Advance(60 * time.Millisecond)
 		tt.FingerUp(x, y)
 		settle(tt)
-		if a.detail != "tokyo-web-01" {
-			t.Errorf("list %v: a tap on a card did not open it: %q", list, a.detail)
+		if a.detail != "" || len(a.sel) != 0 {
+			t.Errorf("list %v: a tap on a card did something: detail %q, selection %v", list, a.detail, a.sel)
 		}
 	}
 }

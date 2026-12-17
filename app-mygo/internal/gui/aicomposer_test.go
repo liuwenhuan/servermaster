@@ -53,7 +53,6 @@ func composerView(t *testing.T, a *App, p *aiPanel, w int, scale float32) *ui.Te
 				ui.Text(c, tr("助手")).FontWeight(650).FontSize(13.5)
 				scopeChip(c, tk, p)
 				ui.Spacer(c)
-				a.aiHeadActions(c, tk, p)
 			})
 			a.aiBody(c, tk, p)
 		})
@@ -233,9 +232,7 @@ func TestComposerApprovalMenu(t *testing.T) {
 		t.Errorf("ask: %q %q", p.level(), tt.Texts())
 	}
 	// A new conversation goes back to the default.
-	if err := tt.Click("新对话"); err != nil {
-		t.Fatal(err)
-	}
+	p.newChat()
 	pumpUntil(t, a, tt, "new session", func() bool { return p.sess != nil })
 	if p.level() != assistant.ApproveRead || len(p.msgs) != 0 || p.chatID != "" {
 		t.Errorf("new conversation: level %q msgs %d chat %q", p.level(), len(p.msgs), p.chatID)

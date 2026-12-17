@@ -26,7 +26,7 @@ func (a *App) statusBar(c *ui.Context, tk *Tokens) {
 			if tb.Clicked() {
 				a.showTerminals()
 			}
-		} else { // open terminals: a vertical list to pick one from; a tab's assistant is listed under it
+		} else { // open terminals: a vertical list of the hosts to pick one from
 			tb.PopoverMenuButton(func(m *ui.Menu) {
 				hidden := a.terms.hidden
 				for i, t := range a.terms.tabs {
@@ -37,9 +37,6 @@ func (a *App) statusBar(c *ui.Context, tk *Tokens) {
 					if it.Chosen() {
 						a.terms.active = i
 						a.showTerminals()
-					}
-					if t.ai != nil && m.Item("    "+termAILabel(t, true)).Tooltip(tr("打开这个终端和它的助手")).Chosen() {
-						a.showTermAI(i)
 					}
 				}
 			}, a.menuLook(tk))
@@ -66,7 +63,7 @@ func (a *App) statusBar(c *ui.Context, tk *Tokens) {
 				}
 				// The assistants inside terminal tabs: picking one brings back its terminal with it open.
 				for _, ta := range tas {
-					if m.Item(termAILabel(ta.tab, false)).Chosen() {
+					if m.Item(termAILabel(ta.tab)).Chosen() {
 						a.showTermAI(ta.i)
 					}
 				}

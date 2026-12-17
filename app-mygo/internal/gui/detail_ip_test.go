@@ -80,8 +80,8 @@ func TestCycleTotalsHoverShowsThePeriod(t *testing.T) {
 	}
 }
 
-// A double click on a card is two clicks on it: it shows the detail and opens no terminal.
-func TestDoubleClickOnACardShowsTheDetail(t *testing.T) {
+// A double click on a card is two clicks on it: it opens neither the detail nor a terminal, and selects nothing.
+func TestDoubleClickOnACardDoesNothing(t *testing.T) {
 	a := fixture(t)
 	opened := 0
 	a.terms = &TermWindow{app: a}
@@ -94,8 +94,8 @@ func TestDoubleClickOnACardShowsTheDetail(t *testing.T) {
 	tt.ClickAt(r.X+r.W/2, r.Y+r.H/2)
 	tt.ClickAt(r.X+r.W/2, r.Y+r.H/2)
 	settle(tt)
-	if a.detail == "" {
-		t.Fatal("the detail did not open")
+	if a.detail != "" || len(a.sel) != 0 {
+		t.Fatalf("a double click did something: detail %q, selection %v", a.detail, a.sel)
 	}
 	if len(a.terms.tabs) != opened {
 		t.Fatalf("a terminal was opened: %d tabs", len(a.terms.tabs))

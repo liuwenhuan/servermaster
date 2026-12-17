@@ -19,7 +19,7 @@ func (a *App) aiSheet(c *ui.Context, tk *Tokens, width float32, docked bool) {
 		func() {
 			ui.Text(c, aiTitle(p)).FontWeight(650).FontSize(14).SingleLine()
 			scopeChip(c, tk, p)
-		}, func() { a.aiHeadActions(c, tk, p) },
+		}, nil,
 		func() { a.aiBody(c, tk, p) })
 }
 

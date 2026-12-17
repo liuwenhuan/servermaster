@@ -55,9 +55,6 @@ func (a *App) overview(c *ui.Context, tk *Tokens, w float32) {
 			} else {
 				a.cardFlow(c, tk, groups, vis, w)
 			}
-			if len(groups) == 0 {
-				ui.Text(c, tr("没有需要关注的服务器")).TextColor(tk.Faint).Padding(40, 0).TextAlign(ui.Center)
-			}
 		})
 	})
 	switch {
@@ -161,12 +158,6 @@ func (a *App) mainWidth(w float32) float32 {
 }
 
 func (a *App) toolRow(c *ui.Context, tk *Tokens, mw float32) {
-	warn := 0
-	for _, s := range a.servers {
-		if a.snap(s.ID).Status == monitor.Warn {
-			warn++
-		}
-	}
 	// One line at any width: the group picker (with the online count of each group) shrinks, the buttons do not.
 	compact := mw < groupByCompactWidth
 	gap := float32(10)
@@ -182,15 +173,8 @@ func (a *App) toolRow(c *ui.Context, tk *Tokens, mw float32) {
 		ui.Spacer(c)
 		ui.Row(c).Gap(titleBarGap).Shrink(0).AlignItems(ui.Center).Children(func() {
 			ui.Row(c).Gap(titleBarGap).Shrink(0).AlignItems(ui.Center).Children(func() {
-				tip := tr("只看需关注")
-				if warn > 0 {
-					tip = fmt.Sprintf(tr("有 %d 台主机需关注"), warn)
-				}
 				// the tips of this row show below the buttons: above, they covered the window buttons of the title bar
-				if a.iconButtonCore(c, tk, iInfo, "", tip, a.attnOnly, 0, warn > 0, true).Clicked() {
-					a.attnOnly = !a.attnOnly
-				}
-				a.modeButton(c, tk) // between the attention filter and the view switch
+				a.modeButton(c, tk) // before the view switch
 				// One button for both views: its picture is the view showing now, a click shows the other.
 				viewIcon, viewTip := iCards, tr("卡片视图，点击切换到列表视图")
 				if a.listView {
@@ -330,15 +314,21 @@ func mbps(bps float64) string {
 func (a *App) card(c *ui.Context, tk *Tokens, s store.Server, i int) {
 	sn := a.snap(s.ID)
 	sel := a.sel[s.ID]
+	marked := a.picked == s.ID && !a.hostOpen(s.ID) // a host shown at the side is tinted and ringed already
 	nocred := sn.Status == monitor.NoCred
 	off := sn.Status == monitor.Offline || nocred
 	stFg, stWeak := tk.status(string(sn.Status))
 
 	card := a.surface(ui.Column(c).Padding(12, 14, 10, 14).Gap(9).Radius(11).Grow(1), tk).Border(1, tk.Line).
-		Cursor(ui.CursorPointer).Clip()
+		Clip()
+	if a.hostPicking() {
+		card.Cursor(ui.CursorPointer)
+	}
 	switch {
 	case sel:
 		card.BorderColor(tk.Accent).Shadow(0, 0, 0, 1, tk.Accent)
+	case marked:
+		card.BorderColor(tk.Accent.Alpha(0.45)).Shadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.04))
 	case sn.Status == monitor.Warn || off:
 		card.BorderColor(stFg.Alpha(0.45)).Shadow(0, 0, 18, -4, stFg.Alpha(0.35))
 	default:
@@ -407,6 +397,9 @@ func (a *App) card(c *ui.Context, tk *Tokens, s store.Server, i int) {
 		card.BorderColor(tk.Accent).Shadow(0, 0, 0, 2, tk.Accent.Alpha(0.45))
 	}
 	card.Children(func() {
+		if marked {
+			markBar(c, tk)
+		}
 		if dropOver {
 			a.fmDropHint(c, tk, s.ID)
 		}
@@ -502,12 +495,8 @@ func (a *App) card(c *ui.Context, tk *Tokens, s store.Server, i int) {
 			}
 		})
 	})
-	if card.Clicked() && a.clickOK() {
-		if len(a.sel) > 0 {
-			a.toggleSel(s.ID)
-		} else {
-			a.clickHost(s.ID)
-		}
+	if card.Clicked() && a.clickOK() { // a click on the card selects nothing and opens nothing
+		a.clickHost(s.ID)
 	}
 }
 
@@ -522,25 +511,14 @@ func (a *App) toggleSel(id string) {
 	}
 }
 
-// selectOnly makes one host the whole selection: opening a terminal, the assistant or the details from a card or a row
-// leaves that card selected and every other one not.
-func (a *App) selectOnly(id string) {
-	if a.viewOnly() {
-		return
-	}
-	if len(a.sel) == 1 && a.sel[id] {
-		return
-	}
-	a.sel = map[string]bool{id: true}
-}
-
-// openTerminalOn opens a terminal from one host's card or row and selects that host alone.
+// openTerminalOn opens a terminal from one host's card or row. It does not select the host: only the box does.
 func (a *App) openTerminalOn(id string) {
-	a.selectOnly(id)
+	a.picked = id
 	a.openTerminal(id)
 }
 
 func (a *App) openDetail(id string) {
+	a.picked = id
 	a.stowTerminals() // docked terminals make room: the detail shows in their place, not as a third column beside them
 	a.takeSlot()
 	a.detail = id
@@ -681,7 +659,6 @@ func (a *App) moreMenu(c *ui.Context, tk *Tokens, s store.Server) {
 			}
 		}
 		if m.Item(tr("查看详情")).Icon(menuIcon(iInfo)).Disabled(multi).Chosen() {
-			a.selectOnly(s.ID)
 			a.openDetail(s.ID)
 		}
 		if a.isPhone() && m.Item(tr("用外部 SSH 应用打开")).Icon(menuIcon(iExternal)).Subtitle(tr("Termux、ConnectBot 等")).Disabled(multi || a.viewOnly()).Chosen() {
@@ -893,13 +870,48 @@ func shortErr(s string) string {
 	return s
 }
 
-// clickHost is a click on a host card or row: its details, unless the terminals are open and waiting for a host, in
-// which case it connects to that host.
+// hostPicking says whether the terminals are open and waiting for a host: a click on a card or a row then connects.
+func (a *App) hostPicking() bool {
+	return a.terms != nil && a.terms.waiting && len(a.terms.tabs) == 0
+}
+
+// clickHost is a click on a host card or row. It does nothing, but when the terminals are waiting for a host: it
+// connects to that host. The details open from the card's 更多操作 menu, not from a click; the selection is the box's.
 func (a *App) clickHost(id string) {
-	if a.terms != nil && a.terms.waiting && len(a.terms.tabs) == 0 {
+	if a.hostPicking() {
 		a.openTerminalOn(id)
 		return
 	}
-	a.selectOnly(id)
-	a.openDetail(id)
+	a.picked = id
+	a.followPanel(id)
+}
+
+// followPanel switches the panel at the right of the overview to the host that was clicked: the assistant, the details,
+// the network tests and the command panel each show that host then. The panel on top is the one that follows (the order
+// of App.panel); an assistant of several or of all hosts, the forms, the bill and the agent log stay as they are.
+func (a *App) followPanel(id string) {
+	one := func(ids []string) bool { return len(ids) == 1 && ids[0] == id }
+	switch {
+	case a.test != nil:
+		if !one(a.test.ids) {
+			a.openTests([]string{id})
+		}
+	case a.bill != nil, a.agt.log != nil, a.form != nil:
+	case a.ai != nil:
+		if a.ai.scope.Kind == assistant.ScopeServer && !one(a.ai.scope.IDs) {
+			a.openAssistant(assistant.Scope{Kind: assistant.ScopeServer, IDs: []string{id}})
+		}
+	case a.batch != nil && !a.batch.minimized:
+		if !one(a.batch.targets) {
+			a.openBatch([]string{id})
+		}
+	case a.detail != "":
+		a.openDetail(id)
+	}
+}
+
+// markBar is the sign on a card or a row that it was clicked (or is the one shown at the right): a bar at its left
+// edge. It is not the selection, which is the box, the accent border of a card and the tint of a row.
+func markBar(c *ui.Context, tk *Tokens) {
+	ui.Box(c.Key("picked")).Absolute().Left(0).Top(8).Bottom(8).Width(3).Radius(2).Background(tk.Accent)
 }

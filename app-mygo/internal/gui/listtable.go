@@ -215,8 +215,12 @@ func (a *App) table(c *ui.Context, tk *Tokens, g string, rows []store.Server, w 
 func (a *App) listRow(c *ui.Context, tk *Tokens, s store.Server, i int, cols []listColumn, extra float32, files bool) {
 	sn := a.snap(s.ID)
 	sel := a.sel[s.ID]
+	marked := a.picked == s.ID && !a.hostOpen(s.ID) // a host shown at the side is tinted and ringed already
 	off := sn.Status == monitor.Offline || sn.Status == monitor.NoCred
-	r := ui.Row(c).Padding(9, 12).Gap(listGap).AlignItems(ui.Center).Cursor(ui.CursorPointer)
+	r := ui.Row(c).Padding(9, 12).Gap(listGap).AlignItems(ui.Center)
+	if a.hostPicking() {
+		r.Cursor(ui.CursorPointer)
+	}
 	if i > 0 {
 		r.BorderWidth(1, 0, 0, 0).BorderColor(tk.Line)
 	}
@@ -255,6 +259,9 @@ func (a *App) listRow(c *ui.Context, tk *Tokens, s store.Server, i int, cols []l
 		r.Background(tk.AccentWeak).Shadow(0, 0, 0, 2, tk.Accent.Alpha(0.45))
 	}
 	r.Children(func() {
+		if marked {
+			markBar(c, tk)
+		}
 		if open { // a ring of the same width on all four sides, drawn over the row
 			ui.Box(c.Key("cur")).Absolute().Top(0).Bottom(0).Left(0).Right(0).PassThrough().Draw(func(p *ui.Painter, rc ui.Rect) {
 				p.Stroke(ui.Rect{X: rc.X + 0.75, Y: rc.Y + 0.75, W: rc.W - 1.5, H: rc.H - 1.5}, tk.Accent, 0, 1.5)
@@ -371,12 +378,8 @@ func (a *App) listRow(c *ui.Context, tk *Tokens, s store.Server, i int, cols []l
 			a.moreMenu(c, tk, s)
 		})
 	})
-	if r.Clicked() && a.clickOK() {
-		if len(a.sel) > 0 {
-			a.toggleSel(s.ID)
-		} else {
-			a.clickHost(s.ID)
-		}
+	if r.Clicked() && a.clickOK() { // a click on the row selects nothing and opens nothing
+		a.clickHost(s.ID)
 	}
 }
 

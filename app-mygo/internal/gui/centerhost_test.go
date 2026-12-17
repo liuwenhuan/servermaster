@@ -151,7 +151,7 @@ func TestHostStaysCentredWhenTheLayoutReflows(t *testing.T) {
 				manyHosts(t, a, 30)
 				a.listView = list
 				const id = "h20"
-				a.selectOnly(id)
+				a.sel = map[string]bool{id: true}
 				settle(tt)
 				centred := func(what string) {
 					t.Helper()
@@ -203,9 +203,12 @@ func TestClickedCardButtonCentresTheHost(t *testing.T) {
 					t.Fatal(err)
 				}
 				settle(tt)
-				ids := a.selectedIDs()
-				if len(ids) != 1 {
-					t.Fatalf("selection %v, want one host", ids)
+				ids := []string{a.dockedHost()} // a click on a card's button selects nothing: the host is the one beside the panel
+				if ids[0] == "" {
+					t.Fatalf("no host beside the panel after the click")
+				}
+				if len(a.sel) != 0 {
+					t.Fatalf("a card's button selected %v", a.selectedIDs())
 				}
 				off, ok := offCenter(a, ids[0])
 				if !ok {
@@ -240,9 +243,12 @@ func TestClickedCardButtonCentresTheHostAnimated(t *testing.T) {
 					tt.Advance(16 * time.Millisecond)
 					tt.Frame()
 				}
-				ids := a.selectedIDs()
-				if len(ids) != 1 {
-					t.Fatalf("selection %v, want one host", ids)
+				ids := []string{a.dockedHost()} // a click on a card's button selects nothing: the host is the one beside the panel
+				if ids[0] == "" {
+					t.Fatalf("no host beside the panel after the click")
+				}
+				if len(a.sel) != 0 {
+					t.Fatalf("a card's button selected %v", a.selectedIDs())
 				}
 				off, ok := offCenter(a, ids[0])
 				if !ok {
@@ -278,9 +284,9 @@ func TestSwappedPanelCentresTheNewHost(t *testing.T) {
 					click(first, 400)
 					one := a.dockedHost()
 					click(second, 900) // far from the first host, then the button of the card now in view
-					ids := a.selectedIDs()
-					if len(ids) != 1 || ids[0] == one {
-						t.Fatalf("selection %v after the second click (first host %s)", ids, one)
+					ids := []string{a.dockedHost()}
+					if ids[0] == "" || ids[0] == one || len(a.sel) != 0 {
+						t.Fatalf("host %v (selection %v) after the second click (first host %s)", ids, a.selectedIDs(), one)
 					}
 					off, ok := offCenter(a, ids[0])
 					if !ok {

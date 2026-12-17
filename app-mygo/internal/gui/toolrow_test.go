@@ -61,17 +61,17 @@ func TestToolRowStaysOnOneLine(t *testing.T) {
 			pick, ok1 := tt.Find("按分组筛选")
 			add, ok2 := tt.Find("添加")
 			card, ok3 := tt.Find("卡片视图，点击切换到列表视图")
-			attn, ok4 := tt.Find("有 1 台主机需关注")
+			mode, ok4 := tt.Find(manageTip)
 			if !ok1 || !ok2 || !ok3 || !ok4 {
 				t.Fatalf("w=%d: parts missing (%v %v %v %v)", w, ok1, ok2, ok3, ok4)
 			}
-			for _, r := range []ui.Rect{add, card, attn} {
+			for _, r := range []ui.Rect{add, card, mode} {
 				if r.Y < pick.Y-12 || r.Y > pick.Y+pick.H {
 					t.Fatalf("w=%d long=%v: the row wrapped: picker %+v, other %+v", w, long, pick, r)
 				}
 			}
-			if add.X+add.W > float32(w) || pick.X+pick.W > attn.X {
-				t.Fatalf("w=%d long=%v: cramped: picker %+v attention %+v add %+v", w, long, pick, attn, add)
+			if add.X+add.W > float32(w) || pick.X+pick.W > mode.X {
+				t.Fatalf("w=%d long=%v: cramped: picker %+v mode %+v add %+v", w, long, pick, mode, add)
 			}
 			if tt.HasText("需关注") && tt.HasText("· 1 台需关注") {
 				t.Fatal("the attention count is still written after the online count")
@@ -206,22 +206,9 @@ func TestTerminalAndAssistantHeadersAlignWithTheTitleBar(t *testing.T) {
 	a, tt := swapRig(t, true)
 	_ = a
 	win := func(name string) ui.Rect { return byName(tt, name)[0] }
-	closeW, maxW, minW := win("关闭"), win("最大化"), win("最小化")
+	closeW, maxW := win("关闭"), win("最大化")
 	same("terminals: close all", center(closeW), center(byName(tt, "关闭全部终端")[0]))
 	same("terminals: pop out", center(maxW), center(byName(tt, "弹出为独立窗口")[0]))
-	// the new-tab button has a tooltip and no name: it is the button in the pop-out button's band whose center is under minimize
-	pop := byName(tt, "弹出为独立窗口")[0]
-	found := false
-	for _, n := range tt.AccessAll() {
-		if n.Role == ui.RoleButton && n.Bounds.Y > pop.Y-2 && n.Bounds.Y < pop.Y+2 && n.Bounds.W == pop.W {
-			if d := center(n.Bounds) - center(minW); d < 0.6 && d > -0.6 {
-				found = true
-			}
-		}
-	}
-	if !found {
-		t.Errorf("terminals: no new-tab button under minimize (%v)", center(minW))
-	}
 	// the assistant
 	a2, tt2 := swapRig(t, false)
 	a2.askServer("tokyo-web-01")
@@ -231,5 +218,4 @@ func TestTerminalAndAssistantHeadersAlignWithTheTitleBar(t *testing.T) {
 		t.Fatalf("the window's close and the assistant's: %v", closes)
 	}
 	same("assistant: close", center(closes[0]), center(closes[1]))
-	same("assistant: new chat", center(byName(tt2, "最大化")[0]), center(byName(tt2, "新对话")[0]))
 }
