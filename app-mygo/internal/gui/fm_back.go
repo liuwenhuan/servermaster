@@ -11,6 +11,10 @@ import (
 
 // fmCloseWindow closes the OS window of a file window (tests put a stand-in).
 var fmCloseWindow = func(fw *fmWin) {
+	if fw.app.fm.dock == fw.hostID {
+		fw.app.fmCloseDock()
+		return
+	}
 	fw.mu.Lock()
 	w := fw.win
 	fw.mu.Unlock()

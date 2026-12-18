@@ -26,7 +26,7 @@ func TestCalibrateRowFitsTheSheet(t *testing.T) {
 	}
 	var in, seg, buttons int
 	for _, n := range tt.AccessAll() {
-		if n.Bounds.Y < btn.Y-20 || n.Bounds.Y > btn.Y+20 || n.Bounds.X < 700 {
+		if n.Bounds.Y < btn.Y-20 || n.Bounds.Y > btn.Y+20 || n.Bounds.X < 380 {
 			continue
 		}
 		switch {
@@ -153,7 +153,7 @@ func TestDetailButtonsShareOneLine(t *testing.T) {
 		var found ui.Rect
 		ok := false
 		for _, n := range tt.AccessAll() {
-			if n.Name == name && n.Role == ui.RoleButton && n.Bounds.X > 800 { // the detail is the sheet at the right
+			if n.Name == name && n.Role == ui.RoleButton && n.Bounds.X > 360 { // the detail is the sheet at the right (the overview keeps 360)
 				found, ok = n.Bounds, true
 			}
 		}

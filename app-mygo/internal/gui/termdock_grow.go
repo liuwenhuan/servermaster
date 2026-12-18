@@ -59,6 +59,9 @@ func (a *App) termsDocked() bool {
 // mainMinWidth is the narrowest the main window may be, in layout units: with the terminals docked the overview
 // keeps its minimum and the terminals theirs.
 func (a *App) mainMinWidth() int {
+	if a.fmBeside() {
+		return minMainW + fmDockMin
+	}
 	if a.termsBeside() {
 		return dockMainW + dockMinW
 	}

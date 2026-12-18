@@ -76,7 +76,7 @@ func TestTerminalAssistantDividerDrags(t *testing.T) {
 	if got := a.termPanelWidth(total); got != minTermAIW {
 		t.Fatalf("dragged far right: %v, want %v", got, float32(minTermAIW))
 	}
-	dragDivider(a, tt, winW, -900) // far left: the terminal keeps 320
+	dragDivider(a, tt, winW, -3000) // far left: the terminal keeps 320
 	if got := a.termPanelWidth(total); got != total-320 {
 		t.Fatalf("dragged far left: %v, want %v", got, total-320)
 	}

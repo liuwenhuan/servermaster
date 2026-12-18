@@ -177,8 +177,12 @@ func TestHostStaysCentredWhenTheLayoutReflows(t *testing.T) {
 				centred("panel shown")
 				for _, sz := range [][2]int{{1400, 560}, {1400, 720}, {1100, 720}, {900, 640}, {1400, 720}} {
 					away()
+					before := a.ovView
 					tt.SetSize(sz[0], sz[1])
 					settle(tt)
+					if a.ovView.W == before.W && a.ovView.H == before.H {
+						continue // the overview kept its size (it is as narrow as it goes beside a panel): nothing reflowed, the scroll stays
+					}
 					centred(fmt.Sprintf("window %dx%d", sz[0], sz[1]))
 				}
 			})

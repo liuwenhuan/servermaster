@@ -154,6 +154,9 @@ func (a *App) mainWidth(w float32) float32 {
 	if t := a.terms; a.termsBeside() {
 		out -= t.dockWidth(w) + 7
 	}
+	if a.fmBeside() {
+		out -= a.fmDockWidth(w)
+	}
 	return out
 }
 

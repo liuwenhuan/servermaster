@@ -249,8 +249,8 @@ func fmLoaded(fw *fmWin) func() bool {
 	return func() bool { return !fw.panes[0].loading && !fw.panes[1].loading }
 }
 
-// The card's button and its menu open the host's file window; a second click brings back the same one; an offline host
-// says why it cannot.
+// The card's button and its menu open the host's file window, in the main window beside the overview; a second click
+// finds the same one; an offline host says why it cannot; another host's window takes its place.
 func TestFmCardOpensWindow(t *testing.T) {
 	a, f, _ := fmRig(t)
 	opened := 0
@@ -261,18 +261,18 @@ func TestFmCardOpensWindow(t *testing.T) {
 		return nil
 	}
 	fmWrite(t, filepath.Join(f.home("tokyo-web-01"), "index.html"), "hi")
-	tt := ui.NewTester(a.View, 1100, 720)
+	tt := ui.NewTester(a.View, 1300, 720)
 	settle(tt)
 	if err := tt.Click("文件传输（双栏文件窗口）"); err != nil {
 		t.Fatal(err)
 	}
 	settle(tt)
 	fw := a.fm.wins["tokyo-web-01"]
-	if fw == nil || opened != 1 {
-		t.Fatalf("no window: %v %d", a.fm.wins, opened)
+	if fw == nil || opened != 0 || a.fm.dock != "tokyo-web-01" {
+		t.Fatalf("not docked: %v windows opened %d, dock %q", a.fm.wins, opened, a.fm.dock)
 	}
 	a.openFiles("tokyo-web-01")
-	if len(a.fm.wins) != 1 || a.fm.wins["tokyo-web-01"] != fw {
+	if len(a.fm.wins) != 1 || a.fm.wins["tokyo-web-01"] != fw || opened != 0 {
 		t.Error("a second window state for the same host")
 	}
 	a.openFiles("la-backup")
@@ -283,10 +283,39 @@ func TestFmCardOpensWindow(t *testing.T) {
 	if why := a.fmBlocked("la-backup"); why == "" {
 		t.Error("offline host not blocked")
 	}
-	// several hosts can be open at once
+	// another host's window takes the place of the first, which is set aside, not closed
 	a.openFiles("fra-db-01")
-	if len(a.fm.wins) != 2 {
-		t.Errorf("windows %d", len(a.fm.wins))
+	if a.fm.dock != "fra-db-01" || a.fm.wins["fra-db-01"] == nil || a.fm.wins["tokyo-web-01"] != fw {
+		t.Errorf("dock %q, windows %v", a.fm.dock, a.fm.wins)
+	}
+}
+
+// Taken out into a window of its own, the file window stays that way for the next ones, until one is brought back in.
+func TestFmWindowOfItsOwnAfterPopOut(t *testing.T) {
+	a, _, _ := fmRig(t)
+	opened := 0
+	newWindow = func(o mygo.WindowOptions) *mygo.Window {
+		if strings.Contains(o.Title, "文件") {
+			opened++
+		}
+		return nil
+	}
+	a.openFiles("tokyo-web-01")
+	fw := a.fm.wins["tokyo-web-01"]
+	if a.fm.dock != "tokyo-web-01" || opened != 0 {
+		t.Fatalf("not docked: %q %d", a.fm.dock, opened)
+	}
+	fw.popOut()
+	if a.fm.dock != "" || !a.fm.popped || opened != 1 {
+		t.Fatalf("after pop out: dock %q popped %v windows %d", a.fm.dock, a.fm.popped, opened)
+	}
+	a.openFiles("fra-db-01")
+	if a.fm.dock != "" || opened != 2 {
+		t.Errorf("the next one is not in a window of its own: dock %q windows %d", a.fm.dock, opened)
+	}
+	fw.dockIn()
+	if a.fm.dock != "tokyo-web-01" || a.fm.popped {
+		t.Errorf("after dock in: dock %q popped %v", a.fm.dock, a.fm.popped)
 	}
 }
 

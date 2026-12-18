@@ -3,6 +3,7 @@ package gui
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"sync"
 	"time"
@@ -69,6 +70,7 @@ type TermWindow struct {
 	active    int
 	nextID    int
 	aiOpen    bool
+	shown     int  // id of the tab last scrolled into view in the tab strip (a window of its own)
 	closeBoth bool // the assistant's close button was clicked: the terminal and the assistant close next frame
 	bar       barState
 
@@ -149,7 +151,7 @@ func (a *App) showTerminals() {
 		a.terms = tw
 	}
 	tw.waiting = true
-	if tw.docked || a.isMaximized() {
+	if tw.docked || !a.termPopped {
 		tw.setDocked(true)
 		a.terminalsTakeDock(true)
 		if a.Win != nil {
@@ -184,8 +186,8 @@ func (a *App) openTerminal(serverID string) {
 	case a.isPhone():
 		tw.setDocked(true) // a phone has one screen: the terminals cover the window (phoneterm.go)
 		terminal.SetWindow(a.Win)
-	case tw.docked || a.isMaximized():
-		tw.setDocked(true) // maximized: split the screen instead of opening a window
+	case tw.docked || !a.termPopped:
+		tw.setDocked(true) // maximized: split the screen instead of opening a window; so with a file window docked: in its place
 	default:
 		tw.ensureWindow()
 	}
@@ -198,6 +200,7 @@ func (a *App) openTerminal(serverID string) {
 	tw.tabs = append(tw.tabs, tab)
 	termIndexAdd(a, tab)
 	tw.active = len(tw.tabs) - 1
+	a.slotPushTerm()
 	if tw.docked {
 		if a.Win != nil {
 			a.Win.Invalidate()
@@ -266,6 +269,7 @@ func (tw *TermWindow) dockWindow() {
 // that asked closes inside its own frame, so the move runs on the main window's loop, where the maximize path runs it
 // too; the main window is shown and raised, since that is where the terminals are now.
 func (tw *TermWindow) dockFromWindow() {
+	tw.app.termPopped = false
 	tw.docking = true
 	app := tw.app
 	var float float32 // the width the terminals have in their window: what they get beside the overview, room allowing
@@ -290,6 +294,7 @@ func (tw *TermWindow) dockFromWindow() {
 
 // popOut moves the docked terminals into a window of their own; the sessions stay connected.
 func (tw *TermWindow) popOut() {
+	tw.app.termPopped = true // the next terminals open in a window of their own too, until one is brought back in
 	tw.leaveDock()
 	tw.ensureWindow()
 	if tw.win != nil {
@@ -395,6 +400,9 @@ func (tw *TermWindow) closeTab(i int) {
 	if i < 0 || i >= len(tw.tabs) {
 		return
 	}
+	a := tw.app
+	shown := tw.docked && !tw.hidden && i == tw.active // the tab on show at the right of the main window
+	serverID := tw.tabs[i].serverID
 	tw.tabs[i].closing = true // closing the terminal reports its exit: that must not close it again
 	if t := tw.tabs[i].term; t != nil {
 		t.Close()
@@ -413,6 +421,16 @@ func (tw *TermWindow) closeTab(i int) {
 		} else if tw.win != nil {
 			tw.win.Close()
 		}
+	}
+	stillThere := false
+	for _, t := range tw.tabs {
+		stillThere = stillThere || t.serverID == serverID
+	}
+	if !stillThere {
+		a.slotDrop("term", serverID)
+	}
+	if shown {
+		a.slotBack() // the window shown before this terminal comes back, not just the next tab
 	}
 }
 
@@ -441,10 +459,7 @@ const (
 func (tw *TermWindow) dockWidth(total float32) float32 {
 	want := tw.dockW
 	if want == 0 {
-		want = total * 0.45
-		if total >= dockMinW+dockMainW { // not a minimized (or not yet sized) window: the default sticks
-			tw.dockW = want
-		}
+		want = total - minMainW - dockSplitW // all the overview leaves
 	}
 	return max(dockMinW, min(want, total-dockMainW))
 }
@@ -481,6 +496,9 @@ func (tw *TermWindow) content(c *ui.Context, tk *Tokens, w float32, embedded boo
 		if tw.active < 0 || len(tw.tabs) == 0 {
 			return
 		}
+	}
+	if !embedded && c.Shortcut(ui.Ctrl, ui.KeyTab) && len(tw.tabs) > 1 {
+		tw.active = (tw.active + 1) % len(tw.tabs)
 	}
 	tw.app.sizes().termW = w
 	panelW := tw.app.termPanelWidth(w)
@@ -528,7 +546,11 @@ func (tw *TermWindow) titleBar(c *ui.Context, tk *Tokens, embedded, split, showA
 				tw.phoneBack()
 			}
 		}
-		tw.titleLabel(c, tk)
+		if embedded {
+			tw.titleLabel(c, tk) // beside the overview: one terminal at a time, the status bar's 终端 menu switches
+		} else {
+			tw.tabStrip(c, tk) // a window of its own: tabs, and a + that opens another of the one on show
+		}
 		if !split {
 			tw.rightButtons(c, tk, embedded, showAI)
 		}
@@ -800,4 +822,102 @@ func (tw *TermWindow) titleLabel(c *ui.Context, tk *Tokens) {
 		}
 		ui.Text(c, t.title).TextColor(tk.TermFg).SingleLine().Shrink(1).MinWidth(0)
 	})
+}
+
+// tabStrip is the tabs of a terminal window of its own, the list of them when they do not all fit, and the + that opens
+// another terminal of the host on show (a copy of that tab). Beside the overview there are no tabs (titleLabel).
+func (tw *TermWindow) tabStrip(c *ui.Context, tk *Tokens) {
+	ui.ScrollHorizontal(c.Key("term-tabs")).Grow(1).Basis(0).MinWidth(0).Gap(2).Children(func() {
+		for i, t := range tw.tabs {
+			b := tw.tabButton(c.Key(t.id), tk, i, t)
+			// The strip is narrower than its tabs: bring the chosen one into view when the choice changes (a new tab, a
+			// click, Ctrl+Tab, the list), but not every frame, so the user can scroll on.
+			if i == tw.active && t.id != tw.shown {
+				tw.shown = t.id
+				b.ScrollIntoView()
+			}
+		}
+	})
+	if len(tw.tabs) > 1 {
+		tw.tabList(c, tk)
+	}
+	if s, ok := tw.currentServer(); ok {
+		add := ui.ButtonBase(c).Size(titleBtnSize, titleBtnSize).Radius(6).Center().Cursor(ui.CursorPointer).Tooltip(tr("再开一个 ") + s).Label(tr("再开一个 ") + s)
+		if add.Hovered() {
+			add.Background(tk.TermLine)
+		}
+		add.Children(func() { ui.Icon(c, iPlus).FontSize(14).TextColor(tk.TermDim) })
+		if tw.bar.clicked(add) {
+			tw.app.openTerminal(tw.tabs[tw.active].serverID)
+		}
+	}
+}
+
+// tabList is the list of every tab, for when they do not all fit in the strip: it shows them all, with the state of each,
+// and a choice switches to that tab.
+func (tw *TermWindow) tabList(c *ui.Context, tk *Tokens) {
+	b := tw.app.iconButton(c, tk, iDown, "", fmt.Sprintf(tr("全部标签（%d）"), len(tw.tabs)), false, 0)
+	b.PopoverMenuButton(func(m *ui.Menu) {
+		for i, t := range tw.tabs {
+			state := ""
+			switch st := t.linkStatus(); {
+			case t.err != "" || st == termlink.Stopped:
+				state = tr("已断开")
+			case st == termlink.Reconnecting:
+				state = tr("重连中")
+			case t.term == nil:
+				state = tr("连接中")
+			}
+			it := m.Item(t.title).Checked(i == tw.active)
+			if state != "" {
+				it = it.Subtitle(state)
+			}
+			if it.Chosen() {
+				tw.active, tw.shown = i, 0 // shown 0: scroll the strip to it
+			}
+		}
+	})
+}
+
+func (tw *TermWindow) tabButton(c *ui.Context, tk *Tokens, i int, t *termTab) ui.Element {
+	on := i == tw.active
+	b := ui.ButtonBase(c).Shrink(0).Height(28).Padding(0, 4, 0, 10).Radius(7).Row().AlignItems(ui.Center).Gap(6).
+		Cursor(ui.CursorPointer).MaxWidth(200)
+	switch {
+	case on:
+		b.Background(tk.TermLine)
+	case b.Hovered():
+		b.Background(tk.TermLine.Alpha(0.5))
+	}
+	b.Children(func() {
+		col := tk.TermGreen
+		switch st := t.linkStatus(); {
+		case t.err != "" || st == termlink.Stopped:
+			col = tk.Bad
+		case t.term == nil || st == termlink.Reconnecting:
+			col = tk.TermYellow
+		}
+		if t.assistantRunning() != nil {
+			ui.Spinner(c).Size(10, 10).Tooltip(tr("助手正在执行"))
+		} else {
+			ui.Box(c).Size(6, 6).Radius(3).Background(col)
+		}
+		fg := tk.TermDim
+		if on {
+			fg = tk.TermFg
+		}
+		ui.Text(c, t.title).TextColor(fg).SingleLine().Shrink(1).MinWidth(0)
+		x := ui.ButtonBase(c).Size(20, 20).Radius(5).Center().Label(tr("关闭标签"))
+		if x.Hovered() {
+			x.Background(tk.TermBg)
+		}
+		x.Children(func() { ui.Icon(c, iX).FontSize(11).TextColor(tk.TermDim) })
+		if x.Clicked() {
+			tw.closeTab(i)
+		}
+	})
+	if b.Clicked() {
+		tw.active = i
+	}
+	return b
 }

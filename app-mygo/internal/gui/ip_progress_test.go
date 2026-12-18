@@ -136,8 +136,9 @@ func TestRepProgressFromActionEvents(t *testing.T) {
 	wantTexts(t, tt, "重新检测纯净度", "92")
 }
 
-// Closing the panel cancels the run: events that still arrive write nothing and nothing panics.
-func TestProgressStopsWhenPanelCloses(t *testing.T) {
+// Closing the panel only hides it: the run goes on. Stopping the tests (leaving 管理 mode, or the cancel button) cancels
+// the run, and events that still arrive write nothing and nothing panics.
+func TestProgressStopsWhenTestsAreCancelled(t *testing.T) {
 	a, _, _, _ := m34App(t)
 	items := mediaFixture(4).Items
 	cancelled := make(chan struct{})
@@ -159,6 +160,12 @@ func TestProgressStopsWhenPanelCloses(t *testing.T) {
 	r := p.runs["hk-cn2-gia"]
 	ipWait(t, a, tt, "first item", func() bool { return len(r.mItems) == 1 })
 	a.closeTest()
+	select {
+	case <-cancelled:
+		t.Fatal("closing the panel cancelled the run; it should only hide it")
+	case <-time.After(300 * time.Millisecond):
+	}
+	a.cancelTests()
 	select {
 	case <-cancelled:
 	case <-time.After(5 * time.Second):

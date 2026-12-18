@@ -503,10 +503,9 @@ func (p *fmPane) toolbar(c *ui.Context, tk *Tokens) {
 		}
 		p.crumbs(c, tk)
 		if p.drives() {
-			// a disabled button shows no tip: the box around it says why
-			ui.Box(c.Key("fnew-off")).Shrink(0).Tooltip(tr("「此电脑」里只有盘符，不能新建文件夹：先打开一个盘")).Children(func() {
-				a.iconButton(c, tk, iFNew, "", tr("新建文件夹"), false, 0).Disabled(true).Opacity(0.4)
-			})
+			// a disabled button shows its tip too (the innermost one): it says why instead of what
+			a.iconButton(c, tk, iFNew, "", tr("新建文件夹"), false, 0).Disabled(true).Opacity(0.4).
+				Tooltip(tr("「此电脑」里只有盘符，不能新建文件夹：先打开一个盘"))
 		} else if a.iconButton(c, tk, iFNew, "", tr("新建文件夹"), false, 0).Clicked() {
 			fw.newFolder(p)
 		}
@@ -656,9 +655,9 @@ func (p *fmPane) table(c *ui.Context, tk *Tokens) {
 			})
 			return
 		}
-		// the columns that fit: the name keeps at least 170, then size, time, permissions and owner in that order
+		// the columns that fit: the name keeps at least 140 (its minimum), then size, time, permissions and owner in that order
 		cols := []ui.TableColumn{{Title: tr("名称"), ID: "name", Sortable: true, MinWidth: 140}, {Title: tr("大小"), ID: "size", Width: 78, Align: ui.End, Sortable: true}}
-		room := p.width - 170 - 78
+		room := p.width - 140 - 78
 		if p.width == 0 || room >= 104 {
 			cols = append(cols, ui.TableColumn{Title: tr("修改时间"), ID: "mtime", Width: 104, Sortable: true})
 			room -= 104

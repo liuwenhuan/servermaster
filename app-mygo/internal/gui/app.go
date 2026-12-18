@@ -36,10 +36,12 @@ const (
 // App is the state of the main window. All fields are touched on the main thread only,
 // except pending, which monitor goroutines fill and flush() drains.
 type App struct {
-	Core    *core.Core
-	Win     *mygo.Window
-	bar     *barState // the bar being drawn (nil outside title bars)
-	mainBar barState
+	termPopped bool      // the user took the terminals out into a window of their own: they open that way until brought back in
+	slots      []slotRef // the windows at the right, in the order they were shown (slotstack.go)
+	Core       *core.Core
+	Win        *mygo.Window
+	bar        *barState // the bar being drawn (nil outside title bars)
+	mainBar    barState
 
 	upd      updUI         // the updater: the settings page and the update window (update.go)
 	result   *resultDialog // the result window of a command that reports a result (Xray, …)
@@ -475,6 +477,9 @@ func (a *App) View(c *ui.Context) {
 						}
 					})
 				}
+				if a.fmBeside() {
+					a.fmDockView(c, tk, w) // the file window: all but one column of cards
+				}
 				if a.termsBeside() {
 					// The terminals share the row with the docked panel: their clamp is what the panel leaves.
 					total := w
@@ -491,6 +496,7 @@ func (a *App) View(c *ui.Context) {
 		}
 	})
 	a.fgDropBarView(c, tk, w)
+	a.fmDialogs(c, tk)
 	if a.panelOpen() && !dock || a.authorWithSettings() && !a.authorBeside(w) {
 		ui.Overlay(c, func() {
 			// While the batch bar floats at the bottom, the panel ends above it instead of running under it (the bar
@@ -614,7 +620,7 @@ func (a *App) closePanel() {
 	case a.agt.log != nil:
 		a.agt.log = nil
 	case a.ai != nil:
-		a.closeAI()
+		a.closeAIShown()
 	case a.form != nil:
 		a.form = nil
 	case a.batch != nil && !a.batch.minimized:
@@ -807,7 +813,8 @@ func (a *App) openAssistant(sc assistant.Scope) {
 		return
 	}
 	key := scopeKey(sc)
-	slot := a.stowTerminals() // the docked terminals make room: the assistant shows in their place, not beside them
+	a.stowTerminals()     // the docked terminals make room: the assistant shows in their place, not beside them
+	slot := a.fullDockW() // whatever it replaces, it opens as wide as the overview allows: the same overview beside every panel
 	var back *aiPanel
 	if a.nextChat == "" { // a stored conversation asked for by id is opened fresh
 		back = a.aiParked[key]
@@ -821,6 +828,7 @@ func (a *App) openAssistant(sc assistant.Scope) {
 	}
 	back.slotW = slot
 	a.ai = back
+	a.slotPush("ai", key)
 }
 
 func (a *App) askServer(id string) {

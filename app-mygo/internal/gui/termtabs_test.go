@@ -13,24 +13,76 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// The terminal window has no strip of tabs: it shows the one terminal on show, and the status bar's 终端 menu is the
-// only way to another.
-func TestTerminalsHaveNoTabStrip(t *testing.T) {
+// A terminal window of its own has tabs: one for each terminal, a list of them, the × of a tab, and a + that opens another
+// terminal of the host on show (a copy of that tab). Ctrl+Tab goes to the next tab.
+func TestTerminalWindowOfItsOwnHasTabs(t *testing.T) {
 	a := fixture(t)
+	old := newWindow
+	newWindow = func(mygo.WindowOptions) *mygo.Window { return nil }
+	defer func() { newWindow = old }()
 	tw := &TermWindow{app: a}
+	a.terms = tw
 	for i := 1; i <= 3; i++ {
 		tw.tabs = append(tw.tabs, &termTab{id: i, serverID: "tokyo-web-01", title: fmt.Sprintf("server-number-%02d", i), err: "x"})
 	}
 	tw.active, tw.nextID = 2, 3
-	tt := ui.NewTester(tw.view, 640, 520)
+	tt := ui.NewTester(tw.view, 900, 520)
+	settle(tt)
+	for _, n := range []string{"server-number-01", "server-number-02", "server-number-03", "全部标签（3）"} {
+		if !tt.HasText(n) {
+			t.Fatalf("no %q in the window: %q", n, tt.Texts())
+		}
+	}
+	shot(t, tt, "term-own-tabs")
+	if err := tt.Click("server-number-01"); err != nil {
+		t.Fatal(err)
+	}
+	settle(tt)
+	if tw.active != 0 {
+		t.Fatalf("a click on a tab chose %d", tw.active)
+	}
+	tt.Key(ui.Ctrl, ui.KeyTab)
+	settle(tt)
+	if tw.active != 1 {
+		t.Fatalf("Ctrl+Tab went to %d", tw.active)
+	}
+	// + opens another terminal of the host of the tab on show
+	plus := btnNamed(tt, tr("再开一个 ")+"tokyo-web-01")
+	if len(plus) != 1 {
+		t.Fatalf("the + button: %v", plus)
+	}
+	if err := tt.Click(tr("再开一个 ") + "tokyo-web-01"); err != nil {
+		t.Fatal(err)
+	}
+	settle(tt)
+	if len(tw.tabs) != 4 || tw.tabs[3].serverID != "tokyo-web-01" || tw.active != 3 {
+		t.Fatalf("tabs %d, active %d", len(tw.tabs), tw.active)
+	}
+	// the × of a tab closes that tab only
+	tw.closeTab(0)
+	if len(tw.tabs) != 3 {
+		t.Fatalf("tabs after a close: %d", len(tw.tabs))
+	}
+}
+
+// Beside the overview there are no tabs: the terminal on show is named, the status bar's 终端 menu switches.
+func TestDockedTerminalHasNoTabStrip(t *testing.T) {
+	a := fixture(t)
+	a.maximized = func() bool { return true }
+	tw := &TermWindow{app: a, docked: true}
+	a.terms = tw
+	for i := 1; i <= 3; i++ {
+		tw.tabs = append(tw.tabs, &termTab{id: i, serverID: "tokyo-web-01", title: fmt.Sprintf("server-number-%02d", i), err: "x"})
+	}
+	tw.active, tw.nextID = 2, 3
+	tt := ui.NewTester(a.View, 1400, 760)
 	settle(tt)
 	if !tt.HasText("server-number-03") || tt.HasText("server-number-01") || tt.HasText("server-number-02") {
 		t.Fatalf("only the active terminal is named: %q", tt.Texts())
 	}
-	if tt.HasText("全部标签（3）") {
-		t.Fatal("the list of tabs is still there")
+	if tt.HasText("全部标签（3）") || len(btnNamed(tt, tr("再开一个 ")+"tokyo-web-01")) != 0 {
+		t.Fatal("tabs or + in the docked terminal")
 	}
-	// Ctrl+Tab no longer switches
 	tt.Key(ui.Ctrl, ui.KeyTab)
 	settle(tt)
 	if tw.active != 2 {
@@ -240,21 +292,22 @@ func TestMaximizedTerminalDocksAndResizes(t *testing.T) {
 		t.Fatal("no tab in the main window")
 	}
 	shot(t, tt, "term-docked0")
-	w0 := a.terms.dockW
-	if w0 < 600 || w0 > 700 {
-		t.Fatalf("default width %v, want about 45%% of 1400", w0)
+	w0 := a.terms.dockWidth(1400)
+	if w0 != 1400-minMainW-dockSplitW {
+		t.Fatalf("default width %v, want all the overview leaves of 1400", w0)
 	}
+	a.terms.dockW = w0 // the drag below starts from what is shown
 	x := 1400 - w0 - 7 + 3.5
 	tt.Press(x, 300)
 	tt.Frame()
-	tt.Move(x-60, 300)
+	tt.Move(x+60, 300)
 	tt.Frame()
-	tt.Move(x-120, 300)
+	tt.Move(x+120, 300)
 	tt.Frame()
-	tt.Release(x-120, 300)
+	tt.Release(x+120, 300)
 	settle(tt)
-	if a.terms.dockW < w0+100 {
-		t.Fatalf("dragging the divider left did not widen the terminals: %v -> %v", w0, a.terms.dockW)
+	if a.terms.dockW > w0-100 { // (as wide as it goes: it can only be dragged narrower)
+		t.Fatalf("dragging the divider right did not narrow the terminals: %v -> %v", w0, a.terms.dockW)
 	}
 	shot(t, tt, "term-docked")
 	// the same terminals can go into a window of their own

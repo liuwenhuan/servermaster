@@ -61,13 +61,14 @@ func TestDockedTerminalWidthSurvivesMinimize(t *testing.T) {
 	}
 }
 
-// Docking into a window that is minimized (no size yet) does not fix the default width to that size.
+// The default width is all the overview leaves, worked out from the window's size as it is now: nothing is fixed
+// while the window is minimized (no size yet), and a window that changes size takes the terminals along.
 func TestDockedTerminalDefaultWaitsForARealSize(t *testing.T) {
 	tw := &TermWindow{}
 	if w := tw.dockWidth(0); w != dockMinW || tw.dockW != 0 {
 		t.Fatalf("at width 0: shown %v, chosen %v", w, tw.dockW)
 	}
-	if w := tw.dockWidth(1400); w != 1400*0.45 || tw.dockW != 1400*0.45 {
+	if w := tw.dockWidth(1400); w != 1400-minMainW-dockSplitW || tw.dockW != 0 {
 		t.Fatalf("at width 1400: shown %v, chosen %v", w, tw.dockW)
 	}
 }

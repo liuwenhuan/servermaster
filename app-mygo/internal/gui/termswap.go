@@ -56,14 +56,16 @@ func (a *App) terminalsTakeDock(width bool) {
 	if tw == nil {
 		return
 	}
+	if width && !a.termsBeside() {
+		tw.dockW = 0 // opened now: all the overview leaves, not a width dragged before
+	}
 	tw.hidden = false
+	a.slotPushTerm()
+	a.fmStow() // the file window docked at the right gives way to them
 	if !width && a.settings != nil {
 		return // brought in by maximizing the app on the settings: they stay, with their writing assistant
 	}
 	p := a.ai
-	if p != nil && width && a.aiDockedNow() {
-		tw.dockW = max(dockMinW, a.sheetWidth()-dockSplitW)
-	}
 	a.settings = nil // the terminals show beside the overview, which the settings replace
 	if a.detail != "" {
 		a.closeDetail() // a host's detail gives way to the terminals the same way: they take its place

@@ -200,6 +200,7 @@
     "关闭": "Close",
     "关闭全部终端": "Close all terminals",
     "关闭助手": "Close assistant",
+    "关闭文件窗口": "Close the file window",
     "关闭终端和助手": "Close the terminal and the assistant",
     "内存": "Memory",
     "内存偏高": "Memory high",
@@ -808,6 +809,10 @@
     "：": ": ",
     "；": "; ",
     "未设置测速地址，请先到设置的「网络测试参数」页填写": "No speed-test address set; set one on the Network test settings page in Settings first",
-    "还没有测速地址，请在设置的「网络测试参数」页里填写": "No speed-test address yet; set one on the Network test settings page in Settings"
+    "还没有测速地址，请在设置的「网络测试参数」页里填写": "No speed-test address yet; set one on the Network test settings page in Settings",
+    "全部标签（%d）": "All tabs (%d)",
+    "关闭标签": "Close tab",
+    "再开一个 ": "Open another ",
+    "拖动调整文件窗口宽度，双击恢复": "Drag to resize the file window, double-click to reset"
   }
 }

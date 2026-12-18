@@ -635,10 +635,7 @@ func (fw *fmWin) finish(t *fmTask, err error) {
 	if !fw.queue.active() {
 		running, _, failed, done := fw.queue.counts()
 		_ = running
-		fw.mu.Lock()
-		shown := fw.win != nil
-		fw.mu.Unlock()
-		if !shown {
+		if !fw.shown() {
 			a := fw.app
 			msg := fmt.Sprintf(tr("%s 的传输已完成：%d 项成功"), a.fmAlias(fw.hostID), done)
 			if failed > 0 {

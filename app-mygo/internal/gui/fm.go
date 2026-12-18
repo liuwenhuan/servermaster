@@ -46,6 +46,14 @@ type fmApp struct {
 	// last is the folder each host's pane showed last (fm.lastdir), opened again with the window
 	last     map[string]string
 	lastRead bool
+	// dock is the host whose file window is shown in the main window, at the right of the overview ("" when none: the
+	// windows are windows of their own). popped is the user having taken the file window out into a window of its own:
+	// the next ones open that way too, until one is brought back in.
+	dock   string
+	popped bool
+	// dockW is the width the user dragged the docked file window to (0: all but the overview's narrowest). It lasts while
+	// the window stays docked: what opens next starts from the full width again.
+	dockW float32
 }
 
 // fmWin is the file window of one host. It exists from the first time it is opened or a drop queues an upload, and
@@ -125,8 +133,139 @@ func (a *App) openFiles(id string) {
 	if _, ok := a.Core.Server(id); !ok {
 		return
 	}
-	fw := a.fmGet(id)
+	a.picked = id // the card or row of the host shows it is the one the window is of
+	a.fmOpen(a.fmGet(id))
+}
+
+// fmOpen shows the file window of a host: in the main window, beside the overview (as the terminals are), unless the user
+// took it out into a window of its own, there is one already, or this is a phone.
+func (a *App) fmOpen(fw *fmWin) {
+	if a.fm.dock == fw.hostID {
+		return
+	}
+	if fw.hasWindow() || onPhone() || a.isPhone() || a.fm.popped {
+		fw.show()
+		return
+	}
+	a.fmDockOn(fw)
+}
+
+func (fw *fmWin) hasWindow() bool {
+	fw.mu.Lock()
+	defer fw.mu.Unlock()
+	return fw.win != nil && !fw.win.IsDestroyed()
+}
+
+// fmDockOn shows the file window beside the overview. It takes the place of what is there (the terminals are set aside,
+// the assistant is parked, the details and the other panels close), and the overview shrinks to its narrowest: one
+// column of cards.
+func (a *App) fmDockOn(fw *fmWin) {
+	if a.fm.dock == fw.hostID {
+		return
+	}
+	a.stowTerminals()
+	a.takeSlot() // sets aside the file window docked now, if there is one
+	a.fm.dock = fw.hostID
+	a.fm.dockW = 0 // it opens as wide as it goes, not at a width dragged before
+	a.slotPush("file", fw.hostID)
+	if a.Win != nil {
+		a.Win.Invalidate()
+	}
+}
+
+// fmDocked is the file window shown beside the overview, nil when there is none.
+func (a *App) fmDocked() *fmWin {
+	if a.fm.dock == "" {
+		return nil
+	}
+	return a.fm.wins[a.fm.dock]
+}
+
+// fmBeside says whether a file window is shown beside the overview.
+func (a *App) fmBeside() bool { return !a.isPhone() && a.fmDocked() != nil }
+
+// fmStow sets the docked file window aside for something that takes its place: it keeps its folders, its questions and
+// its transfers, and comes back when what replaced it closes (slotstack.go).
+func (a *App) fmStow() { a.fm.dock = "" }
+
+// fmCloseDock closes the docked file window, and the window shown before it comes back. As when a window of its own is
+// closed, what is transferring goes on and the questions waiting for an answer are answered no.
+func (a *App) fmCloseDock() {
+	fw := a.fmDocked()
+	a.fm.dock = ""
+	if fw == nil {
+		return
+	}
+	fw.release()
+	a.slotDrop("file", fw.hostID)
+	a.slotBack()
+	if a.Win != nil {
+		a.Win.Invalidate()
+	}
+}
+
+// release is what a file window that is neither docked nor in a window leaves behind: its questions are answered no,
+// and it is forgotten unless it is still transferring.
+func (fw *fmWin) release() {
+	for _, q := range fw.asks {
+		q.answer(fmNo)
+	}
+	fw.asks, fw.input = nil, nil
+	if !fw.queue.active() {
+		delete(fw.app.fm.wins, fw.hostID)
+	}
+}
+
+// popOut takes the docked file window out into a window of its own.
+func (fw *fmWin) popOut() {
+	a := fw.app
+	a.fm.popped = true
+	wasDocked := a.fm.dock == fw.hostID
+	if wasDocked {
+		a.fm.dock = ""
+		a.slotDrop("file", fw.hostID)
+	}
 	fw.show()
+	if wasDocked {
+		a.slotBack() // the place at the right is free: the window shown before comes back
+	}
+	if a.Win != nil {
+		a.Win.Invalidate()
+	}
+}
+
+// dockIn brings the file window of its own back into the main window. The window that asked closes inside its own frame,
+// so the move runs on the main window's loop; the main window is shown and raised, since that is where it is now.
+func (fw *fmWin) dockIn() {
+	a := fw.app
+	move := func() {
+		fw.mu.Lock()
+		w := fw.win
+		fw.win = nil // closed() then knows the window was moved, not closed
+		fw.mu.Unlock()
+		a.fm.popped = false
+		a.fmDockOn(fw)
+		if w != nil && !w.IsDestroyed() {
+			w.Close()
+		}
+		if a.Win != nil {
+			a.Win.Show()
+			a.Win.Focus()
+		}
+	}
+	if a.Win == nil {
+		move()
+		return
+	}
+	a.Win.Update(move)
+}
+
+// shown says whether the file window is on screen: docked or in a window of its own.
+func (fw *fmWin) shown() bool {
+	fw.mu.Lock()
+	w := fw.win
+	fw.mu.Unlock()
+	return w != nil || fw.app.fm.dock == fw.hostID
 }
 
 // show makes the OS window (when there is none) and brings it to the front.
@@ -165,13 +304,7 @@ func (fw *fmWin) closed(w *mygo.Window) {
 	}
 	fw.win = nil
 	fw.mu.Unlock()
-	for _, q := range fw.asks {
-		q.answer(fmNo)
-	}
-	fw.asks, fw.input = nil, nil
-	if !fw.queue.active() {
-		delete(fw.app.fm.wins, fw.hostID)
-	}
+	fw.release()
 }
 
 // update runs fn on the UI thread and redraws the file window and the main window (its status bar shows transfers).
@@ -199,6 +332,10 @@ func (fw *fmWin) invalidate() {
 	fw.mu.Unlock()
 	if w != nil && !w.IsDestroyed() {
 		w.Invalidate()
+		return
+	}
+	if fw.app.fm.dock == fw.hostID && fw.app.Win != nil {
+		fw.app.Win.Invalidate()
 	}
 }
 
@@ -289,104 +426,230 @@ func (fw *fmWin) view(c *ui.Context) {
 	syncMinSize(c, w0, 420, 340, &fw.minZoom)
 	c.SetMenuPresentation(ui.PopoverMenus)
 	w, _ := c.Size()
-	if fw.note != "" && time.Since(fw.noteAt) > 8*time.Second {
-		fw.note = ""
-	}
-	narrow := w < fmNarrowWidth
-	fw.narrowView = narrow
 	fw.backKey(c)
 	ui.Column(c).Fill().Background(tk.Win).Font(fontUI).FontSize(13).TextColor(tk.Fg).Children(func() {
 		a.glassBackdrop(c, tk) // the panes and bars are glass when the look is on: the backdrop is what they show
-		fw.titleBar(c, tk)
-		if narrow {
-			ui.Row(c.Key("fm-seg")).Padding(8, 12, 0, 12).Gap(8).AlignItems(ui.Center).Children(func() {
-				labels := []string{fw.panes[0].title(), fw.panes[1].title()}
-				if ui.Segmented(c, &fw.narrow, labels...).FillEqually().Grow(1).Changed() {
-					fw.focus = fw.narrow
-				}
-			})
-		}
-		ui.Row(c.Key("fm-panes")).Grow(1).Basis(0).MinHeight(0).Padding(10, 12, 8, 12).Gap(8).AlignItems(ui.Stretch).Children(func() {
-			if narrow {
-				fw.panes[fw.narrow].width = w - 24
-				fw.panes[fw.narrow].view(c, tk, true)
-				return
-			}
-			pw := (w - 24 - 36 - 16) / 2
-			fw.panes[0].width, fw.panes[1].width = pw, pw
-			fw.panes[0].view(c, tk, false)
-			fw.middle(c, tk)
-			fw.panes[1].view(c, tk, false)
-		})
-		if narrow {
-			src := fw.panes[fw.narrow]
-			ui.Row(c.Key("fm-narrow-copy")).Padding(0, 12, 6, 12).Gap(8).AlignItems(ui.Center).Children(func() {
-				n := len(src.chosen())
-				if src.drives() || fw.panes[1-fw.narrow].drives() {
-					n = 0
-				}
-				lbl := fmt.Sprintf(tr("复制到「%s」"), fw.panes[1-fw.narrow].title())
-				b := accentButton(c, tk, lbl, iXfer)
-				if n == 0 {
-					b.Disabled(true).Opacity(0.5)
-				}
-				if b.Clicked() && n > 0 {
-					fw.copySel(fw.narrow)
-				}
-				ui.Spacer(c)
-			})
-		}
-		if fw.note != "" {
-			ui.Row(c.Key("fm-note")).Padding(0, 12, 6, 12).Children(func() {
-				ui.Text(c, fw.note).FontSize(12).TextColor(tk.Bad).MaxLines(2).Selectable().Transition(popIn())
-			})
-		}
-		fw.queueView(c, tk, w)
+		fw.body(c, tk, w, false)
 	})
 	sw, sh := safeSize(c)
 	fw.dialogs(c, tk, sw, sh)
 }
 
-func (fw *fmWin) titleBar(c *ui.Context, tk *Tokens) {
+// fmDockMin is the narrowest the docked file window goes: the main window cannot be made narrower than the overview's
+// minimum plus this. It holds both panes whole (340 each, the padding and the gap between), so the two never fall back
+// to one at a time and the copy buttons of the bar are always there.
+const fmDockMin = fmNarrowWidth + 4 // the border of the dock and some air
+
+// fmDockWidth is what the docked file window takes of a main window total wide: all but the overview's narrowest (one
+// column of cards).
+func (a *App) fmDockWidth(total float32) float32 {
+	most := max(fmDockMin, total-minMainW)
+	if a.fm.dockW > 0 {
+		return clampF(a.fm.dockW, fmDockMin, most)
+	}
+	return most
+}
+
+// fullDockW is the width a panel takes at the right of the main window when it opens: all but the overview's narrowest
+// (0 when the window is too narrow for a panel beside the overview, or on a phone). It is the same for the terminals, the
+// assistant, the file window and the other sheets, so the overview is as wide beside each of them.
+func (a *App) fullDockW() float32 {
+	w := a.sizes().winW
+	if w < layout.DockBreakpoint || a.isPhone() {
+		return 0
+	}
+	return w - minMainW
+}
+
+// fmDockView is the file window beside the overview in the main window (its questions are drawn by the main view,
+// fmDialogs).
+func (a *App) fmDockView(c *ui.Context, tk *Tokens, total float32) {
+	fw := a.fmDocked()
+	if fw == nil {
+		return
+	}
+	w := a.fmDockWidth(total)
+	ui.Column(c.Key("fm-dock")).Width(w).Shrink(0).Background(tk.Win).BorderWidth(0, 0, 0, 1).BorderColor(tk.Line).
+		Font(fontUI).FontSize(13).TextColor(tk.Fg).Children(func() {
+		defer fw.viewGuard()
+		// the divider between the overview and the file window: left makes the file window wider, right narrower
+		d, reset := a.grip(c, tk, "grip-fm", tr("拖动调整文件窗口宽度，双击恢复"), true, func(e ui.Element) ui.Element {
+			return e.Absolute().Left(0).Top(0).Bottom(0).Width(gripSize)
+		})
+		switch {
+		case reset:
+			a.fm.dockW = 0
+		case d != 0:
+			a.fm.dockW = clampF(w-d, fmDockMin, max(fmDockMin, total-minMainW))
+		}
+		fw.body(c, tk, w-1, true)
+	})
+}
+
+// fmDialogs draws the questions of the docked file window over the main window.
+func (a *App) fmDialogs(c *ui.Context, tk *Tokens) {
+	if fw := a.fmDocked(); fw != nil && !a.isPhone() {
+		sw, sh := safeSize(c)
+		fw.dialogs(c, tk, sw, sh)
+	}
+}
+
+// body is what the file window shows under its title bar, w wide: in a window of its own, or beside the overview.
+func (fw *fmWin) body(c *ui.Context, tk *Tokens, w float32, embedded bool) {
+	if fw.note != "" && time.Since(fw.noteAt) > 8*time.Second {
+		fw.note = ""
+	}
+	narrow := w < fmNarrowWidth
+	fw.narrowView = narrow
+	fw.titleBar(c, tk, w, embedded)
+	if narrow {
+		ui.Row(c.Key("fm-seg")).Padding(8, 12, 0, 12).Gap(8).AlignItems(ui.Center).Children(func() {
+			labels := []string{fw.panes[0].title(), fw.panes[1].title()}
+			if ui.Segmented(c, &fw.narrow, labels...).FillEqually().Grow(1).Changed() {
+				fw.focus = fw.narrow
+			}
+		})
+	}
+	ui.Row(c.Key("fm-panes")).Grow(1).Basis(0).MinHeight(0).Padding(10, 12, 8, 12).Gap(8).AlignItems(ui.Stretch).Children(func() {
+		if narrow {
+			fw.panes[fw.narrow].width = w - 24
+			fw.panes[fw.narrow].view(c, tk, true)
+			return
+		}
+		pw := (w - 24 - 8) / 2 // the divider between them is at the middle of the window, where the copy buttons of the bar are
+		fw.panes[0].width, fw.panes[1].width = pw, pw
+		fw.panes[0].view(c, tk, false)
+		fw.panes[1].view(c, tk, false)
+	})
+	if narrow {
+		src := fw.panes[fw.narrow]
+		ui.Row(c.Key("fm-narrow-copy")).Padding(0, 12, 6, 12).Gap(8).AlignItems(ui.Center).Children(func() {
+			n := len(src.chosen())
+			if src.drives() || fw.panes[1-fw.narrow].drives() {
+				n = 0
+			}
+			lbl := fmt.Sprintf(tr("复制到「%s」"), fw.panes[1-fw.narrow].title())
+			b := accentButton(c, tk, lbl, iXfer)
+			if n == 0 {
+				b.Disabled(true).Opacity(0.5)
+			}
+			if b.Clicked() && n > 0 {
+				fw.copySel(fw.narrow)
+			}
+			ui.Spacer(c)
+		})
+	}
+	if fw.note != "" {
+		ui.Row(c.Key("fm-note")).Padding(0, 12, 6, 12).Children(func() {
+			ui.Text(c, fw.note).FontSize(12).TextColor(tk.Bad).MaxLines(2).Selectable().Transition(popIn())
+		})
+	}
+	fw.queueView(c, tk, w)
+}
+
+// titleBar is the bar at the top of the file window: the host, the copy buttons at the middle of the window (where the
+// divider between the panes is: one at each side of it), and at the right end the button that takes the window out of the
+// main window or brings it back in, with the close button (the window's own buttons, in a window).
+func (fw *fmWin) titleBar(c *ui.Context, tk *Tokens, w float32, embedded bool) {
 	a := fw.app
-	bar := ui.Row(c.Key("fm-bar")).Height(40).Shrink(0).Padding(0, 6, 0, 12).Gap(8).AlignItems(ui.Center).
-		BorderWidth(0, 0, 1, 0).BorderColor(tk.Line).DragWindow()
+	bar := ui.Row(c.Key("fm-bar")).Height(40).Shrink(0).Padding(0, 8, 0, 8).Gap(8).AlignItems(ui.Center).
+		BorderWidth(0, 0, 1, 0).BorderColor(tk.Line)
+	if !embedded {
+		bar.DragWindow()
+	}
 	a.surface(bar, tk)
 	fw.mu.Lock()
 	fw.bar.win = fw.win
-	w := fw.win
+	win := fw.win
 	fw.mu.Unlock()
-	a.bar = &fw.bar
+	if !embedded {
+		a.bar = &fw.bar
+	}
+	middle := w >= fmNarrowWidth
 	bar.Children(func() {
-		if onPhone() { // a phone has no window to minimize or close: the arrow does what the back key does
-			if a.iconButton(c, tk, iLeft, "", tr("返回"), false, 0).Clicked() {
-				fw.back()
+		// the two ends have the same share of what is left, so what is between them stays at the middle of the bar
+		left := ui.Row(c.Key("fm-bar-l")).Gap(8).AlignItems(ui.Center).MinWidth(0)
+		if middle {
+			left.Grow(1).Basis(0)
+		} else {
+			left.Grow(1)
+		}
+		left.Children(func() {
+			if onPhone() { // a phone has no window to minimize or close: the arrow does what the back key does
+				if a.iconButton(c, tk, iLeft, "", tr("返回"), false, 0).Clicked() {
+					fw.back()
+				}
 			}
+			ui.Icon(c, iFolder).FontSize(16).TextColor(tk.Accent).Margin(0, 0, 0, 6)
+			ui.Text(c, a.fmAlias(fw.hostID)).FontWeight(650).SingleLine().Shrink(1).MinWidth(0)
+			ui.Text(c, tr("文件")).TextColor(tk.Muted).SingleLine().Shrink(0)
+		})
+		if middle {
+			fw.copyButtons(c, tk)
 		}
-		ui.Icon(c, iFolder).FontSize(16).TextColor(tk.Accent)
-		ui.Text(c, a.fmAlias(fw.hostID)).FontWeight(650).SingleLine().Shrink(1).MinWidth(0)
-		ui.Text(c, tr("文件")).TextColor(tk.Muted).SingleLine().Shrink(0)
-		ui.Spacer(c)
-		if w != nil && !onPhone() {
-			windowControls(c, tk, w, tk.Muted, tk.Sunken)
+		right := ui.Row(c.Key("fm-bar-r")).Gap(titleBarGap).AlignItems(ui.Center).Justify(ui.End).Shrink(0)
+		if middle {
+			right.Grow(1).Basis(0)
 		}
+		right.Children(func() {
+			switch {
+			case onPhone():
+			case embedded:
+				fw.popOutButton(c, tk)
+				if fw.closeDockButton(c, tk).Clicked() {
+					a.fmCloseDock()
+				}
+			default:
+				fw.dockInButton(c, tk)
+				if win != nil {
+					windowControls(c, tk, win, tk.Muted, tk.Sunken)
+				}
+			}
+		})
 	})
 	a.bar = nil
 }
 
-// middle is the column of copy buttons between the panes.
-func (fw *fmWin) middle(c *ui.Context, tk *Tokens) {
-	ui.Column(c.Key("fm-mid")).Width(36).Shrink(0).Gap(8).Justify(ui.Center).AlignItems(ui.Center).Children(func() {
+// barButton is an icon button of the file window's bar.
+func (fw *fmWin) barButton(c *ui.Context, tk *Tokens, svg *ui.SVG, tip string) ui.Element {
+	b := ui.ButtonBase(c).Size(titleBtnSize, titleBtnSize).Radius(6).Center().Cursor(ui.CursorPointer).Tooltip(tip).Label(tip)
+	if b.Hovered() {
+		b.Background(tk.Sunken)
+	}
+	b.Children(func() { ui.Icon(c, svg).FontSize(14).TextColor(tk.Muted) })
+	return b
+}
+
+func (fw *fmWin) popOutButton(c *ui.Context, tk *Tokens) {
+	if fw.barButton(c, tk, iExternal, tr("弹出为独立窗口")).Clicked() {
+		fw.popOut()
+	}
+}
+
+func (fw *fmWin) dockInButton(c *ui.Context, tk *Tokens) {
+	if fw.bar.clicked(fw.barButton(c, tk, iDockIn, tr("嵌入应用窗口"))) {
+		fw.dockIn()
+	}
+}
+
+func (fw *fmWin) closeDockButton(c *ui.Context, tk *Tokens) ui.Element {
+	return fw.barButton(c, tk, iX, tr("关闭文件窗口"))
+}
+
+// copyButtons are the two copy buttons, one each side of the middle of the bar: the left one copies to the left pane,
+// the right one to the right pane.
+func (fw *fmWin) copyButtons(c *ui.Context, tk *Tokens) {
+	ui.Row(c.Key("fm-copy")).Gap(8).Shrink(0).AlignItems(ui.Center).Children(func() {
 		for _, d := range []struct {
 			from int
 			svg  *ui.SVG
 			tip  string
-		}{{0, iArrR, tr("复制到右侧")}, {1, iArrL, tr("复制到左侧")}} {
+		}{{1, iArrL, tr("复制到左侧")}, {0, iArrR, tr("复制到右侧")}} {
 			n := len(fw.panes[d.from].chosen())
 			if fw.panes[d.from].drives() || fw.panes[1-d.from].drives() {
 				n = 0 // drives are not copied, and nothing is copied among them
 			}
-			b := ui.ButtonBase(c.Key(fmt.Sprintf("mid-%d", d.from))).Size(32, 32).Radius(8).Center().Border(1, tk.Line).
+			b := ui.ButtonBase(c.Key(fmt.Sprintf("mid-%d", d.from))).Size(titleBtnSize, titleBtnSize).Radius(8).Center().Border(1, tk.Line).
 				Tooltip(d.tip).Label(d.tip).Cursor(ui.CursorPointer)
 			col := tk.Faint
 			if n > 0 {
@@ -461,8 +724,8 @@ func (fw *fmWin) ask(ctx context.Context, q *fmAsk) error {
 			return
 		}
 		fw.asks = append(fw.asks, q)
-		if fw.win == nil && fw.app.Win != nil {
-			fw.show() // a question needs the window
+		if !fw.shown() && fw.app.Win != nil {
+			fw.app.fmOpen(fw) // a question needs the window
 		}
 	})
 	select {

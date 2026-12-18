@@ -218,6 +218,9 @@ func (a *App) dropSheets() {
 // takeSlot clears everything else out of the docked slot before a sidebar opens: every opener calls it, so a
 // panel opened over another replaces it instead of stacking on it (which took one close click per layer).
 func (a *App) takeSlot() {
+	a.fmStow() // the docked file window gives way too
+	s := a.sizes()
+	s.ai, s.sheet = 0, 0 // what opens takes all the overview leaves: a width dragged before does not stay
 	a.dropSheets()
 	a.parkAI()
 	if a.detail != "" {

@@ -169,7 +169,7 @@ func (a *App) fmStatus(c *ui.Context, tk *Tokens) {
 	b := a.iconButtonTone(c, tk, iXfer, label, tr("文件传输队列"), running+queued > 0, 0, failed > 0 && running+queued == 0)
 	if len(ids) == 1 {
 		if b.Clicked() {
-			a.fm.wins[ids[0]].show()
+			a.fmOpen(a.fm.wins[ids[0]])
 		}
 		return
 	}
@@ -182,7 +182,7 @@ func (a *App) fmStatus(c *ui.Context, tk *Tokens) {
 				sub += fmt.Sprintf(tr(" · %d 失败"), f)
 			}
 			if m.Item(a.fmAlias(id)).Subtitle(sub).Chosen() {
-				fw.show()
+				a.fmOpen(fw)
 			}
 		}
 	}, a.menuLook(tk))

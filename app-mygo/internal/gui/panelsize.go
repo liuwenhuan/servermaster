@@ -79,6 +79,9 @@ func (a *App) sheetWidth() float32 {
 		}
 	}
 	if user <= 0 {
+		if s.winW >= layout.DockBreakpoint && a.settings == nil {
+			return s.sheetMax(def) // docked: the overview keeps its narrowest, the panel takes the rest
+		}
 		return def
 	}
 	return clampF(user, minSheetW, s.sheetMax(def))

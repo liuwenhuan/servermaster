@@ -62,12 +62,12 @@ func TestAIPanelDragWidthAndReset(t *testing.T) {
 	w0 := a.sheetWidth()
 	x, y := center(t, tt, "拖动调整面板宽度，双击恢复")
 	tt.Press(x, y)
-	tt.Move(x-60, y)
-	tt.Move(x-120, y)
-	tt.Release(x-120, y)
-	settle(tt)
-	if w := a.sheetWidth(); w < w0+100 || w > w0+140 {
-		t.Fatalf("width %v after dragging 120px left of %v", w, w0)
+	tt.Move(x+60, y)
+	tt.Move(x+120, y)
+	tt.Release(x+120, y)
+	settle(tt) // (the panel opens as wide as it goes: it can only be dragged narrower)
+	if w := a.sheetWidth(); w < w0-140 || w > w0-100 {
+		t.Fatalf("width %v after dragging 120px right of %v", w, w0)
 	}
 	if got := a.setting(keyWAI, ""); got == "" {
 		t.Error("width not saved")
@@ -113,6 +113,11 @@ func TestAIPanelWidthIsRestored(t *testing.T) {
 	a.saveSetting(keyWAI, "600")
 	a.psz.loaded = false
 	settle(tt)
+	// a panel opens as wide as it goes (the overview the same beside every panel): the saved width is the user's own
+	// choice, which applies once the panel's opening width is let go (the divider is dragged or double-clicked)
+	if a.ai != nil {
+		a.ai.slotW = 0
+	}
 	if w := a.sheetWidth(); w != 600 {
 		t.Errorf("saved width not used: %v", w)
 	}

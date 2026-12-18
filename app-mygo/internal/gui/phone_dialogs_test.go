@@ -103,7 +103,7 @@ func TestPhoneWindowsStayInsideTheSafeArea(t *testing.T) {
 					}
 					if d.field {
 						in := accessOf(t, tt, ui.RoleTextField, "")
-						if in.Y+in.H > roomEnd(kb)+phoneEdgeSlack && scroll.H > 0 {
+						if (in.H <= 0 || in.Y+in.H > roomEnd(kb)+phoneEdgeSlack) && scroll.H > 0 { // (a field scrolled out of sight has no size)
 							// below the fold of the body: a swipe brings it into the room
 							tt.Wheel(scroll.X+scroll.W/2, scroll.Y+scroll.H/2, 0, in.Y-scroll.Y)
 							settle(tt)

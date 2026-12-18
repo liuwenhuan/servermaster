@@ -32,7 +32,7 @@ func (a *App) dockedHost() string {
 
 // splitDragging says whether the user is dragging a divider between the overview and a docked panel.
 func (a *App) splitDragging() bool {
-	if k := a.psz.drag; k == "grip-ai" || k == "grip-sheet" {
+	if k := a.psz.drag; k == "grip-ai" || k == "grip-sheet" || k == "grip-fm" {
 		return true
 	}
 	return a.terms != nil && a.terms.split

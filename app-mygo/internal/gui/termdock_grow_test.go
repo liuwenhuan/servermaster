@@ -24,6 +24,7 @@ func dockRig(t *testing.T, w int, wa mygo.Rectangle, x int) (*App, *ui.Tester, *
 	t.Helper()
 	a := fixture(t)
 	a.maximized = func() bool { return false }
+	a.termPopped = true // the terminal opens in a window of its own: that is what the tests dock from
 	old := newWindow
 	newWindow = func(mygo.WindowOptions) *mygo.Window { return nil }
 	t.Cleanup(func() { newWindow = old })

@@ -15,7 +15,7 @@ import (
 // aiSheet is the assistant in the main window: docked at the right when wide, full window when narrow.
 func (a *App) aiSheet(c *ui.Context, tk *Tokens, width float32, docked bool) {
 	p := a.ai
-	a.sheetFrame(c, tk, "ai", width, docked, a.closeAI,
+	a.sheetFrame(c, tk, "ai", width, docked, a.closeAIShown,
 		func() {
 			ui.Text(c, aiTitle(p)).FontWeight(650).FontSize(14).SingleLine()
 			scopeChip(c, tk, p)
