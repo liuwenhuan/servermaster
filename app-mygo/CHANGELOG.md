@@ -2,6 +2,13 @@
 
 每个版本一节，标题是 `## 版本号`。发版时 `mygo build` 把对应一节作为更新窗口里的「更新内容」，所以请写给用户看。
 
+## 0.5.2
+
+这一版应用本身没有改动，只改了安装包：macOS 的 Intel 和 Apple 芯片分开成两个安装包，Linux 增加 AppImage。
+
+- **macOS 分成两个安装包**：`servermaster-<版本>-arm64.dmg`（M 系列芯片）和 `servermaster-<版本>-amd64.dmg`（Intel 处理器），不再是一个通用的 dmg。
+- **Linux 增加 AppImage**：`ServerMaster-<版本>-x86_64.AppImage`，免安装，加上执行权限后直接运行。它需要和 deb 包一样的系统库（libsecret、libayatana-appindicator3），也不能自己更新，换新版本时下载新的 AppImage 替换旧文件。
+
 ## 0.5.1
 
 这一版让终端、助手、文件传输窗口都内嵌在主窗口右侧，左边的主机总览统一缩成最窄的一列卡片；文件传输窗口可以内嵌显示；终端弹出成独立窗口后恢复标签页。
