@@ -99,7 +99,10 @@ jobs:
 
       - name: AppImage (Linux)
         if: matrix.name == 'linux'
-        run: scripts/appimage.sh dist/linux-amd64 dist
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq desktop-file-utils # appimagetool validates the .desktop file with it
+          scripts/appimage.sh dist/linux-amd64 dist
 
       - name: APK signer
         if: matrix.name == 'android'
