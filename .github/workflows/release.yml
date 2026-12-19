@@ -5,7 +5,10 @@
 #   with no tag it builds the branch and only keeps the packages as artifacts of the run.
 #
 # mygo needs no cgo, but the Windows installer is made with NSIS (which mygo fetches on Windows) and the macOS disk
-# image needs macOS, so each platform builds on its own system. The APK is signed with a debug key: set the secret
+# image needs macOS, so each platform builds on its own system. macOS gets one disk image per CPU
+# (servermaster-<version>-arm64.dmg and servermaster-<version>-amd64.dmg, both built on the same runner, as Go
+# cross-compiles without cgo); Linux also gets an AppImage (scripts/appimage.sh), which mygo
+# does not make itself. The APK is signed with a debug key: set the secret
 # ANDROID_DEBUG_KEYSTORE (base64 of a debug.keystore) to keep the same key between builds, so an APK installs over
 # the last one; without it every run makes a new key.
 name: release
@@ -43,9 +46,12 @@ jobs:
           - name: windows
             os: windows-latest
             platform: windows/amd64
-          - name: macos
+          - name: macos-arm64
             os: macos-latest
-            platform: darwin/universal
+            platform: darwin/arm64
+          - name: macos-x64
+            os: macos-latest
+            platform: darwin/amd64
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -91,6 +97,10 @@ jobs:
       - name: Build
         run: go tool mygo build -platform ${{ matrix.platform }} -o dist
 
+      - name: AppImage (Linux)
+        if: matrix.name == 'linux'
+        run: scripts/appimage.sh dist/linux-amd64 dist
+
       - name: APK signer
         if: matrix.name == 'android'
         run: |
@@ -101,7 +111,7 @@ jobs:
         run: |
           mkdir -p ../out
           find dist -type f \( -name '*.deb' -o -name '*.rpm' -o -name '*.tar.gz' -o -name '*.apk' -o -name '*.aab' \
-            -o -name '*.dmg' -o -name '*.exe' \) -exec cp {} ../out/ \;
+            -o -name '*.dmg' -o -name '*.exe' -o -name '*.AppImage' \) -exec cp {} ../out/ \;
           ls -la ../out
           test -n "$(ls ../out)"
 
