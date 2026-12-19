@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>添加服务器 · 使用手册 · ServerMaster</title>
+<meta name="description" content="填好地址和登录方式，测试连接成功后保存；也可以从 SSH 配置文件批量导入。">
+<meta property="og:title" content="添加服务器 · 使用手册 · ServerMaster">
+<meta property="og:description" content="填好地址和登录方式，测试连接成功后保存；也可以从 SSH 配置文件批量导入。">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0b0e1a">
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+<link rel="alternate" hreflang="zh-CN" href="../zh-CN/manual-add-host.html"><link rel="alternate" hreflang="zh-TW" href="../zh-TW/manual-add-host.html"><link rel="alternate" hreflang="en" href="../en/manual-add-host.html"><link rel="alternate" hreflang="es" href="../es/manual-add-host.html"><link rel="alternate" hreflang="pt" href="../pt/manual-add-host.html"><link rel="alternate" hreflang="ru" href="../ru/manual-add-host.html">
+<link rel="stylesheet" href="../assets/site.css">
+<script defer src="../assets/site.js"></script>
+</head>
+<body class="lang-zh-CN">
+<a class="skip" href="#main">跳到正文</a>
+<header class="top"><div class="wrap bar">
+<a class="brand" href="index.html"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#5a6cff"/><path d="M18.6 5 9 17.6h6L13.4 27 23 14.4h-6z" fill="#fff"/></svg><span>ServerMaster</span></a>
+<nav class="menu" aria-label="main"><a href="index.html">首页</a><a href="features.html">功能</a><a href="manual.html" aria-current="page">使用手册</a><a href="download.html">下载</a><a href="http://github.com/liuwenhuan/servermaster" rel="noopener">GitHub</a></nav>
+<div class="tools"><label class="sr" for="lang">语言</label><select id="lang" data-page="manual-add-host.html"><option value="zh-CN" selected>简体中文</option><option value="zh-TW">繁體中文</option><option value="en">English</option><option value="es">Español</option><option value="pt">Português</option><option value="ru">Русский</option></select></div>
+</div></header>
+<main id="main">
+<div class="wrap man"><aside class="side"><nav aria-label="目录"><h4>入门</h4><a href="manual.html">快速开始</a><a href="manual-install.html">安装</a><a href="manual-add-host.html" aria-current="page">添加服务器</a><h4>日常使用</h4><a href="manual-monitor.html">监控与告警</a><a href="manual-terminal.html">终端</a><a href="manual-files.html">文件传输</a><a href="manual-nettest.html">网络测试</a><a href="manual-batch.html">批量执行与指令模板</a><h4>AI 助手</h4><a href="manual-ai.html">AI 助手</a><h4>其他</h4><a href="manual-settings.html">设置</a><a href="manual-faq.html">常见问题</a></nav></aside><article class="doc"><p class="crumb">使用手册 / 入门</p><h1>添加服务器</h1><p class="lead">填好地址和登录方式，测试连接成功后保存；也可以从 SSH 配置文件批量导入。</p><p>点工具栏的「添加服务器」（Ctrl N）打开对话框。已有服务器要修改时，在卡片的「更多操作」菜单里选「编辑连接信息」，对话框是同一个。</p><figure class="shot"><img class="" src="../assets/img/zh/add-host.webp" alt="添加服务器对话框：名称、主机、端口、用户名、登录方式、服务商和费用" width="1600" height="900" loading="lazy" data-zoom><figcaption>添加服务器对话框：名称、主机、端口、用户名、登录方式、服务商和费用</figcaption></figure><h3 id="h-必填项">必填项</h3><div class="tbl"><table><thead><tr><th>字段</th><th>说明</th></tr></thead><tbody><tr><td>名称</td><td>你给这台服务器起的名字，之后助手和命令都按名字称呼它，不能与已有的重名。</td></tr><tr><td>主机</td><td>IP 地址或域名。</td></tr><tr><td>端口</td><td>SSH 端口，默认 22。</td></tr><tr><td>用户名</td><td>登录用户，常见的是 root。</td></tr></tbody></table></div><h3 id="h-登录方式">登录方式</h3><p>用户名旁边的切换条有三种登录方式：</p><ul><li>密码：输入登录密码。密码只存进系统钥匙串，保存后界面不会再显示它。</li><li>私钥：填私钥文件的路径，或点「从 ~/.ssh 选择私钥」选择；选中后私钥会存进系统钥匙串，你也可以点「改用私钥文件路径」继续引用磁盘上的文件。私钥有口令的，在「私钥口令」里填写，口令同样只放钥匙串。</li><li>ssh-agent：使用 ssh-agent 中已加载的密钥，不需要在应用里存任何凭据。</li></ul><h3 id="h-跳板机与代理">跳板机与代理</h3><p>「跳板机」下拉框里可以选另一台已添加的服务器，ServerMaster 会先连到它，再通过它连目标服务器；也可以选一个在「设置 › 网络」里添加好的 SSH 代理（SOCKS5 或 HTTP CONNECT）。默认是「不使用」。跳板机和代理二选一，不能同时用。如果提示「跳板机不允许转发」，说明跳板机的 sshd 设了 AllowTcpForwarding no，需要在跳板机上放开。</p><h3 id="h-主机指纹">主机指纹</h3><p>点「测试连接」后会显示「主机指纹」。首次连接显示「首次连接，保存后信任」，保存即信任该指纹；以后如果指纹与已保存的不一样，会标红「与已保存的不同！」，这可能是服务器重装了，也可能是有人在中间冒充，请先核实再继续。</p><h3 id="h-服务商-分组与费用-可选">服务商、分组与费用（可选）</h3><ul><li>服务商、国家、城市：填入主机后会根据 IP 自动识别，识别结果可以改；用于按服务商或国家给卡片分组。</li><li>续费页面、控制台：你的服务商网站地址。填了之后卡片上会出现「去续费」和「服务商控制台」入口。</li><li>费用（可选）：价格、币种、周期、下次到期日、自动续费、流量额度，用于「费用与续费」页和到期提醒，详见「监控与告警」一章。</li><li>分组：在卡片的「更多操作」里可以「移动到分组」或「管理分组…」，也可以按名称、国家、服务商分组，拖动调整顺序。</li><li>备注：自由文字。</li></ul><h3 id="h-批量导入">批量导入</h3><p>在「设置 › 导入与导出」里可以「从 ~/.ssh/config 导入」：列出配置文件里的各个主机别名（带通配符的条目会被忽略），勾选要导入的，选好分组即可。使用密钥文件的主机按密钥登录，其余用 ssh-agent。已存在的同名服务器会被跳过。你也可以让 AI 助手根据一份主机清单文件批量添加。</p><div class="callout">添加之后看到「认证失败」或「服务器拒绝了登录」，说明密码或私钥不对，或这个用户不允许这样登录；用「编辑连接信息」改正后点「重连」。</div><nav class="pn"><a class="prev" href="manual-install.html"><small>← 上一章</small>安装</a><a class="next" href="manual-monitor.html"><small>下一章 →</small>监控与告警</a></nav><p class="vnote">本手册对应 ServerMaster 0.5.1。</p></article><aside class="outline"><b>本章内容</b><a href="#h-必填项">必填项</a><a href="#h-登录方式">登录方式</a><a href="#h-跳板机与代理">跳板机与代理</a><a href="#h-主机指纹">主机指纹</a><a href="#h-服务商-分组与费用-可选">服务商、分组与费用（可选）</a><a href="#h-批量导入">批量导入</a></aside></div></main>
+<footer class="foot"><div class="wrap">
+<div class="fl"><a class="brand" href="index.html"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#5a6cff"/><path d="M18.6 5 9 17.6h6L13.4 27 23 14.4h-6z" fill="#fff"/></svg><span>ServerMaster</span></a><p>开源 · 免费 · 数据存在本机</p></div>
+<div class="fc"><a href="http://github.com/liuwenhuan/servermaster" rel="noopener">项目仓库</a><a href="http://github.com/liuwenhuan/servermaster/releases" rel="noopener">版本发布</a><a href="manual.html">使用手册</a><a href="download.html">下载</a></div>
+<div class="fr"><span>http://github.com/liuwenhuan/servermaster</span><span>v0.5.1</span></div>
+</div></footer>
+</body></html>

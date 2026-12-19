@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>終端機 · 使用手冊 · ServerMaster</title>
+<meta name="description" content="內建 SSH 終端機，預設嵌在主視窗右側，斷線自動重新連線，可選用 tmux 保持工作階段。">
+<meta property="og:title" content="終端機 · 使用手冊 · ServerMaster">
+<meta property="og:description" content="內建 SSH 終端機，預設嵌在主視窗右側，斷線自動重新連線，可選用 tmux 保持工作階段。">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0b0e1a">
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+<link rel="alternate" hreflang="zh-CN" href="../zh-CN/manual-terminal.html"><link rel="alternate" hreflang="zh-TW" href="../zh-TW/manual-terminal.html"><link rel="alternate" hreflang="en" href="../en/manual-terminal.html"><link rel="alternate" hreflang="es" href="../es/manual-terminal.html"><link rel="alternate" hreflang="pt" href="../pt/manual-terminal.html"><link rel="alternate" hreflang="ru" href="../ru/manual-terminal.html">
+<link rel="stylesheet" href="../assets/site.css">
+<script defer src="../assets/site.js"></script>
+</head>
+<body class="lang-zh-TW">
+<a class="skip" href="#main">跳到內文</a>
+<header class="top"><div class="wrap bar">
+<a class="brand" href="index.html"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#5a6cff"/><path d="M18.6 5 9 17.6h6L13.4 27 23 14.4h-6z" fill="#fff"/></svg><span>ServerMaster</span></a>
+<nav class="menu" aria-label="main"><a href="index.html">首頁</a><a href="features.html">功能</a><a href="manual.html" aria-current="page">使用手冊</a><a href="download.html">下載</a><a href="http://github.com/liuwenhuan/servermaster" rel="noopener">GitHub</a></nav>
+<div class="tools"><label class="sr" for="lang">語言</label><select id="lang" data-page="manual-terminal.html"><option value="zh-CN">简体中文</option><option value="zh-TW" selected>繁體中文</option><option value="en">English</option><option value="es">Español</option><option value="pt">Português</option><option value="ru">Русский</option></select></div>
+</div></header>
+<main id="main">
+<div class="wrap man"><aside class="side"><nav aria-label="目錄"><h4>入門</h4><a href="manual.html">快速開始</a><a href="manual-install.html">安裝</a><a href="manual-add-host.html">新增伺服器</a><h4>日常使用</h4><a href="manual-monitor.html">監控與警示</a><a href="manual-terminal.html" aria-current="page">終端機</a><a href="manual-files.html">檔案傳輸</a><a href="manual-nettest.html">網路測試</a><a href="manual-batch.html">批次執行與指令範本</a><h4>AI 助手</h4><a href="manual-ai.html">AI 助手</a><h4>其他</h4><a href="manual-settings.html">設定</a><a href="manual-faq.html">常見問題</a></nav></aside><article class="doc"><p class="crumb">使用手冊 / 日常使用</p><h1>終端機</h1><p class="lead">內建 SSH 終端機，預設嵌在主視窗右側，斷線自動重新連線，可選用 tmux 保持工作階段。</p><p>點主機卡片上的 SSH 終端機按鈕（或詳情裡的「终端」）即可連上這台伺服器，終端機顯示在主視窗右側，左邊的總覽縮成一欄卡片。視窗裡只有目前這一個終端機，沒有分頁；要在多台主機的終端機之間切換，用視窗底部狀態列的「终端」選單（只列出開著終端機的主機名稱）。</p><figure class="shot"><img class="" src="../assets/img/zh/term.webp" alt="內嵌在主視窗右側的 SSH 終端機" width="1600" height="900" loading="lazy" data-zoom><figcaption>內嵌在主視窗右側的 SSH 終端機</figcaption></figure><h3 id="h-內嵌與彈出">內嵌與彈出</h3><ul><li>標題列有「弹出为独立窗口」和關閉按鈕。點過「弹出为独立窗口」之後，後面再開的終端機都在獨立視窗裡，直到你點「嵌入应用窗口」收回；</li><li>獨立視窗裡，各個終端機是同一視窗的分頁：每個分頁有關閉按鈕，分頁放不下時用「全部标签」列表，「+」會再開一個目前分頁那台主機的終端機，Ctrl+Tab 切換分頁；內嵌顯示時沒有分頁；</li><li>拖曳終端機和總覽之間的分隔線可以調整寬度；終端機、助手、檔案視窗、詳情等右側面板寬度一致；</li><li>關閉目前面板會退回到前一個顯示過的面板，不會丟掉其他面板裡的工作階段。</li></ul><h3 id="h-使用要點">使用要點</h3><ul><li>在終端機裡輸入 exit，終端機會自己關閉；最後一個終端機關掉時視窗一起關閉；</li><li>右鍵選單：「粘贴」會貼上本機剪貼簿裡的文字（多行文字整體貼上，不會逐行執行）；在 tmux 裡按右鍵還有「tmux 菜单…」；</li><li>字型、字級可在「设置 › 外观」裡調整，等寬字型單獨設定。</li></ul><h3 id="h-斷線自動重新連線">斷線自動重新連線</h3><p>換 Wi-Fi、休眠喚醒等造成網路中斷後，終端機會自動發現連線已斷開（連續 3 次探測無回應，約 30 秒），並在 5 分鐘內自動重新連線，畫面內容保留，終端機裡會標出斷開和重新連線的時間，下方提示列可以「立即重试」。</p><h3 id="h-斷線後保持終端機工作階段-tmux">斷線後保持終端機工作階段（tmux）</h3><p>在「设置 › 网络」的終端機部分開啟「断线后保持终端会话（tmux）」後，新開的終端機會執行在伺服器的 tmux 裡，重新連線後接回原工作階段，正在執行的指令不會中斷。伺服器上沒有 tmux 時，開啟終端機會先說明情況並停下來等你確認，輸入 y 才會用系統的套件管理員安裝，輸入 n 或直接按 Enter 則本次使用一般終端機。</p><ul><li>「关闭标签页仍保持 tmux 连接」開啟後，關閉分頁或結束應用程式，工作階段會留在伺服器上繼續執行；下次開啟這台伺服器的終端機時，會列出保留的工作階段（顯示執行的指令、所在目錄和最後活動時間）供你「接回」「结束」或开「新会话」；</li><li>在工作階段裡輸入 exit 才會真正結束。</li></ul><h3 id="h-終端機裡的-ai-助手">終端機裡的 AI 助手</h3><p>點終端機標題列的「助手」，助手會在終端機右邊佔滿視窗高度，只操作目前終端機的這台伺服器。在這裡助手多了幾項讀寫終端機的能力：讀取終端機畫面上最近的內容（用來看一個程式正在問什麼、報了什麼錯）；把指令輸入到終端機但不按 Enter，由你檢查後自己按 Enter；以及在你開著、看得見的終端機裡執行一條指令並取得結束碼和輸出。詳見「AI 助手」一章。</p><div class="callout">助手輸入到終端機的密碼預留位置，由應用程式在本機填入真實值，模型看不到。終端機裡如果有全螢幕程式正在執行，或你正在打字，助手會等你，不會強行輸入。</div><nav class="pn"><a class="prev" href="manual-monitor.html"><small>← 上一章</small>監控與警示</a><a class="next" href="manual-files.html"><small>下一章 →</small>檔案傳輸</a></nav><p class="vnote">本手冊對應 ServerMaster 0.5.1。</p></article><aside class="outline"><b>本章內容</b><a href="#h-內嵌與彈出">內嵌與彈出</a><a href="#h-使用要點">使用要點</a><a href="#h-斷線自動重新連線">斷線自動重新連線</a><a href="#h-斷線後保持終端機工作階段-tmux">斷線後保持終端機工作階段（tmux）</a><a href="#h-終端機裡的-ai-助手">終端機裡的 AI 助手</a></aside></div></main>
+<footer class="foot"><div class="wrap">
+<div class="fl"><a class="brand" href="index.html"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#5a6cff"/><path d="M18.6 5 9 17.6h6L13.4 27 23 14.4h-6z" fill="#fff"/></svg><span>ServerMaster</span></a><p>開源 · 免費 · 資料存在本機</p></div>
+<div class="fc"><a href="http://github.com/liuwenhuan/servermaster" rel="noopener">專案儲存庫</a><a href="http://github.com/liuwenhuan/servermaster/releases" rel="noopener">版本發布</a><a href="manual.html">使用手冊</a><a href="download.html">下載</a></div>
+<div class="fr"><span>http://github.com/liuwenhuan/servermaster</span><span>v0.5.1</span></div>
+</div></footer>
+</body></html>

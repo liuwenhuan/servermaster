@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>設定 · 使用手冊 · ServerMaster</title>
+<meta name="description" content="各設定頁放什麼，哪些安全相關的選項只有你能改。">
+<meta property="og:title" content="設定 · 使用手冊 · ServerMaster">
+<meta property="og:description" content="各設定頁放什麼，哪些安全相關的選項只有你能改。">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0b0e1a">
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+<link rel="alternate" hreflang="zh-CN" href="../zh-CN/manual-settings.html"><link rel="alternate" hreflang="zh-TW" href="../zh-TW/manual-settings.html"><link rel="alternate" hreflang="en" href="../en/manual-settings.html"><link rel="alternate" hreflang="es" href="../es/manual-settings.html"><link rel="alternate" hreflang="pt" href="../pt/manual-settings.html"><link rel="alternate" hreflang="ru" href="../ru/manual-settings.html">
+<link rel="stylesheet" href="../assets/site.css">
+<script defer src="../assets/site.js"></script>
+</head>
+<body class="lang-zh-TW">
+<a class="skip" href="#main">跳到內文</a>
+<header class="top"><div class="wrap bar">
+<a class="brand" href="index.html"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#5a6cff"/><path d="M18.6 5 9 17.6h6L13.4 27 23 14.4h-6z" fill="#fff"/></svg><span>ServerMaster</span></a>
+<nav class="menu" aria-label="main"><a href="index.html">首頁</a><a href="features.html">功能</a><a href="manual.html" aria-current="page">使用手冊</a><a href="download.html">下載</a><a href="http://github.com/liuwenhuan/servermaster" rel="noopener">GitHub</a></nav>
+<div class="tools"><label class="sr" for="lang">語言</label><select id="lang" data-page="manual-settings.html"><option value="zh-CN">简体中文</option><option value="zh-TW" selected>繁體中文</option><option value="en">English</option><option value="es">Español</option><option value="pt">Português</option><option value="ru">Русский</option></select></div>
+</div></header>
+<main id="main">
+<div class="wrap man"><aside class="side"><nav aria-label="目錄"><h4>入門</h4><a href="manual.html">快速開始</a><a href="manual-install.html">安裝</a><a href="manual-add-host.html">新增伺服器</a><h4>日常使用</h4><a href="manual-monitor.html">監控與警示</a><a href="manual-terminal.html">終端機</a><a href="manual-files.html">檔案傳輸</a><a href="manual-nettest.html">網路測試</a><a href="manual-batch.html">批次執行與指令範本</a><h4>AI 助手</h4><a href="manual-ai.html">AI 助手</a><h4>其他</h4><a href="manual-settings.html" aria-current="page">設定</a><a href="manual-faq.html">常見問題</a></nav></aside><article class="doc"><p class="crumb">使用手冊 / 其他</p><h1>設定</h1><p class="lead">各設定頁放什麼，哪些安全相關的選項只有你能改。</p><p>點工具列的設定進入。左側是頁面導覽，右側是內容。</p><figure class="shot"><img class="" src="../assets/img/zh/settings.webp" alt="設定頁：左側是頁面導覽，右側是目前頁的內容" width="1600" height="900" loading="lazy" data-zoom><figcaption>設定頁：左側是頁面導覽，右側是目前頁的內容</figcaption></figure><div class="tbl"><table><thead><tr><th>頁面</th><th>內容</th></tr></thead><tbody><tr><td>外觀</td><td>介面語言（跟隨系統、简体中文、English）、主題（跟隨系統、淺色、深色）、液態玻璃（關、標準、清透）、介面字型與字級、等寬字型、主機卡片的「显示三网信息」、管理模式（管理密碼、啟動時的模式）</td></tr><tr><td>網路</td><td>應用程式連網使用的代理（直連、跟隨系統、自訂）、自訂代理列表和直連例外、終端機的斷線重新連線與 tmux 選項</td></tr><tr><td>AI助手</td><td>模型、助手行為（每則訊息最多呼叫工具的輪數）、自動核准、外部接入和存取權杖</td></tr><tr><td>監控與警示</td><td>採集頻率、CPU／記憶體／磁碟警示閾值、主機監控服務（已安裝的主機、全域設定、下發到主機）</td></tr><tr><td>網路測試參數</td><td>延遲測試次數、測速檔案位址和時長、流量上限、回程路由目標、IP 純淨度來源開關</td></tr><tr><td>指令</td><td>內建指令和我的指令，新增、編輯、恢復已刪除的內建指令</td></tr><tr><td>外掛</td><td>安裝、啟用、設定外掛（可接入 Cloudflare 等服務）</td></tr><tr><td>費用</td><td>基準幣別、匯率、到期提醒、流量提醒</td></tr><tr><td>指令執行紀錄</td><td>每次批次執行的結果</td></tr><tr><td>助手對話紀錄</td><td>全部助手對話</td></tr><tr><td>匯入與匯出</td><td>從 ~/.ssh/config 匯入，匯出和匯入設定檔</td></tr><tr><td>關於與更新</td><td>目前版本、檢查更新、自動檢查更新、自動下載並安裝更新</td></tr></tbody></table></div><h3 id="h-管理模式與管理密碼">管理模式與管理密碼</h3><p>「外观 › 管理模式」可以設定管理密碼（至少 8 位）。設定後，從檢視模式切換到管理模式要輸入它，匯出設定檔時也用它加密。忘記了沒辦法找回，用它加密的匯出檔也就無法解開，請務必記好。沒有設定時，任何人都能切到管理模式，設定也無法匯出。「启动时的模式」決定應用程式啟動後先進入檢視還是管理。切換到檢視模式時，會關閉所有終端機、助手對話、檔案視窗和正在執行的測試與指令。輸錯太多次會被限制一段時間再試。</p><h3 id="h-匯入與匯出">匯入與匯出</h3><p>「导出配置」把伺服器、分組、費用、自訂指令、模型、設定和已安裝的外掛寫進一個檔案。含密碼和私鑰時，檔案會用管理密碼加密（副檔名 .vpsm），所以匯出前必須先設定管理密碼；換電腦匯入時要輸入同一個密碼。匯入時同名伺服器更新，其餘新增，加密檔需輸入匯出密碼；如果金鑰圈被鎖住，部分密碼可能沒有寫入，應用程式會提示「重试写入」，請在關閉提示前處理。</p><h3 id="h-網路代理">網路代理</h3><p>應用程式自己的連網請求（例如檢查更新、取得匯率）和 SSH 連線都可以走你設定的 SOCKS5 或 HTTP 代理。SSH 連線預設不走代理，除非在伺服器的「跳板机」裡選了代理。新增的第一個代理會自動設為應用程式預設。用「测试」檢查代理能否連通。代理設定只能你自己改，助手只能讀取和測試。</p><h3 id="h-更新">更新</h3><p>「自动检查更新」預設開啟；「自动下载并安装更新」預設關閉，且不允許助手修改。發現新版本時會彈出更新視窗，可以「安装更新」「稍后提醒」或「跳过这个版本」。下載的安裝套件會先驗證簽章。下載完成前請不要關閉 ServerMaster。</p><h3 id="h-外掛">外掛</h3><p>外掛給應用程式增加一組新的動作，例如操作 Cloudflare。外掛的動作和應用程式自己的動作一樣，遵守風險分級、確認和稽核，助手也可以使用。建議的外掛類型是 http：由應用程式自己依描述發送請求，不執行外掛的程式碼，清單和權限可以完整檢查。外掛的寫法見應用程式裡的外掛規範文件，命令列執行 servermaster plugin lint、test、pack 可以檢查和打包。</p><nav class="pn"><a class="prev" href="manual-ai.html"><small>← 上一章</small>AI 助手</a><a class="next" href="manual-faq.html"><small>下一章 →</small>常見問題</a></nav><p class="vnote">本手冊對應 ServerMaster 0.5.1。</p></article><aside class="outline"><b>本章內容</b><a href="#h-管理模式與管理密碼">管理模式與管理密碼</a><a href="#h-匯入與匯出">匯入與匯出</a><a href="#h-網路代理">網路代理</a><a href="#h-更新">更新</a><a href="#h-外掛">外掛</a></aside></div></main>
+<footer class="foot"><div class="wrap">
+<div class="fl"><a class="brand" href="index.html"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#5a6cff"/><path d="M18.6 5 9 17.6h6L13.4 27 23 14.4h-6z" fill="#fff"/></svg><span>ServerMaster</span></a><p>開源 · 免費 · 資料存在本機</p></div>
+<div class="fc"><a href="http://github.com/liuwenhuan/servermaster" rel="noopener">專案儲存庫</a><a href="http://github.com/liuwenhuan/servermaster/releases" rel="noopener">版本發布</a><a href="manual.html">使用手冊</a><a href="download.html">下載</a></div>
+<div class="fr"><span>http://github.com/liuwenhuan/servermaster</span><span>v0.5.1</span></div>
+</div></footer>
+</body></html>

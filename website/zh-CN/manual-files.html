@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>文件传输 · 使用手册 · ServerMaster</title>
+<meta name="description" content="双栏文件窗口：本机与服务器、服务器与服务器之间上传、下载、复制。">
+<meta property="og:title" content="文件传输 · 使用手册 · ServerMaster">
+<meta property="og:description" content="双栏文件窗口：本机与服务器、服务器与服务器之间上传、下载、复制。">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0b0e1a">
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+<link rel="alternate" hreflang="zh-CN" href="../zh-CN/manual-files.html"><link rel="alternate" hreflang="zh-TW" href="../zh-TW/manual-files.html"><link rel="alternate" hreflang="en" href="../en/manual-files.html"><link rel="alternate" hreflang="es" href="../es/manual-files.html"><link rel="alternate" hreflang="pt" href="../pt/manual-files.html"><link rel="alternate" hreflang="ru" href="../ru/manual-files.html">
+<link rel="stylesheet" href="../assets/site.css">
+<script defer src="../assets/site.js"></script>
+</head>
+<body class="lang-zh-CN">
+<a class="skip" href="#main">跳到正文</a>
+<header class="top"><div class="wrap bar">
+<a class="brand" href="index.html"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#5a6cff"/><path d="M18.6 5 9 17.6h6L13.4 27 23 14.4h-6z" fill="#fff"/></svg><span>ServerMaster</span></a>
+<nav class="menu" aria-label="main"><a href="index.html">首页</a><a href="features.html">功能</a><a href="manual.html" aria-current="page">使用手册</a><a href="download.html">下载</a><a href="http://github.com/liuwenhuan/servermaster" rel="noopener">GitHub</a></nav>
+<div class="tools"><label class="sr" for="lang">语言</label><select id="lang" data-page="manual-files.html"><option value="zh-CN" selected>简体中文</option><option value="zh-TW">繁體中文</option><option value="en">English</option><option value="es">Español</option><option value="pt">Português</option><option value="ru">Русский</option></select></div>
+</div></header>
+<main id="main">
+<div class="wrap man"><aside class="side"><nav aria-label="目录"><h4>入门</h4><a href="manual.html">快速开始</a><a href="manual-install.html">安装</a><a href="manual-add-host.html">添加服务器</a><h4>日常使用</h4><a href="manual-monitor.html">监控与告警</a><a href="manual-terminal.html">终端</a><a href="manual-files.html" aria-current="page">文件传输</a><a href="manual-nettest.html">网络测试</a><a href="manual-batch.html">批量执行与指令模板</a><h4>AI 助手</h4><a href="manual-ai.html">AI 助手</a><h4>其他</h4><a href="manual-settings.html">设置</a><a href="manual-faq.html">常见问题</a></nav></aside><article class="doc"><p class="crumb">使用手册 / 日常使用</p><h1>文件传输</h1><p class="lead">双栏文件窗口：本机与服务器、服务器与服务器之间上传、下载、复制。</p><p>点主机卡片上的「文件传输…」打开文件窗口，它默认显示在主窗口右侧。窗口分左右两栏，左栏默认是你的电脑（本机），右栏可以切换到另一台主机或本机；两栏的内容与布局完全一样：名称、大小、修改时间，以及（服务器上的）权限和属主。</p><figure class="shot"><img class="" src="../assets/img/zh/files.webp" alt="双栏文件传输窗口：左栏本机，右栏服务器" width="1600" height="900" loading="lazy" data-zoom><figcaption>双栏文件传输窗口：左栏本机，右栏服务器</figcaption></figure><h3 id="h-基本操作">基本操作</h3><ol class="steps"><li><div><strong>选择两侧</strong><p>用栏头的切换按钮「切换右栏：本机或其他主机」选择右栏是哪台主机；点路径段可以跳转，点空白处可以输入完整路径。</p></div></li><li><div><strong>选中文件</strong><p>点选文件或文件夹，可多选。</p></div></li><li><div><strong>复制</strong><p>用标题栏上两栏分隔线左右两侧的「复制到左侧」和「复制到右侧」按钮；也可以直接把文件拖到另一栏。</p></div></li><li><div><strong>看进度</strong><p>传输会进入「文件传输队列」，状态栏的「传输」按钮显示进行中的数量，可展开查看、取消、重试或「清除已完成」。</p></div></li></ol><ul><li>两栏都选成两台服务器时，文件直接从一台复制到另一台，内容经过你这台电脑的内存中转，不会落到本机硬盘；</li><li>上传和下载会校验大小和 SHA-256，文件先以临时名字写入，校验后才改成正式名字；</li><li>遇到同名项时可选「覆盖」「跳过」或「保留两者」（新的一份改名为「名称 (1)」），还可以选「其余冲突也这样处理」；对文件夹选「覆盖」是合并：同名文件被替换，其余保留；</li><li>支持新建文件夹、重命名、复制路径、刷新（F5）、显示或隐藏隐藏文件；</li><li>在服务器上删除没有回收站，删除前会要求你确认；删除本机的文件则是移到回收站；根目录、系统目录和家目录本身不允许删除或改名；</li><li>私钥、凭据这类文件不允许被助手读取。</li></ul><h3 id="h-拖文件到主机卡片">拖文件到主机卡片</h3><p>把本机文件拖到主机卡片上，会弹出上传对话框：选好「目标文件夹」（最近用过的文件夹会列出来，也可以「浏览…」）后点「上传」，进度见状态栏的「传输」。如果你想让助手来分析，也可以选「交给助手」，不上传，把文件作为附件放进这台主机的助手对话。</p><h3 id="h-窗口位置与宽度">窗口位置与宽度</h3><ul><li>文件窗口和终端一样，标题栏有「弹出为独立窗口」和「嵌入应用窗口」；</li><li>内嵌文件窗口和左侧总览之间的分隔条可以拖动，双击恢复；</li><li>窗口太窄时不会再变窄，保证两栏的名称、大小、修改时间三列始终完整。</li></ul><div class="callout">没有登录凭据的主机会提示「缺少登录凭据，先在「编辑连接信息」里补上」；离线的主机无法浏览文件。</div><nav class="pn"><a class="prev" href="manual-terminal.html"><small>← 上一章</small>终端</a><a class="next" href="manual-nettest.html"><small>下一章 →</small>网络测试</a></nav><p class="vnote">本手册对应 ServerMaster 0.5.1。</p></article><aside class="outline"><b>本章内容</b><a href="#h-基本操作">基本操作</a><a href="#h-拖文件到主机卡片">拖文件到主机卡片</a><a href="#h-窗口位置与宽度">窗口位置与宽度</a></aside></div></main>
+<footer class="foot"><div class="wrap">
+<div class="fl"><a class="brand" href="index.html"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#5a6cff"/><path d="M18.6 5 9 17.6h6L13.4 27 23 14.4h-6z" fill="#fff"/></svg><span>ServerMaster</span></a><p>开源 · 免费 · 数据存在本机</p></div>
+<div class="fc"><a href="http://github.com/liuwenhuan/servermaster" rel="noopener">项目仓库</a><a href="http://github.com/liuwenhuan/servermaster/releases" rel="noopener">版本发布</a><a href="manual.html">使用手册</a><a href="download.html">下载</a></div>
+<div class="fr"><span>http://github.com/liuwenhuan/servermaster</span><span>v0.5.1</span></div>
+</div></footer>
+</body></html>

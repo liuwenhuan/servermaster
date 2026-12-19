@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>批次執行與指令範本 · 使用手冊 · ServerMaster</title>
+<meta name="description" content="在一台或多台伺服器上執行指令或指令範本，逐台看結果，自帶風險分級。">
+<meta property="og:title" content="批次執行與指令範本 · 使用手冊 · ServerMaster">
+<meta property="og:description" content="在一台或多台伺服器上執行指令或指令範本，逐台看結果，自帶風險分級。">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0b0e1a">
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+<link rel="alternate" hreflang="zh-CN" href="../zh-CN/manual-batch.html"><link rel="alternate" hreflang="zh-TW" href="../zh-TW/manual-batch.html"><link rel="alternate" hreflang="en" href="../en/manual-batch.html"><link rel="alternate" hreflang="es" href="../es/manual-batch.html"><link rel="alternate" hreflang="pt" href="../pt/manual-batch.html"><link rel="alternate" hreflang="ru" href="../ru/manual-batch.html">
+<link rel="stylesheet" href="../assets/site.css">
+<script defer src="../assets/site.js"></script>
+</head>
+<body class="lang-zh-TW">
+<a class="skip" href="#main">跳到內文</a>
+<header class="top"><div class="wrap bar">
+<a class="brand" href="index.html"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#5a6cff"/><path d="M18.6 5 9 17.6h6L13.4 27 23 14.4h-6z" fill="#fff"/></svg><span>ServerMaster</span></a>
+<nav class="menu" aria-label="main"><a href="index.html">首頁</a><a href="features.html">功能</a><a href="manual.html" aria-current="page">使用手冊</a><a href="download.html">下載</a><a href="http://github.com/liuwenhuan/servermaster" rel="noopener">GitHub</a></nav>
+<div class="tools"><label class="sr" for="lang">語言</label><select id="lang" data-page="manual-batch.html"><option value="zh-CN">简体中文</option><option value="zh-TW" selected>繁體中文</option><option value="en">English</option><option value="es">Español</option><option value="pt">Português</option><option value="ru">Русский</option></select></div>
+</div></header>
+<main id="main">
+<div class="wrap man"><aside class="side"><nav aria-label="目錄"><h4>入門</h4><a href="manual.html">快速開始</a><a href="manual-install.html">安裝</a><a href="manual-add-host.html">新增伺服器</a><h4>日常使用</h4><a href="manual-monitor.html">監控與警示</a><a href="manual-terminal.html">終端機</a><a href="manual-files.html">檔案傳輸</a><a href="manual-nettest.html">網路測試</a><a href="manual-batch.html" aria-current="page">批次執行與指令範本</a><h4>AI 助手</h4><a href="manual-ai.html">AI 助手</a><h4>其他</h4><a href="manual-settings.html">設定</a><a href="manual-faq.html">常見問題</a></nav></aside><article class="doc"><p class="crumb">使用手冊 / 日常使用</p><h1>批次執行與指令範本</h1><p class="lead">在一台或多台伺服器上執行指令或指令範本，逐台看結果，自帶風險分級。</p><p>在總覽裡勾選一台或多台主機，點底部浮動操作列的「执行指令…」（單台主機也可以點卡片上的「执行指令」），右側開啟執行面板。頂部顯示目標（幾台，其中幾台 Linux），你可以輸入一條指令，也可以從「常用指令」裡選一個指令範本。</p><figure class="shot"><img class="" src="../assets/img/zh/batch.webp" alt="批次執行面板：選擇指令、設定執行方式並逐台查看進度" width="1600" height="900" loading="lazy" data-zoom><figcaption>批次執行面板：選擇指令、設定執行方式並逐台查看進度</figcaption></figure><h3 id="h-兩種用法">兩種用法</h3><ul><li>自訂指令：直接輸入指令，例如 systemctl status nginx --no-pager。Linux 主機用 sh 執行，Windows 主機用 PowerShell 執行；</li><li>指令範本：內建的常用指令，依每台機器的系統自動選用對應的寫法（apt、dnf、apk、Windows 等）。</li></ul><div class="tbl"><table><thead><tr><th>分組</th><th>內建指令</th><th>風險</th></tr></thead><tbody><tr><td>系統維護</td><td>系統升級（可選升級後自動重新啟動）、重新啟動服務、清理日誌</td><td>中風險</td></tr><tr><td>系統維護</td><td>重新啟動伺服器</td><td>高風險</td></tr><tr><td>軟體安裝</td><td>安裝軟體</td><td>中風險</td></tr><tr><td>軟體安裝</td><td>安裝 Docker、安裝或升級 Xray 代理伺服器</td><td>高風險</td></tr><tr><td>診斷</td><td>查看磁碟、佔用最高的行程、監聽連接埠、最近的登入失敗</td><td>唯讀</td></tr><tr><td>主機監控</td><td>安裝或升級主機監控服務、更新主機監控服務設定、解除安裝主機監控服務</td><td>高風險</td></tr></tbody></table></div><h3 id="h-風險分級與確認">風險分級與確認</h3><p>每條指令和每個指令範本都有風險等級：唯讀（只查看）、中風險（新增或修改）、高風險（刪除、覆寫、修改憑證、可能中斷服務）。等級由內建規則依指令內容自動判定，例如 rm -rf、dd、重新啟動、防火牆修改、curl 管線到 sh 等判定為高風險。唯讀的指令直接執行；中、高風險的會在執行前讓你確認，高風險要再點一次「确认执行（高风险）」。</p><h3 id="h-多台主機怎麼執行">多台主機怎麼執行</h3><ul><li>同時執行：設定每次最多同時跑幾台；</li><li>先试运行 1 台：先只在第一台上執行，成功後再繼續其餘，適合第一次跑一個新指令；</li><li>出现失败时暂停：某台失敗後不再啟動新的工作，正在執行的繼續完成，你可以選「继续其余」「继续执行」「停止剩余」或「跳过」；</li><li>「停止」可以中止還沒跑完的工作；</li><li>每台主機顯示排隊、執行中、成功、失敗（含結束碼）和輸出；卡片上也會顯示進度，面板可以「收起，看卡片上的进度」；</li><li>「复制结果」把結果複製為 Markdown，可以直接貼到聊天或工單裡；</li><li>「重跑失败的 N 台」可以只對失敗的主機重來一次。</li></ul><h3 id="h-執行紀錄">執行紀錄</h3><p>每次執行都會記錄在「设置 › 指令执行记录」裡：什麼時候、哪條指令或指令範本、哪幾台、各自的結果和輸出（保留最後一段）。可以在那裡複製結果、刪除紀錄，或對失敗的主機重新跑。執行面板裡的「这些主机以前的执行记录」也能直接看到。標為 secret 的指令參數不會寫進紀錄。</p><h3 id="h-自己寫指令">自己寫指令</h3><p>在「设置 › 指令」裡可以新增自己的指令：名稱、分組、風險、是否需要 root、參數（文字、整數、開關、單選）、每種系統的指令碼。指令碼裡用 {{參數名}} 引用參數，用 {{#if 參數名}}…{{/if}} 做條件。宣告的風險不能低於指令碼依規則判定的風險。你也可以點「让 AI 助手帮你写指令，你确认后才保存」，用自然語言描述，助手會依規範寫出來並先試跑。內建指令可以編輯或隱藏，隨時「恢复默认」。完整規範見應用程式裡的指令規範文件（命令列執行 servermaster docs 可以查看）。</p><nav class="pn"><a class="prev" href="manual-nettest.html"><small>← 上一章</small>網路測試</a><a class="next" href="manual-ai.html"><small>下一章 →</small>AI 助手</a></nav><p class="vnote">本手冊對應 ServerMaster 0.5.1。</p></article><aside class="outline"><b>本章內容</b><a href="#h-兩種用法">兩種用法</a><a href="#h-風險分級與確認">風險分級與確認</a><a href="#h-多台主機怎麼執行">多台主機怎麼執行</a><a href="#h-執行紀錄">執行紀錄</a><a href="#h-自己寫指令">自己寫指令</a></aside></div></main>
+<footer class="foot"><div class="wrap">
+<div class="fl"><a class="brand" href="index.html"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#5a6cff"/><path d="M18.6 5 9 17.6h6L13.4 27 23 14.4h-6z" fill="#fff"/></svg><span>ServerMaster</span></a><p>開源 · 免費 · 資料存在本機</p></div>
+<div class="fc"><a href="http://github.com/liuwenhuan/servermaster" rel="noopener">專案儲存庫</a><a href="http://github.com/liuwenhuan/servermaster/releases" rel="noopener">版本發布</a><a href="manual.html">使用手冊</a><a href="download.html">下載</a></div>
+<div class="fr"><span>http://github.com/liuwenhuan/servermaster</span><span>v0.5.1</span></div>
+</div></footer>
+</body></html>

@@ -1,0 +1,98 @@
+{
+  "meta": {
+    "name": "English",
+    "htmlLang": "en",
+    "title": "ServerMaster: a desktop tool for server monitoring and maintenance",
+    "description": "Free, open-source desktop software. Server monitoring, SSH terminal, file transfer, network tests and an AI assistant in one window, with all data kept on your own computer."
+  },
+  "nav": {"home": "Home", "features": "Features", "manual": "Manual", "download": "Download", "github": "GitHub", "menu": "Menu"},
+  "ui": {"language": "Language", "skip": "Skip to content", "copy": "Copy", "copied": "Copied", "shot": "Screenshot"},
+  "home": {
+    "eyebrow": "Open source · Free · Windows / macOS / Linux / Android",
+    "title": "All your servers, managed in one window",
+    "sub": "Monitoring, terminal, file transfer and an AI assistant in a single desktop app. All data stays on your computer.",
+    "cta_download": "Download ServerMaster",
+    "cta_github": "View on GitHub",
+    "hero_alt": "ServerMaster main window: host cards with 3-carrier return routes",
+    "tiles": [
+      {"id": "cards", "h": "3-carrier return routes, right on every card", "p": "The routes, latency and packet loss of China Telecom, China Unicom and China Mobile are shown on each host card, so you can see at a glance which route got worse.", "alt": "A host card with 3-carrier return routes"},
+      {"id": "term", "h": "Built-in terminal", "p": "One click opens the SSH terminal on the right, and the host list stays in view.", "alt": "An SSH terminal embedded in the main window"},
+      {"id": "files", "h": "Two-pane file transfer", "p": "Server and local computer side by side. Select, copy, and the transfer continues in the background.", "alt": "The two-pane file transfer window"},
+      {"id": "ai", "h": "AI assistant: ask once, upgrade in bulk", "p": "It carries out read-only tasks by itself. For anything that changes a server it shows you the commands and the risk first, and runs them only after you approve.", "alt": "An approval card from the AI assistant"},
+      {"id": "tests", "h": "Network tests", "p": "Latency, return routes and speed tests, with results shown separately for each carrier.", "alt": "The network test panel"},
+      {"id": "batch", "h": "Batch execution", "p": "Built-in command templates: pick a few hosts, run with one click, and get the results summarized per host.", "alt": "The batch execution panel"}
+    ],
+    "band": [
+      {"h": "Open source", "p": "The code is public. Review it and build it yourself."},
+      {"h": "Free", "p": "No subscription and no feature limits."},
+      {"h": "Data stays on your computer", "p": "Host information stays on your machine; passwords and private keys are stored only in the system keychain."}
+    ],
+    "show_h": "One sentence to upgrade all your servers",
+    "show_p": "First ask \"which servers have problems\", then say \"upgrade all online Debian servers to the latest patches\". The assistant lists which commands will run on which hosts, you click \"Run\", and the results from every host are collected in the conversation.",
+    "show_alt": "An AI assistant conversation upgrading servers in bulk",
+    "plats_h": "Every system you use",
+    "plats_p": "Windows, macOS (Intel and Apple silicon), Linux (deb, rpm, AppImage) and Android.",
+    "plats_cta": "Go to downloads"
+  },
+  "features": {
+    "title": "Features",
+    "sub": "Every feature comes with a real screenshot. Full instructions are in the manual.",
+    "more": "Read the manual",
+    "items": [
+      {"id": "cards", "k": "Monitoring", "h": "Host cards and 3-carrier return routes", "p": "One card per host: CPU, memory, disk, traffic and uptime, and a card with a problem shows the reason. When enabled, the card also shows the return-route name, latency and packet loss for China Telecom, China Unicom and China Mobile. The last 30 results are lined up as colored blocks, so a degraded point stands out at once.", "li": ["Switch between card view and list view", "\"N items need attention\" gathers offline, alerting and soon-to-expire hosts in one place", "3-carrier return routes are off by default and ask for your consent before being turned on"], "alt": "A host card with 3-carrier return routes", "link": "monitor"},
+      {"id": "details", "k": "Monitoring", "h": "Host details", "p": "Open a host to see live curves for CPU, memory and network speed on the right, along with system information and recent status. The host list on the left stays in place, so you can switch to another host at any time.", "li": ["Live curves and historical samples", "System, kernel, virtualization, package manager and more"], "alt": "The host details panel", "link": "monitor"},
+      {"id": "term", "k": "Terminal", "h": "Built-in terminal", "p": "Click the terminal button on a host card and the SSH terminal opens on the right side of the window. When needed you can pop it out into a window of its own, which supports multiple tabs and duplicating a tab.", "li": ["Embedded or popped out, switch at any time", "Automatic reconnect after a disconnect", "Open the AI assistant right beside the terminal"], "alt": "A terminal embedded in the main window", "link": "terminal"},
+      {"id": "files", "k": "Files", "h": "Two-pane file transfer", "p": "The server is on the left, your computer on the right. Select files and click the copy button in the middle; the transfer continues in the background with a progress display. The window can also be embedded or popped out, and the pane width can be dragged.", "li": ["Transfer queue with handling of name conflicts", "Drop files in to upload"], "alt": "The two-pane file transfer window", "link": "files"},
+      {"id": "ai", "k": "AI assistant", "h": "Ask once, handle in bulk", "p": "The assistant can read status, view logs, run commands and transfer files. Read-only operations run automatically, additions and changes need your approval, and deleting, overwriting and changing credentials count as high risk. Passwords and private keys appear only as placeholders and are never handed to the model.", "li": ["Three levels of auto-run: confirm everything, read-only auto (default), medium risk auto too", "Sensitive information is replaced before anything is sent to the model, and you can inspect exactly what was sent", "The assistant cannot change the approval policy, access tokens or the MCP switch"], "alt": "An approval card from the AI assistant", "link": "ai"},
+      {"id": "tests", "k": "Network", "h": "Network tests", "p": "Latency and packet loss, return routes, bandwidth, benchmark, IP reputation and streaming unlock: pick a host and start with one click. Results are shown separately per carrier and history is kept.", "li": ["Return-route detection, such as CN2 GIA, 9929 and CMIN2", "Each test explains what it needs before it runs"], "alt": "The network test panel", "link": "nettest"},
+      {"id": "batch", "k": "Operations", "h": "Batch execution and command templates", "p": "Pick a few hosts and run built-in or self-written command templates in bulk, with the results summarized per host. Commands are graded by risk, and medium and high risk ones ask for confirmation first.", "li": ["Built-in templates for system upgrades, installing software, restarting services, cleaning logs and more", "Concurrency, dry run, pause and execution history"], "alt": "The batch execution panel", "link": "batch"},
+      {"id": "billing", "k": "Costs", "h": "Costs and renewals", "p": "Record the price, billing cycle and due date of each host, get reminders before it expires, and see the monthly and yearly totals.", "li": ["Multiple currencies and exchange-rate settings", "Export to CSV"], "alt": "The costs and renewals panel", "link": "monitor"},
+      {"id": "phone", "k": "Phone", "h": "Works on your phone too", "p": "The Android version uses a single-column layout: cards, terminal and panels are rearranged for the phone screen, so monitoring and maintenance work on a phone as well.", "li": ["The same data and actions", "A terminal and dialogs adapted for phones"], "alt": "Host cards on an Android phone", "link": "install"}
+    ]
+  },
+  "download": {
+    "title": "Download ServerMaster",
+    "sub": "Choose your system. The packages come from this site's download directory.",
+    "version": "Current version",
+    "button": "Download",
+    "detected": "Suits your system",
+    "size": "Size",
+    "items": [
+      {"id": "win-x64", "name": "Windows", "arch": "x64 · 64-bit", "desc": "Installer (.exe)", "req": "Windows 10 or later"},
+      {"id": "mac-x64", "name": "macOS", "arch": "Intel · x86_64", "desc": "Disk image (.dmg)", "req": "Mac with an Intel processor"},
+      {"id": "mac-arm", "name": "macOS", "arch": "Apple silicon · arm64", "desc": "Disk image (.dmg)", "req": "M1 / M2 / M3 / M4 series Mac"},
+      {"id": "deb", "name": "Linux", "arch": "x86_64 · deb", "desc": "For Debian, Ubuntu and derivatives (.deb)", "req": "amd64"},
+      {"id": "rpm", "name": "Linux", "arch": "x86_64 · rpm", "desc": "For Fedora, RHEL, openSUSE (.rpm)", "req": "x86_64"},
+      {"id": "appimage", "name": "Linux", "arch": "x86_64 · AppImage", "desc": "No installation: download and run (.AppImage)", "req": "x86_64"}
+    ],
+    "install_h": "How to install",
+    "install": [
+      {"id": "win-x64", "h": "Windows", "p": "Run the installer and follow the prompts."},
+      {"id": "mac", "h": "macOS", "p": "Open the .dmg and drag ServerMaster into \"Applications\". First check whether your Mac is Intel or Apple silicon (Apple menu › About This Mac)."},
+      {"id": "deb", "h": "Debian / Ubuntu", "code": "sudo apt install ./%deb%"},
+      {"id": "rpm", "h": "Fedora / RHEL / openSUSE", "code": "sudo dnf install ./%rpm%"},
+      {"id": "appimage", "h": "AppImage", "code": "chmod +x %appimage%\n./%appimage%"}
+    ],
+    "check_h": "Verify the files",
+    "check_p": "SHA256SUMS in the download directory lists the checksum of every package. Use it to check your download.",
+    "check_code": "sha256sum -c SHA256SUMS --ignore-missing",
+    "other_h": "Other versions",
+    "other_p": "The Android package (.apk) and earlier versions are on the Releases page on GitHub.",
+    "other_cta": "Open the Releases page",
+    "manual_cta": "See the manual for installation details"
+  },
+  "manual": {
+    "title": "Manual",
+    "toc": "Contents",
+    "on_page": "On this page",
+    "prev": "Previous chapter",
+    "next": "Next chapter",
+    "version_note": "This manual applies to ServerMaster %version%."
+  },
+  "footer": {
+    "tag": "Open source · Free · Data stays on your computer",
+    "repo": "Repository",
+    "releases": "Releases",
+    "rights": "ServerMaster"
+  }
+}

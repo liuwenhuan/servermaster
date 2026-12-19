@@ -1,0 +1,266 @@
+package gui
+
+// Throwaway (website screenshots): SITE_SHOTS=/tmp/site2/shots go test -run TestSiteShots ./internal/gui
+
+import (
+	"context"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
+	"github.com/vpsmaster/app-mygo/internal/monitor"
+	"github.com/vpsmaster/app-mygo/internal/nettest"
+	"github.com/vpsmaster/app-mygo/internal/remote"
+	"github.com/vpsmaster/app-mygo/internal/store"
+)
+
+func s3Route(t *testing.T, a *App, id, name, asn, tag string, rtt float64) {
+	r := nettest.RouteResult{Target: "203.0.113.1", Name: name, Tool: "nexttrace", Hops: []nettest.Hop{
+		{N: 1, IP: "10.0.0.1", Tag: nettest.TagPrivate, RTTms: 0.4},
+		{N: 2, IP: "202.97.1.1", ASN: asn, Tag: tag, RTTms: rtt - 3},
+		{N: 3, IP: "203.0.113.1", ASN: asn, Tag: tag, RTTms: rtt},
+	}}
+	js, _ := json.Marshal(r)
+	if _, err := a.Core.Store.AddTestResult(context.Background(), id, nettest.KindRoute, time.Now().Add(-time.Hour).Unix(), js); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func s3Hosts(t *testing.T, a *App, net bool) {
+	ctx := context.Background()
+	for i, s := range []store.Server{
+		{ID: "sgp-edge-02", Alias: "sgp-edge-02", Group: "生产", Country: "SG", City: "新加坡", Provider: "Vultr"},
+		{ID: "ams-app-03", Alias: "ams-app-03", Group: "生产", Country: "NL", City: "阿姆斯特丹", Provider: "Hetzner"},
+		{ID: "sfo-cache-04", Alias: "sfo-cache-04", Group: "备份", Country: "US", City: "圣何塞", Provider: "DMIT"},
+	} {
+		s.Host, s.Port, s.Username, s.AuthType, s.Sort = "127.0.0.1", 1, "root", "password", 10+i
+		if err := a.Core.Store.SaveServer(ctx, s); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := a.Load(ctx); err != nil {
+		t.Fatal(err)
+	}
+	deb := &remote.Sysinfo{Kernel: "6.1.0-28-amd64", Arch: "x86_64", Virt: "kvm", Pkg: "apt-get"}
+	deb.OS.Name, deb.CPU.Model, deb.CPU.Count = "Debian GNU/Linux 12", "AMD EPYC 7543", 2
+	const G = 1 << 30
+	hist := func(base float64) []float64 {
+		h := make([]float64, 30)
+		for i := range h {
+			h[i] = base + float64((i*37)%17) - 8
+		}
+		return h
+	}
+	a.apply(map[string]monitor.Snapshot{
+		"hk-cn2-gia": {ID: "hk-cn2-gia", Status: monitor.OK, HasRates: true, CPU: 8, CPUHist: hist(9), MemUsed: 300 << 20, MemTotal: 1 * G, DiskUsed: 9 * G, DiskTotal: 20 * G, RXBps: 40e6, TXBps: 38e6, Uptime: 9 * 24 * time.Hour, Sysinfo: deb},
+		"sgp-edge-02": {ID: "sgp-edge-02", Status: monitor.OK, HasRates: true, CPU: 17, CPUHist: hist(16), MemUsed: 700 << 20, MemTotal: 2 * G, DiskUsed: 22 * G, DiskTotal: 50 * G, RXBps: 3e6, TXBps: 2e6, Uptime: 27 * 24 * time.Hour, Sysinfo: deb},
+		"ams-app-03": {ID: "ams-app-03", Status: monitor.OK, HasRates: true, CPU: 31, CPUHist: hist(30), MemUsed: 2400 << 20, MemTotal: 4 * G, DiskUsed: 41 * G, DiskTotal: 80 * G, RXBps: 5e6, TXBps: 4e6, Uptime: 63 * 24 * time.Hour, Sysinfo: deb},
+		"sfo-cache-04": {ID: "sfo-cache-04", Status: monitor.OK, HasRates: true, CPU: 12, CPUHist: hist(12), MemUsed: 900 << 20, MemTotal: 2 * G, DiskUsed: 30 * G, DiskTotal: 40 * G, RXBps: 2e6, TXBps: 1e6, Uptime: 15 * 24 * time.Hour, Sysinfo: deb},
+	})
+	if !net {
+		return
+	}
+	a.cardNet = true
+	type hn struct {
+		id         string
+		ct, cu, cm float64
+		ca, ct_, ua, ut, ma, mt string
+	}
+	for _, h := range []hn{
+		{"tokyo-web-01", 68, 71, 74, "AS4809", "CN2", "AS9929", "9929", "AS58807", "CMIN2"},
+		{"fra-db-01", 188, 192, 205, "AS4134", "163", "AS4837", "169", "AS58453", "CMI"},
+		{"hk-cn2-gia", 38, 41, 12, "AS4809", "CN2", "AS9929", "9929", "AS58453", "CMI"},
+		{"sgp-edge-02", 52, 55, 49, "AS4809", "CN2", "AS9929", "9929", "AS58453", "CMI"},
+		{"ams-app-03", 176, 181, 190, "AS4809", "CN2", "AS4837", "169", "AS58453", "CMI"},
+		{"sfo-cache-04", 148, 152, 160, "AS4809", "CN2", "AS9929", "9929", "AS58807", "CMIN2"},
+	} {
+		s3Route(t, a, h.id, "上海电信", h.ca, h.ct_, h.ct)
+		s3Route(t, a, h.id, "上海联通", h.ua, h.ut, h.cu)
+		s3Route(t, a, h.id, "上海移动", h.ma, h.mt, h.cm)
+		seedSamples(t, a, h.id, "ct", "上海电信", 30, h.ct)
+		seedSamples(t, a, h.id, "cu", "上海联通", 30, h.cu)
+		seedSamples(t, a, h.id, "cm", "上海移动", 30, h.cm)
+		if h.id == "fra-db-01" {
+			for i, c := range []store.CarrierSample{{AvgMS: 0, Recv: 0}, {AvgMS: 412, Recv: 3}, {AvgMS: 0, Recv: 0}, {AvgMS: 388, Recv: 2}, {AvgMS: 360, Recv: 3}} {
+				c.ServerID, c.Carrier, c.Target, c.Sent = h.id, "cm", "上海移动", 3
+				c.TS = time.Now().Add(-time.Duration(1+i) * time.Minute).Unix()
+				_ = a.Core.Store.AddCarrierSample(ctx, c)
+			}
+		}
+	}
+	a.dropNetStats()
+}
+
+func s3Tester(t *testing.T, a *App, lang string, w, h int, scale float32) *ui.Tester {
+	a.setLang(lang)
+	tt := ui.NewTester(a.View, w, h)
+	tt.SetScale(scale)
+	a.setTheme(ThemeDark)
+	tt.SetDark(true)
+	settle(tt)
+	return tt
+}
+
+func s3Shot(t *testing.T, tt *ui.Tester, lang, name string) {
+	dir := filepath.Join(os.Getenv("SITE_SHOTS"), lang)
+	os.MkdirAll(dir, 0o755)
+	old := os.Getenv("VPSM_SHOTS")
+	os.Setenv("VPSM_SHOTS", dir)
+	shot(t, tt, name)
+	os.Setenv("VPSM_SHOTS", old)
+}
+
+func TestSiteShots(t *testing.T) {
+	if os.Getenv("SITE_SHOTS") == "" {
+		t.Skip("SITE_SHOTS not set")
+	}
+	for _, lang := range []string{"zh", "en"} {
+		lang := lang
+		t.Run(lang+"/cards", func(t *testing.T) {
+			a := fixture(t)
+			a.maximized = func() bool { return true }
+			old := newWindow
+			newWindow = func(mygo.WindowOptions) *mygo.Window { return nil }
+			defer func() { newWindow = old }()
+			s3Hosts(t, a, true)
+			tt := s3Tester(t, a, lang, 1280, 720, 1.5)
+			for i := 0; i < 3; i++ {
+				settle(tt)
+			}
+			s3Shot(t, tt, lang, "overview-net")
+			a.cardNet = false
+			a.dropNetStats()
+			settle(tt)
+			s3Shot(t, tt, lang, "overview")
+			a.attnOpen = true
+			settle(tt)
+			s3Shot(t, tt, lang, "alerts")
+			a.attnOpen = false
+			a.openDetail("fra-db-01")
+			settle(tt)
+			s3Shot(t, tt, lang, "details")
+			a.closeDetail()
+			a.openForm("")
+			a.form.sv.Alias, a.form.sv.Host = "tokyo-web-02", "203.0.113.20"
+			a.form.sv.Group, a.form.sv.Provider = "生产", "Vultr"
+			settle(tt)
+			s3Shot(t, tt, lang, "add-host")
+			a.form = nil
+			a.openSettings("外观")
+			settle(tt)
+			s3Shot(t, tt, lang, "settings")
+			a.settings = nil
+			a.openSettings("AI助手")
+			settle(tt)
+			s3Shot(t, tt, lang, "settings-ai")
+			a.settings = nil
+			for i, id := range []string{"tokyo-web-01", "fra-db-01", "hk-cn2-gia", "sgp-edge-02", "ams-app-03", "sfo-cache-04"} {
+				cur, price := "CNY", []float64{42, 99, 59, 35, 84, 49}[i]
+				_ = a.Core.Store.SaveBilling(context.Background(), store.Billing{ServerID: id, Price: price, Currency: cur, CycleMonths: 1 + 11*(i%2),
+					NextDue: time.Now().AddDate(0, 0, 3+i*9).Format("2006-01-02"), RemindDays: []int{7, 3, 1}})
+			}
+			a.openBilling()
+			settle(tt)
+			settle(tt)
+			s3Shot(t, tt, lang, "billing")
+		})
+		t.Run(lang+"/panels", func(t *testing.T) {
+			a := fixture(t)
+			a.maximized = func() bool { return true }
+			old := newWindow
+			newWindow = func(mygo.WindowOptions) *mygo.Window { return nil }
+			defer func() { newWindow = old }()
+			s3Hosts(t, a, false)
+			tt := s3Tester(t, a, lang, 1280, 720, 1.5)
+			tw := &TermWindow{app: a, nextID: 1, docked: true}
+			tw.tabs = []*termTab{{id: 1, serverID: "tokyo-web-01", title: "tokyo-web-01"}}
+			a.terms = tw
+			a.terminalsTakeDock(true)
+			settle(tt)
+			s3Shot(t, tt, lang, "term")
+			tw.closeTab(0)
+			settle(tt)
+			a.openTests([]string{"tokyo-web-01"})
+			settle(tt)
+			s3Shot(t, tt, lang, "tests")
+			a.takeSlot()
+			a.openBatch([]string{"tokyo-web-01", "fra-db-01", "hk-cn2-gia"})
+			settle(tt)
+			s3Shot(t, tt, lang, "batch")
+		})
+		t.Run(lang+"/phone", func(t *testing.T) {
+			old := onPhone
+			onPhone = func() bool { return true }
+			defer func() { onPhone = old }()
+			a := fixture(t)
+			s3Hosts(t, a, true)
+			tt := s3Tester(t, a, lang, 400, 860, 2.2)
+			for i := 0; i < 3; i++ {
+				settle(tt)
+			}
+			s3Shot(t, tt, lang, "phone")
+		})
+		t.Run(lang+"/files", func(t *testing.T) {
+			a, f, local := fmRig(t)
+			a.maximized = func() bool { return true }
+			for name, size := range map[string]int{"index.html": 2, "nginx.conf": 3, "app.tar.gz": 5, "deploy.sh": 1, "error.log": 4} {
+				fmWrite(t, filepath.Join(f.home("tokyo-web-01"), name), string(make([]byte, size*1000)))
+			}
+			for name, size := range map[string]int{"notes.md": 2, "config.yaml": 1, "backup.sql": 9} {
+				fmWrite(t, filepath.Join(local, name), string(make([]byte, size*1000)))
+			}
+			tt := s3Tester(t, a, lang, 1280, 720, 1.5)
+			a.openFiles("tokyo-web-01")
+			settle(tt)
+			fw := a.fm.wins["tokyo-web-01"]
+			fmPump(t, a, tt, "panes", fmLoaded(fw))
+			s3Shot(t, tt, lang, "files")
+		})
+		t.Run(lang+"/ai", func(t *testing.T) {
+			all := []string{"tokyo-web-01", "fra-db-01", "hk-cn2-gia", "sgp-edge-02", "ams-app-03", "sfo-cache-04", "la-backup", "win-build"}
+			six := all[:6]
+			txt := map[string][]string{
+				"zh": {"哪台服务器有异常？", "我先看一下所有主机的状态。", "发现 2 处异常：fra-db-01 的 CPU 和内存都在 84% 左右，la-backup 已离线 18 分钟，其余 6 台正常。", "把所有在线的 Debian 服务器升级到最新补丁", "6 台 Debian 主机都在线，我来批量升级。", "升级 6 台 Debian 主机到最新补丁", "升级完成：5 台已是最新；fra-db-01 更新了内核，需要重启后生效。", "升级完成"},
+				"en": {"Which servers have problems?", "Let me check the status of all hosts.", "Found 2 problems: fra-db-01 has CPU and memory around 84%, and la-backup has been offline for 18 minutes. The other 6 are fine.", "Upgrade all online Debian servers to the latest patches", "All 6 Debian hosts are online. I will upgrade them in one batch.", "Upgrade 6 Debian hosts to the latest patches", "Upgrade finished: 5 are up to date; fra-db-01 got a new kernel and needs a reboot.", "Upgrade finished"},
+			}[lang]
+			a, _, ex := aiApp(t,
+				call("c1", "get_status", map[string]any{"servers": all}, txt[1]),
+				say(txt[2]),
+				call("c2", "run_command", map[string]any{"servers": six, "command": "apt-get update && DEBIAN_FRONTEND=noninteractive apt-get -y upgrade", "reason": txt[5]}, txt[4]),
+				say(txt[6]),
+			)
+			ex.out = "Reading package lists... Done\n12 upgraded, 0 newly installed, 0 to remove."
+			a.maximized = func() bool { return true }
+			s3Hosts(t, a, false)
+			tt := s3Tester(t, a, lang, 1280, 720, 1.5)
+			if err := tt.Click(tr("AI助手")); err != nil {
+				t.Fatal(err)
+			}
+			pumpUntil(t, a, tt, "session", func() bool { return a.ai != nil && a.ai.sess != nil })
+			settle(tt)
+			typeAndSend(t, tt, txt[0])
+			pumpUntil(t, a, tt, "idle1", func() bool { return !a.ai.busy && a.ai.last() != nil && a.ai.last().kind != aiTool })
+			settle(tt)
+			s3Shot(t, tt, lang, "ai-query")
+			typeAndSend(t, tt, txt[3])
+			pumpUntil(t, a, tt, "confirm", func() bool { m := a.ai.last(); return m != nil && m.kind == aiConfirm })
+			settle(tt)
+			s3Shot(t, tt, lang, "ai-confirm")
+			if err := tt.Click(tr("执行")); err != nil {
+				t.Fatal(err)
+			}
+			pumpUntil(t, a, tt, "done", func() bool { settle(tt); return !a.ai.busy && tt.HasText(txt[7]) })
+			settle(tt)
+			s3Shot(t, tt, lang, "ai-done")
+		})
+	}
+}
+
+// How to use: copy this file to app-mygo/internal/gui/site_shots_test.go (drop the .txt), then
+//   SITE_SHOTS=/tmp/site-raw go test -run TestSiteShots ./internal/gui   (from app-mygo/)
+//   python3 website/tools/process_shots.py /tmp/site-raw
+// and delete the copy again: it is a throwaway capture rig, not part of the test suite.

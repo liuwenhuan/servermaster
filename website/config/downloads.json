@@ -1,0 +1,11 @@
+{
+  "version": "0.5.1",
+  "files": {
+    "win-x64": "servermaster-setup-0.5.1-amd64.exe",
+    "mac-x64": "servermaster-0.5.1-amd64.dmg",
+    "mac-arm": "servermaster-0.5.1-arm64.dmg",
+    "deb": "servermaster_0.5.1_amd64.deb",
+    "rpm": "servermaster-0.5.1-1.x86_64.rpm",
+    "appimage": "ServerMaster-0.5.1-x86_64.AppImage"
+  }
+}

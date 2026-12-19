@@ -1,0 +1,1213 @@
+{
+  "sections": [
+    {
+      "id": "start",
+      "title": "Primeros pasos",
+      "chapters": [
+        {
+          "id": "quickstart",
+          "title": "Inicio rápido",
+          "lead": "En cinco minutos puedes instalar ServerMaster, añadir tu primer servidor, ver su estado y abrir un terminal.",
+          "blocks": [
+            {
+              "t": "p",
+              "x": "ServerMaster es una aplicación de escritorio para monitorizar y mantener varios servidores (VPS) desde un solo lugar. Inicia sesión en los servidores por SSH y no necesitas instalar nada previamente en ellos. El software es gratuito y de código abierto, y los datos se guardan en tu propio equipo; las contraseñas de acceso, las frases de contraseña de las claves privadas y las API Key de los modelos se guardan únicamente en el llavero del sistema."
+            },
+            {
+              "t": "h3",
+              "x": "La primera vez"
+            },
+            {
+              "t": "steps",
+              "items": [
+                {
+                  "title": "Instala y abre la aplicación",
+                  "x": "Descarga el instalador de tu sistema desde la página de versiones del proyecto, instálalo y ejecútalo. Consulta el capítulo \"Instalación\"."
+                },
+                {
+                  "title": "Añade un servidor",
+                  "x": "Pulsa \"Add server\" (Añadir servidor; atajo Ctrl N) en la barra de herramientas de la parte superior derecha, rellena el nombre, el host, el puerto, el usuario y el método de acceso, pulsa \"Test connection\" (Probar conexión) para comprobar que se conecta y luego \"Save\" (Guardar)."
+                },
+                {
+                  "title": "Consulta el estado",
+                  "x": "Una vez guardado, el servidor aparece en el resumen y su tarjeta muestra CPU, memoria, disco, tráfico, velocidad de red y tiempo en línea. Pulsa \"More actions\" (Más acciones) en la tarjeta para ver los detalles."
+                },
+                {
+                  "title": "Abre el terminal",
+                  "x": "Pulsa el botón de terminal SSH de la tarjeta del servidor y el terminal se mostrará en el lado derecho de la ventana principal."
+                },
+                {
+                  "title": "(Opcional) Configura el asistente de IA",
+                  "x": "En \"Settings › AI assistant\" (Configuración › Asistente de IA) añade un modelo compatible con la interfaz de OpenAI; después podrás consultar y gestionar tus servidores con lenguaje natural."
+                }
+              ]
+            },
+            {
+              "t": "shot",
+              "id": "overview",
+              "alt": "Resumen de servidores: una tarjeta por servidor con CPU, memoria, disco, tráfico y tiempo en línea"
+            },
+            {
+              "t": "h3",
+              "x": "Cómo se divide la ventana principal"
+            },
+            {
+              "t": "ul",
+              "items": [
+                "A la izquierda está el resumen de servidores, que puedes alternar entre vista de tarjetas y vista de lista;",
+                "El terminal, el asistente de IA, la transferencia de archivos, los detalles del servidor, las pruebas de red y la ejecución de comandos se muestran en el lado derecho de la ventana principal, y el resumen de la izquierda se reduce a una columna;",
+                "La barra de estado de la parte inferior tiene los menús \"Terminal\" y \"AI assistant\" y la cola de transferencia de archivos, y permite cambiar entre los paneles abiertos;",
+                "\"Settings\" (Configuración) se abre desde la barra de herramientas: a la izquierda está la navegación entre páginas y a la derecha el contenido."
+              ]
+            },
+            {
+              "t": "callout",
+              "x": "La barra de herramientas tiene un interruptor con un ojo (ver) y una llave inglesa (gestionar). En el modo de visualización solo puedes ver los servidores y su estado; ejecutar comandos, el terminal, el asistente, los archivos, las pruebas de red, la edición y la configuración aparecen en gris. Para hacer cualquier operación, cambia al modo de gestión (\"Manage mode\")."
+            }
+          ]
+        },
+        {
+          "id": "install",
+          "title": "Instalación",
+          "lead": "Hay instaladores para Windows, macOS y Linux, además de una versión para Android; todos se descargan desde la página de versiones del proyecto.",
+          "blocks": [
+            {
+              "t": "p",
+              "x": "Página de versiones: https://github.com/liuwenhuan/servermaster/releases . La página de descargas del sitio web también ofrece los instaladores de cada plataforma. En los nombres de archivo de abajo, <version> es el número de versión, por ejemplo 0.5.1."
+            },
+            {
+              "t": "table",
+              "head": [
+                "Sistema",
+                "Instalador",
+                "Descripción"
+              ],
+              "rows": [
+                [
+                  "Windows x64",
+                  "Instalador (setup) o ServerMaster.exe sin instalación",
+                  "Windows de 64 bits"
+                ],
+                [
+                  "macOS Intel",
+                  "dmg",
+                  "Mac con procesador Intel"
+                ],
+                [
+                  "macOS Apple Silicon",
+                  "dmg",
+                  "Mac con chip de la serie M"
+                ],
+                [
+                  "Linux deb",
+                  "servermaster_<version>_amd64.deb",
+                  "Debian, Ubuntu y derivadas"
+                ],
+                [
+                  "Linux rpm",
+                  "servermaster-<version>-1.x86_64.rpm",
+                  "Fedora, RHEL, openSUSE y similares"
+                ],
+                [
+                  "Linux AppImage",
+                  "Archivo AppImage de ServerMaster",
+                  "No requiere instalación; apto para otras distribuciones"
+                ],
+                [
+                  "Android",
+                  "Paquete de instalación (apk)",
+                  "Teléfonos y plegables, con una interfaz adaptada a la pantalla táctil"
+                ]
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "Windows"
+            },
+            {
+              "t": "steps",
+              "items": [
+                {
+                  "title": "Descarga",
+                  "x": "Descarga el instalador de Windows x64 o ServerMaster.exe, que no requiere instalación."
+                },
+                {
+                  "title": "Instala o ejecuta directamente",
+                  "x": "Con el instalador, sigue las indicaciones; la versión sin instalación se ejecuta con doble clic en ServerMaster.exe y puedes dejarla en cualquier carpeta."
+                }
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "macOS"
+            },
+            {
+              "t": "steps",
+              "items": [
+                {
+                  "title": "Elige el chip correcto",
+                  "x": "Abre el menú Apple de la esquina superior izquierda › Acerca de este Mac y mira el campo \"Chip\": si aparece Apple serie M, descarga la versión Apple Silicon; si aparece Intel, descarga la versión Intel."
+                },
+                {
+                  "title": "Instala",
+                  "x": "Abre el dmg, arrastra ServerMaster a la carpeta \"Aplicaciones\" y ábrelo desde Launchpad."
+                }
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "Linux"
+            },
+            {
+              "t": "p",
+              "x": "En Debian, Ubuntu y similares se usa el paquete deb, que instala automáticamente los componentes de los que depende (la biblioteca del icono de bandeja libayatana-appindicator3-1 y libsecret-1-0 para guardar contraseñas):"
+            },
+            {
+              "t": "code",
+              "x": "sudo apt install ./servermaster_<version>_amd64.deb\n# o bien\nsudo dpkg -i servermaster_<version>_amd64.deb"
+            },
+            {
+              "t": "p",
+              "x": "En Fedora, RHEL y similares se usa el paquete rpm:"
+            },
+            {
+              "t": "code",
+              "x": "sudo dnf install ./servermaster-<version>-1.x86_64.rpm\n# o bien\nsudo rpm -i servermaster-<version>-1.x86_64.rpm"
+            },
+            {
+              "t": "p",
+              "x": "El AppImage no necesita instalación: dale permiso de ejecución y ejecútalo directamente:"
+            },
+            {
+              "t": "code",
+              "x": "chmod +x ServerMaster*.AppImage\n./ServerMaster*.AppImage"
+            },
+            {
+              "t": "callout",
+              "x": "En Linux las contraseñas se guardan en el llavero del sistema (libsecret). Si el entorno de escritorio no ejecuta un servicio de llavero, o el llavero está bloqueado, fallará guardar y leer contraseñas; desbloquéalo antes o instala un servicio de llavero como gnome-keyring o KWallet."
+            },
+            {
+              "t": "h3",
+              "x": "Android"
+            },
+            {
+              "t": "p",
+              "x": "Descarga el apk e instálalo en el teléfono (en la configuración del sistema debes permitir instalar aplicaciones de este origen). Las particularidades de la interfaz móvil están en \"Preguntas frecuentes\"."
+            },
+            {
+              "t": "h3",
+              "x": "Actualizaciones"
+            },
+            {
+              "t": "p",
+              "x": "La aplicación busca una versión nueva una vez al día en segundo plano (solo lee un pequeño manifiesto del servidor de publicación); puedes desactivarlo o pulsar \"Check for Updates\" (Buscar actualizaciones) manualmente en \"Settings › About & Updates\" (Configuración › Acerca de y actualizaciones). Cuando hay una versión nueva aparece una ventana de actualización con las novedades; \"Install Update\" (Instalar actualización) descarga, verifica la firma e instala, y surte efecto al reiniciar. Una versión instalada mediante el paquete del sistema (deb) no puede reemplazarse a sí misma y mostrará \"Download Package\" (Descargar paquete): descarga el instalador nuevo e instálalo otra vez. Un AppImage tampoco puede actualizarse a sí mismo: descarga el AppImage nuevo y sustituye el archivo anterior."
+            }
+          ]
+        },
+        {
+          "id": "add-host",
+          "title": "Añadir un servidor",
+          "lead": "Rellena la dirección y el método de acceso, guarda cuando la prueba de conexión sea correcta; también puedes importar en lote desde el archivo de configuración SSH.",
+          "blocks": [
+            {
+              "t": "p",
+              "x": "Pulsa \"Add server\" (Ctrl N) en la barra de herramientas para abrir el cuadro de diálogo. Para modificar un servidor existente, elige \"Edit connection details\" (Editar datos de conexión) en el menú \"More actions\" de su tarjeta; el cuadro de diálogo es el mismo."
+            },
+            {
+              "t": "shot",
+              "id": "add-host",
+              "alt": "Cuadro de diálogo para añadir un servidor: nombre, host, puerto, usuario, método de acceso, proveedor y costes"
+            },
+            {
+              "t": "h3",
+              "x": "Campos obligatorios"
+            },
+            {
+              "t": "table",
+              "head": [
+                "Campo",
+                "Descripción"
+              ],
+              "rows": [
+                [
+                  "Nombre",
+                  "El nombre que le das a este servidor; el asistente y los comandos se refieren a él por ese nombre, y no puede repetirse."
+                ],
+                [
+                  "Host",
+                  "Dirección IP o nombre de dominio."
+                ],
+                [
+                  "Puerto",
+                  "Puerto SSH; por defecto 22."
+                ],
+                [
+                  "Usuario",
+                  "Usuario de acceso; lo habitual es root."
+                ]
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "Método de acceso"
+            },
+            {
+              "t": "p",
+              "x": "El selector junto al usuario ofrece tres métodos de acceso:"
+            },
+            {
+              "t": "ul",
+              "items": [
+                "Contraseña: escribe la contraseña de acceso. Solo se guarda en el llavero del sistema y, una vez guardada, la interfaz no la vuelve a mostrar.",
+                "Clave privada: indica la ruta del archivo de clave privada o pulsa \"Pick a key from ~/.ssh\" (Elegir una clave de ~/.ssh); una vez elegida, la clave privada se guarda en el llavero del sistema, y también puedes pulsar \"Use a key file path instead\" (Usar una ruta de archivo de clave) para seguir apuntando al archivo del disco. Si la clave tiene frase de contraseña, escríbela en \"Key passphrase\" (Frase de contraseña de la clave); también se guarda solo en el llavero.",
+                "ssh-agent: usa las claves ya cargadas en ssh-agent, sin guardar ninguna credencial en la aplicación."
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "Servidor de salto y proxy"
+            },
+            {
+              "t": "p",
+              "x": "En la lista \"Jump host\" (Servidor de salto) puedes elegir otro servidor ya añadido: ServerMaster se conectará primero a él y desde ahí al servidor de destino; también puedes elegir un proxy SSH (SOCKS5 o HTTP CONNECT) añadido en \"Settings › Network\" (Configuración › Red). El valor por defecto es \"None\" (Ninguno). Debes elegir servidor de salto o proxy, no ambos a la vez. Si aparece \"The jump host does not allow forwarding\" (El servidor de salto no permite el reenvío), significa que el sshd del servidor de salto tiene AllowTcpForwarding no y hay que permitirlo allí."
+            },
+            {
+              "t": "h3",
+              "x": "Huella del host"
+            },
+            {
+              "t": "p",
+              "x": "Al pulsar \"Test connection\" se muestra la \"Host fingerprint\" (Huella del host). En la primera conexión aparece \"First connection, trusted once saved\" (Primera conexión; se confía al guardar) y al guardar confías en esa huella; si más adelante la huella difiere de la guardada, se marca en rojo \"Differs from the saved one!\" (¡Es distinta de la guardada!). Puede que el servidor se haya reinstalado, o que alguien se esté haciendo pasar por él: verifícalo antes de continuar."
+            },
+            {
+              "t": "h3",
+              "x": "Proveedor, grupo y costes (opcional)"
+            },
+            {
+              "t": "ul",
+              "items": [
+                "Proveedor, país, ciudad: se detectan automáticamente a partir de la IP al rellenar el host y puedes corregir el resultado; sirven para agrupar las tarjetas por proveedor o país.",
+                "Página de renovación, consola: las direcciones web de tu proveedor. Al rellenarlas, la tarjeta ofrece las entradas \"Renew now\" (Renovar ahora) y \"Provider console\" (Consola del proveedor).",
+                "Costes (opcional): precio, moneda, ciclo, próxima fecha de vencimiento, renovación automática y cuota de tráfico, usados por la página de costes y los avisos de vencimiento; consulta el capítulo \"Monitorización y alertas\".",
+                "Grupos: en \"More actions\" de la tarjeta puedes usar \"Move to group\" (Mover al grupo) o \"Manage groups…\" (Gestionar grupos…); también puedes agrupar por nombre, país o proveedor y arrastrar para reordenar.",
+                "Notas: texto libre."
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "Importación en lote"
+            },
+            {
+              "t": "p",
+              "x": "En \"Settings › Import & export\" (Configuración › Importar y exportar) puedes usar \"Import from ~/.ssh/config\" (Importar desde ~/.ssh/config): se listan los alias de host del archivo de configuración (las entradas con comodines se ignoran), marcas los que quieras importar y eliges el grupo. Los servidores con archivo de clave inician sesión con esa clave y el resto usa ssh-agent. Los servidores con un nombre que ya existe se omiten. También puedes pedirle al asistente de IA que añada servidores en lote a partir de un archivo con la lista de hosts."
+            },
+            {
+              "t": "callout",
+              "x": "Si tras añadirlo ves \"Authentication failed\" (Error de autenticación) o \"The server refused the login\" (El servidor rechazó el inicio de sesión), la contraseña o la clave privada no son correctas, o ese usuario no tiene permitido iniciar sesión así; corrígelo con \"Edit connection details\" y pulsa \"Reconnect\" (Reconectar)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "daily",
+      "title": "Uso diario",
+      "chapters": [
+        {
+          "id": "monitor",
+          "title": "Monitorización y alertas",
+          "lead": "Tarjetas de resumen, panel de detalles, avisos de lo que requiere atención, costes y renovaciones: todo está aquí.",
+          "blocks": [
+            {
+              "t": "h3",
+              "x": "Tarjetas y lista de servidores"
+            },
+            {
+              "t": "p",
+              "x": "El resumen tiene dos vistas, tarjetas y lista, que se alternan con el icono de vista de la barra de herramientas. La tarjeta indica el sistema operativo con un icono y muestra CPU, memoria, disco, el tráfico entrante y saliente acumulado en el ciclo de facturación actual, la velocidad de red y el tiempo en línea. Las métricas que superan el umbral de alerta se marcan como \"Needs attention\" (Requiere atención); si un servidor está sin conexión, falla la autenticación o la red es inalcanzable, la tarjeta muestra la causa y ofrece el botón \"Reconnect\"; al pulsarlo, la tarjeta muestra \"Reconnecting…\" (Reconectando…) hasta que termina la primera comprobación tras reconectar."
+            },
+            {
+              "t": "ul",
+              "items": [
+                "Botones de la tarjeta: abrir terminal, ejecutar comandos, preguntar al asistente (solo opera este servidor), transferencia de archivos, pruebas de red y más acciones;",
+                "\"More actions\" incluye: \"View details\" (Ver detalles), \"Edit connection details\", \"Manage groups…\", \"Move to group\", \"Reconnect\", \"Remote desktop\" (Escritorio remoto; servidores Windows), \"Open in an external SSH app\" (Abrir en una aplicación SSH externa), \"Provider console\" y \"Delete host\" (Eliminar servidor);",
+                "Solo la casilla de verificación selecciona un servidor: hacer clic en la tarjeta o en la fila no lo selecciona ni despliega los detalles. Al seleccionar varios aparece abajo una barra flotante de acciones desde la que se pueden ejecutar comandos en lote;",
+                "Arrastra las tarjetas para reordenarlas, o agrúpalas por nombre, país o proveedor."
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "Ruta de retorno de las tres operadoras en las tarjetas"
+            },
+            {
+              "t": "p",
+              "x": "Si tus servidores atienden sobre todo a usuarios en China continental, puedes hacer que la tarjeta muestre la ruta de retorno hacia China Telecom, China Unicom y China Mobile, junto con la latencia y la pérdida de paquetes. Está desactivado por defecto: actívalo con \"Show 3-carrier info\" (Mostrar información de las 3 operadoras) en \"Settings › Appearance › Host cards\" (Configuración › Apariencia › Tarjetas de servidor); antes de activarlo se muestra una explicación y se pide tu consentimiento."
+            },
+            {
+              "t": "shot",
+              "id": "overview-net",
+              "alt": "Con \"Show 3-carrier info\" activado, la tarjeta muestra la ruta de retorno hacia China Telecom, China Unicom y China Mobile, y barras de bloques de color de latencia y pérdida de paquetes"
+            },
+            {
+              "t": "ul",
+              "items": [
+                "Ruta de retorno de las tres operadoras: se traza desde el servidor hasta China Telecom, China Unicom y China Mobile y se muestra la red troncal por la que pasa; por defecto se traza una vez al día y en el mismo lugar puedes cambiarlo a 6 horas, 12 horas, diario o semanal;",
+                "Latencia y pérdida de paquetes: en cada recogida de datos se mide desde el servidor la latencia y la pérdida de paquetes hacia las tres operadoras (10 paquetes por vez; 3 en servidores Windows), y una fila adicional \"This computer\" (Este equipo) es la latencia TCP desde tu ordenador hasta el puerto SSH del servidor; una barra de bloques del mismo tamaño muestra la evolución reciente, con colores que van del verde al rojo oscuro;",
+                "Al hacer clic en esta zona se abre el panel de pruebas de red; con clic derecho (pulsación larga en el móvil) puedes probar de inmediato;",
+                "En los servidores accesibles por servidor de salto o proxy no se mide la latencia de \"este equipo\" al servidor, porque el resultado no reflejaría el enlace real."
+              ]
+            },
+            {
+              "t": "callout",
+              "x": "Una vez activado, la aplicación inicia sesión en cada servidor. Para trazar la ruta de retorno se necesita nexttrace: si el servidor no lo tiene, se descarga e instala automáticamente en ~/.vpsmaster/bin del usuario con el que se inicia sesión, se verifica su SHA-256 y se guarda, sin tocar ningún otro software del sistema; los servidores Windows usan el tracert incluido y no se instala nada. Este interruptor solo puedes activarlo tú; el asistente de IA no tiene permiso para cambiarlo."
+            },
+            {
+              "t": "h3",
+              "x": "Detalles del servidor"
+            },
+            {
+              "t": "p",
+              "x": "Elige \"View details\" en \"More actions\" de la tarjeta y a la derecha aparece la información detallada del servidor: sistema, kernel, arquitectura, número de núcleos, tipo de virtualización, tiempo de actividad, usuarios conectados, direcciones IP (se pueden copiar), carga, memoria, disco, gestor de paquetes, la hora de la última recogida de datos y la curva de muestras recientes de CPU. Los detalles también ofrecen accesos a abrir el terminal, transferir archivos, pruebas de red, preguntar al asistente, ejecutar comandos y editar los datos de conexión. El servidor cuyos detalles están abiertos se consulta fijo cada 5 segundos."
+            },
+            {
+              "t": "shot",
+              "id": "details",
+              "alt": "Panel de detalles del servidor: información del sistema, carga y curva de CPU"
+            },
+            {
+              "t": "h3",
+              "x": "Lo que requiere atención"
+            },
+            {
+              "t": "p",
+              "x": "La barra de avisos de la parte superior del resumen muestra \"N items need attention\" (N cosas requieren atención) y reúne en una lista los servidores sin conexión, con error de autenticación, inalcanzables, con tráfico cerca de la cuota o por encima de ella, y los servicios a punto de vencer o ya vencidos. Cada elemento se puede abrir para ver los detalles o consultar directamente al asistente."
+            },
+            {
+              "t": "shot",
+              "id": "alerts",
+              "alt": "Lista de lo que requiere atención: sin conexión, a punto de vencer, tráfico cerca de la cuota, etc."
+            },
+            {
+              "t": "ul",
+              "items": [
+                "\"Done\" (Hecho): indica que ya lo has resuelto. El elemento se oculta y solo vuelve a avisar si el problema desaparece y reaparece;",
+                "\"Ignore\" (Ignorar): este tipo de problema no se volverá a avisar nunca; puedes volver a mostrarlo con \"Restore\" (Restaurar) en \"Ignored prompts\" (Avisos ignorados), más abajo;",
+                "El estado de la barra de avisos y tus elecciones se recuerdan y siguen vigentes tras reiniciar."
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "Recogida de datos y umbrales"
+            },
+            {
+              "t": "p",
+              "x": "En \"Settings › Monitoring & alerts\" (Configuración › Monitorización y alertas) puedes fijar la frecuencia de recogida de datos (intervalo de sondeo) y los umbrales de alerta de CPU, memoria y disco. Los servidores que superan un umbral se marcan en la tarjeta como \"Needs attention\" y pasan a la lista de lo que requiere atención."
+            },
+            {
+              "t": "h3",
+              "x": "Servicio de monitorización del servidor (opcional)"
+            },
+            {
+              "t": "p",
+              "x": "Mientras la aplicación está cerrada no se recogen datos. Si quieres que el propio servidor registre, incluso con la aplicación cerrada, el tráfico, CPU/memoria/disco, si la red se interrumpe, si cambia la ruta hacia los destinos indicados y los reinicios, puedes instalar el \"Host monitoring service\" (Servicio de monitorización del servidor) desde el menú \"…\" de la tarjeta. Solo registra: no escucha en ningún puerto, no acepta conexiones externas y no permanece residente; un temporizador de systemd (o cron, o una tarea programada en Windows) lo ejecuta unos milisegundos cada minuto. En Linux la instalación requiere root y la aplicación usa sudo automáticamente. En el mismo cuadro de diálogo puedes actualizarlo o desinstalarlo; al desinstalar puedes elegir si también se borran los datos históricos del servidor."
+            },
+            {
+              "t": "h3",
+              "x": "Costes y renovaciones"
+            },
+            {
+              "t": "p",
+              "x": "En la página de edición del servidor rellena el precio, la moneda, el ciclo (mensual, trimestral, semestral, anual, etc.), la próxima fecha de vencimiento y la renovación automática, y opcionalmente la cuota mensual de tráfico y el día de facturación; estos datos se resumen en la página \"Costs\" (Costes). La página agrupa por cercanía del vencimiento, muestra el total mensual y la estimación anual, y convierte las distintas monedas a la moneda base; las monedas sin tipo de cambio no se incluyen en el total. Se puede exportar a CSV."
+            },
+            {
+              "t": "shot",
+              "id": "billing",
+              "alt": "Costes y renovaciones: agrupados por fecha de vencimiento, con el total mensual"
+            },
+            {
+              "t": "ul",
+              "items": [
+                "Avisos de vencimiento: se envía una notificación del sistema los días previos que hayas configurado (\"New servers remind in advance by default\", Aviso previo por defecto en servidores nuevos), y puedes avisar solo de los servidores sin renovación automática;",
+                "Avisos de tráfico: se envía una notificación cuando el consumo alcanza el porcentaje que fijes (por ejemplo 80 %, 95 %); el criterio de cómputo del tráfico puede ser entrada más salida, solo salida o el mayor de los dos;",
+                "Tipos de cambio: por defecto se obtienen cada 12 horas de una fuente pública, enviando solo los códigos de moneda; también puedes introducirlos a mano en \"Settings › Costs\" y los manuales tienen prioridad;",
+                "\"Renew now\" abre la página de renovación del proveedor que indicaste en el servidor."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "terminal",
+          "title": "Terminal",
+          "lead": "Terminal SSH integrada, por defecto en el lado derecho de la ventana principal, con reconexión automática y tmux opcional para conservar la sesión.",
+          "blocks": [
+            {
+              "t": "p",
+              "x": "Pulsa el botón de terminal SSH de la tarjeta (o \"Terminal\" en los detalles) para conectarte a ese servidor; el terminal se muestra a la derecha de la ventana principal y el resumen de la izquierda se reduce a una columna de tarjetas. La ventana solo contiene el terminal actual, sin pestañas; para cambiar entre los terminales de varios servidores usa el menú \"Terminal\" de la barra de estado inferior (solo lista los nombres de los servidores con un terminal abierto)."
+            },
+            {
+              "t": "shot",
+              "id": "term",
+              "alt": "Terminal SSH integrada en el lado derecho de la ventana principal"
+            },
+            {
+              "t": "h3",
+              "x": "Integrar y sacar a ventana aparte"
+            },
+            {
+              "t": "ul",
+              "items": [
+                "La barra de título tiene los botones \"Pop out into its own window\" (Sacar a una ventana independiente) y de cerrar. Tras pulsar \"Pop out into its own window\", los terminales que abras después se abrirán en una ventana independiente, hasta que pulses \"Embed in the app window\" (Integrar en la ventana de la aplicación) para recuperarlos;",
+                "En la ventana independiente, los terminales son pestañas de la misma ventana: cada pestaña tiene su botón de cerrar, cuando no caben se usa la lista \"All tabs\" (Todas las pestañas), \"+\" abre otro terminal del servidor de la pestaña actual y Ctrl+Tab cambia de pestaña; en modo integrado no hay pestañas;",
+                "Arrastra el separador entre el terminal y el resumen para ajustar el ancho; los paneles del lado derecho (terminal, asistente, ventana de archivos, detalles) tienen todos el mismo ancho;",
+                "Al cerrar el panel actual se vuelve al panel que se mostró antes, sin perder las sesiones de los demás paneles."
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "Puntos útiles"
+            },
+            {
+              "t": "ul",
+              "items": [
+                "Escribe exit en el terminal y se cierra solo; al cerrar el último terminal, la ventana se cierra también;",
+                "Menú contextual (clic derecho): \"Paste\" (Pegar) pega el texto del portapapeles local (el texto de varias líneas se pega entero, sin ejecutarse línea a línea); dentro de tmux, el clic derecho ofrece además \"tmux menu…\" (Menú de tmux…);",
+                "La fuente y el tamaño se ajustan en \"Settings › Appearance\" (Configuración › Apariencia), y la fuente monoespaciada se configura aparte."
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "Reconexión automática"
+            },
+            {
+              "t": "p",
+              "x": "Tras una interrupción de red (cambio de Wi-Fi, reactivación tras suspensión, etc.), el terminal detecta por sí solo que la conexión se ha perdido (3 sondeos seguidos sin respuesta, unos 30 segundos) y se reconecta automáticamente en un plazo de 5 minutos; el contenido de la pantalla se conserva, el terminal marca la hora de la desconexión y de la reconexión, y la barra de aviso inferior permite \"Retry now\" (Reintentar ahora)."
+            },
+            {
+              "t": "h3",
+              "x": "Conservar la sesión del terminal tras una desconexión (tmux)"
+            },
+            {
+              "t": "p",
+              "x": "Si activas \"Keep terminal sessions across disconnects (tmux)\" (Conservar las sesiones del terminal al desconectarse) en la sección del terminal de \"Settings › Network\", los terminales nuevos se ejecutan dentro de tmux en el servidor y, al reconectar, se vuelve a la sesión original sin interrumpir los comandos en ejecución. Si el servidor no tiene tmux, al abrir el terminal se explica la situación y se espera tu confirmación: escribe y para instalarlo con el gestor de paquetes del sistema; escribe n o pulsa Enter para usar esta vez un terminal normal."
+            },
+            {
+              "t": "ul",
+              "items": [
+                "Con \"Keep the tmux session when the tab is closed\" (Mantener la sesión tmux al cerrar la pestaña) activado, al cerrar la pestaña o salir de la aplicación la sesión sigue ejecutándose en el servidor; la próxima vez que abras un terminal de ese servidor se listan las sesiones conservadas (con el comando en ejecución, el directorio y la hora de la última actividad) para que puedas reanudarlas, terminarlas o abrir una nueva sesión;",
+                "Solo escribir exit en la sesión la termina de verdad."
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "El asistente de IA en el terminal"
+            },
+            {
+              "t": "p",
+              "x": "Pulsa \"Assistant\" (Asistente) en la barra de título del terminal y el asistente ocupará toda la altura de la ventana a la derecha del terminal y solo operará el servidor de ese terminal. Aquí el asistente gana varias capacidades de lectura y escritura en el terminal: leer el contenido reciente de la pantalla del terminal (para ver qué está preguntando un programa o qué error ha dado); escribir un comando en el terminal sin pulsar Enter, para que lo revises y lo ejecutes tú; y ejecutar un comando en un terminal que tienes abierto y a la vista, obteniendo el código de salida y la salida. Consulta el capítulo \"Asistente de IA\"."
+            },
+            {
+              "t": "callout",
+              "x": "Los marcadores de posición de contraseña que el asistente escribe en el terminal los sustituye la aplicación por el valor real en tu equipo, y el modelo no los ve. Si hay un programa a pantalla completa ejecutándose en el terminal, o estás escribiendo, el asistente espera y no escribe por la fuerza."
+            }
+          ]
+        },
+        {
+          "id": "files",
+          "title": "Transferencia de archivos",
+          "lead": "Ventana de archivos de dos paneles: sube, descarga y copia entre tu equipo y un servidor, o entre servidores.",
+          "blocks": [
+            {
+              "t": "p",
+              "x": "Pulsa \"File transfer…\" (Transferencia de archivos…) en la tarjeta del servidor para abrir la ventana de archivos, que por defecto aparece a la derecha de la ventana principal. La ventana tiene dos paneles; el izquierdo es por defecto tu ordenador (\"This computer\"), y el derecho puede cambiarse a otro servidor o al equipo local; el contenido y la disposición de ambos paneles son idénticos: nombre, tamaño, fecha de modificación y, en los servidores, permisos y propietario."
+            },
+            {
+              "t": "shot",
+              "id": "files",
+              "alt": "Ventana de transferencia de archivos en dos paneles: equipo local a la izquierda, servidor a la derecha"
+            },
+            {
+              "t": "h3",
+              "x": "Operaciones básicas"
+            },
+            {
+              "t": "steps",
+              "items": [
+                {
+                  "title": "Elige los dos lados",
+                  "x": "Con el botón de la cabecera del panel, \"Switch the right pane: this computer or another host\", elige qué servidor es el panel derecho; haz clic en un segmento de la ruta para saltar, o en el espacio vacío para escribir la ruta completa."
+                },
+                {
+                  "title": "Selecciona archivos",
+                  "x": "Haz clic para seleccionar archivos o carpetas; se admite la selección múltiple."
+                },
+                {
+                  "title": "Copia",
+                  "x": "Usa los botones \"Copy to the left\" (Copiar a la izquierda) y \"Copy to the right\" (Copiar a la derecha) de la barra de título, a ambos lados del separador de los paneles; también puedes arrastrar los archivos directamente al otro panel."
+                },
+                {
+                  "title": "Sigue el progreso",
+                  "x": "La transferencia entra en la \"File transfer queue\" (Cola de transferencia de archivos); el botón de transferencias de la barra de estado muestra cuántas hay en curso y se puede desplegar para verlas, cancelarlas, reintentarlas o usar \"Clear finished\" (Borrar finalizadas)."
+                }
+              ]
+            },
+            {
+              "t": "ul",
+              "items": [
+                "Si ambos paneles son servidores, los archivos se copian directamente de uno a otro, y el contenido pasa por la memoria de tu ordenador sin escribirse en su disco;",
+                "Las subidas y descargas verifican el tamaño y el SHA-256; el archivo se escribe primero con un nombre temporal y solo se renombra al definitivo tras la verificación;",
+                "Ante un elemento con el mismo nombre puedes elegir \"Overwrite\" (Sobrescribir), \"Skip\" (Omitir) o \"Keep both\" (Conservar ambos; la copia nueva se renombra a \"nombre (1)\"), y también aplicar la misma elección al resto de conflictos; en una carpeta, \"Overwrite\" fusiona: los archivos con el mismo nombre se reemplazan y el resto se conserva;",
+                "Se admite crear carpetas (\"New folder\"), renombrar (\"Rename\"), copiar la ruta (\"Copy path\"), actualizar (\"Refresh\", F5) y mostrar u ocultar los archivos ocultos (\"Show hidden files\" / \"Hide hidden files\");",
+                "Eliminar en un servidor no pasa por una papelera y antes de borrar se te pide confirmación; en cambio, eliminar un archivo local lo mueve a la papelera; no se permite eliminar ni renombrar el directorio raíz, los directorios del sistema ni el propio directorio personal;",
+                "El asistente no puede leer archivos como claves privadas y credenciales."
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "Arrastrar archivos a la tarjeta de un servidor"
+            },
+            {
+              "t": "p",
+              "x": "Si arrastras archivos locales a la tarjeta de un servidor, aparece el cuadro de subida: elige la \"Target folder\" (Carpeta de destino; se listan las carpetas usadas recientemente, y también puedes usar \"Browse…\") y pulsa \"Upload\" (Subir); el progreso se ve en las transferencias de la barra de estado. Si prefieres que el asistente lo analice, puedes elegir \"Give to the assistant\" (Dar al asistente): no se sube nada y el archivo se coloca como adjunto en la conversación del asistente de ese servidor."
+            },
+            {
+              "t": "h3",
+              "x": "Posición y ancho de la ventana"
+            },
+            {
+              "t": "ul",
+              "items": [
+                "Igual que el terminal, la ventana de archivos tiene en su barra de título \"Pop out into its own window\" y \"Embed in the app window\";",
+                "El separador entre la ventana de archivos integrada y el resumen de la izquierda se puede arrastrar, y un doble clic lo restablece;",
+                "Cuando la ventana es demasiado estrecha no se reduce más, de modo que las tres columnas (nombre, tamaño y fecha de modificación) de ambos paneles siempre se vean completas."
+              ]
+            },
+            {
+              "t": "callout",
+              "x": "Un servidor sin credenciales de acceso muestra un aviso de que faltan las credenciales y que hay que completarlas primero en \"Edit connection details\"; en un servidor sin conexión no se pueden explorar los archivos."
+            }
+          ]
+        },
+        {
+          "id": "nettest",
+          "title": "Pruebas de red",
+          "lead": "Pruebas de latencia, ruta de retorno, velocidad, benchmark de rendimiento, desbloqueo de streaming y pureza de IP en los servidores seleccionados.",
+          "blocks": [
+            {
+              "t": "p",
+              "x": "Pulsa \"Network test…\" (Prueba de red…) en la tarjeta del servidor para abrir el panel de pruebas. Las pruebas solo se ejecutan en los servidores que hayas seleccionado y, antes de empezar, se lista \"What will happen\" (Qué va a ocurrir; servidor por servidor) y solo se inicia cuando confirmas. Los resultados se pueden compartir con \"Share\" (Compartir), y también puedes consultar el \"History\" (Historial) y usar \"Compared with last time\" (Comparar con la última vez)."
+            },
+            {
+              "t": "shot",
+              "id": "tests",
+              "alt": "Panel de pruebas de red: elige las pruebas, se ejecutan servidor por servidor y se muestran los resultados"
+            },
+            {
+              "t": "table",
+              "head": [
+                "Prueba",
+                "Qué hace",
+                "Efecto en el servidor y requisitos"
+              ],
+              "rows": [
+                [
+                  "Latencia y pérdida de paquetes",
+                  "Se conecta varias veces desde tu ordenador al puerto SSH del servidor para obtener la latencia y la pérdida de paquetes; también puede medirse desde el servidor hasta China Telecom, China Unicom y China Mobile",
+                  "Casi no genera tráfico. En servidores con servidor de salto, la latencia es la de la conexión directa desde tu equipo, sin pasar por el servidor de salto"
+                ],
+                [
+                  "Ruta de retorno",
+                  "Traza en el servidor la ruta hasta cada nodo de China Telecom, China Unicom y China Mobile y muestra cada salto",
+                  "El servidor necesita mtr, traceroute o tracepath; si no los tiene, puedes marcar \"Allow downloading nexttrace (off by default)\" (Permitir descargar nexttrace; desactivado por defecto), que descarga temporalmente unos 10 MB en un directorio temporal durante la prueba y los borra al terminar. Cada nodo genera solo unos KB de tráfico"
+                ],
+                [
+                  "Prueba de ancho de banda",
+                  "El servidor descarga durante unos segundos desde la dirección de un archivo de prueba de velocidad para obtener la velocidad de bajada",
+                  "Cada servidor descarga como máximo los MB fijados en la configuración; antes hay que tener una dirección de archivo de prueba en \"Settings › Network test settings\" (Configuración › Parámetros de pruebas de red)"
+                ],
+                [
+                  "Benchmark de rendimiento",
+                  "CPU de un núcleo y multinúcleo, memoria, lectura y escritura secuencial de disco y lectura y escritura de 4K",
+                  "Dura entre 1 y 2 minutos y la carga sube durante ese tiempo; escribe y vuelve a leer un archivo temporal de 256 MB, que se borra al terminar"
+                ],
+                [
+                  "Desbloqueo de streaming",
+                  "Accede con curl desde el servidor a las páginas públicas de cada servicio para ver si la IP de salida puede usar Netflix, Disney+, ChatGPT, Gemini, Claude, Spotify, etc.",
+                  "Cada elemento genera solo unos KB de tráfico, sin iniciar sesión ni registrarse; no está marcado por defecto; el resultado solo representa la IP de salida en el momento de la prueba"
+                ],
+                [
+                  "Pureza de IP",
+                  "Consulta los registros de la IP pública del servidor en varias fuentes de reputación de terceros",
+                  "Envía la IP pública del servidor a esos servicios de terceros; no está marcado por defecto ni se ejecuta automáticamente con otras pruebas; puedes activar o desactivar cada fuente en la configuración"
+                ]
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "Cómo leer la ruta de retorno de las tres operadoras"
+            },
+            {
+              "t": "p",
+              "x": "En el resultado de la ruta de retorno, cada operadora (China Telecom, China Unicom, China Mobile) tiene varios nodos y cada nodo muestra una ruta; la aplicación emite una valoración de la línea según la red troncal por la que pasa (las reglas están en el archivo de reglas incluido). Un aviso del tipo \"los N saltos siguientes no responden y se han omitido\" significa que los routers posteriores no responden a las sondas, lo cual es normal."
+            },
+            {
+              "t": "ul",
+              "items": [
+                "Si durante una prueba cambias a otro servidor o a otra página y vuelves, el progreso y los resultados ya obtenidos siguen ahí; un mismo servidor no ejecuta dos pruebas a la vez;",
+                "En \"Settings › Network test settings\" puedes cambiar el número de conexiones de la prueba de latencia, la dirección del archivo de velocidad, la duración de la prueba, el límite de tráfico y los nodos de destino de la ruta de retorno, y también restaurar los valores por defecto;",
+                "Las pruebas no instalan ningún software en el servidor (salvo que marques \"Allow downloading nexttrace\", y aun así solo es una descarga temporal)."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "batch",
+          "title": "Ejecución en lote y plantillas de comandos",
+          "lead": "Ejecuta comandos o plantillas de comandos en uno o varios servidores y consulta los resultados servidor por servidor, con clasificación de riesgo incluida.",
+          "blocks": [
+            {
+              "t": "p",
+              "x": "En el resumen, marca uno o varios servidores y pulsa \"Run commands…\" (Ejecutar comandos…) en la barra flotante inferior (con un solo servidor también puedes pulsar \"Run commands\" en su tarjeta); a la derecha se abre el panel de ejecución. Arriba se muestra el destino (cuántos servidores, y cuántos de ellos Linux); puedes escribir un comando o elegir una plantilla de comandos en \"Common commands\" (Comandos habituales)."
+            },
+            {
+              "t": "shot",
+              "id": "batch",
+              "alt": "Panel de ejecución en lote: elige el comando, fija el modo de ejecución y consulta el progreso servidor por servidor"
+            },
+            {
+              "t": "h3",
+              "x": "Dos formas de uso"
+            },
+            {
+              "t": "ul",
+              "items": [
+                "Comando propio: escribe el comando directamente, por ejemplo systemctl status nginx --no-pager. Los servidores Linux lo ejecutan con sh y los Windows con PowerShell;",
+                "Plantilla de comandos: comandos habituales incluidos, que eligen automáticamente la variante adecuada según el sistema de cada máquina (apt, dnf, apk, Windows, etc.)."
+              ]
+            },
+            {
+              "t": "table",
+              "head": [
+                "Grupo",
+                "Comandos incluidos",
+                "Riesgo"
+              ],
+              "rows": [
+                [
+                  "Mantenimiento del sistema",
+                  "Actualizar el sistema (con reinicio automático opcional tras actualizar), reiniciar un servicio, limpiar registros",
+                  "Riesgo medio"
+                ],
+                [
+                  "Mantenimiento del sistema",
+                  "Reiniciar el servidor",
+                  "Alto riesgo"
+                ],
+                [
+                  "Instalación de software",
+                  "Instalar software",
+                  "Riesgo medio"
+                ],
+                [
+                  "Instalación de software",
+                  "Instalar Docker, instalar o actualizar el servidor proxy Xray",
+                  "Alto riesgo"
+                ],
+                [
+                  "Diagnóstico",
+                  "Ver el disco, procesos que más recursos usan, puertos en escucha, últimos intentos de acceso fallidos",
+                  "Solo lectura"
+                ],
+                [
+                  "Monitorización del servidor",
+                  "Instalar o actualizar el servicio de monitorización, actualizar su configuración, desinstalarlo",
+                  "Alto riesgo"
+                ]
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "Clasificación de riesgo y confirmación"
+            },
+            {
+              "t": "p",
+              "x": "Cada comando y cada plantilla tiene un nivel de riesgo: solo lectura (solo consulta), riesgo medio (añadir o modificar) y alto riesgo (eliminar, sobrescribir, cambiar credenciales o posible interrupción del servicio). Las reglas incluidas determinan el nivel automáticamente según el contenido del comando; por ejemplo rm -rf, dd, reinicios, cambios del cortafuegos o canalizar curl a sh se consideran de alto riesgo. Los comandos de solo lectura se ejecutan directamente; los de riesgo medio y alto piden confirmación antes de ejecutarse, y en los de alto riesgo hay que pulsar de nuevo \"Confirm (high risk)\" (Confirmar; alto riesgo)."
+            },
+            {
+              "t": "h3",
+              "x": "Cómo se ejecuta en varios servidores"
+            },
+            {
+              "t": "ul",
+              "items": [
+                "Ejecución simultánea: fija cuántos servidores como máximo se ejecutan a la vez;",
+                "\"Try on 1 server first\" (Probar primero en 1 servidor): se ejecuta solo en el primero y, si tiene éxito, continúa con el resto; conviene la primera vez que se ejecuta un comando nuevo;",
+                "Pausar si hay fallos: cuando un servidor falla no se inician tareas nuevas, las que están en curso terminan y puedes elegir \"Continue with the rest\" (Continuar con el resto), continuar la ejecución, \"Stop the rest\" (Detener el resto) u omitir;",
+                "\"Stop\" (Detener) interrumpe las tareas que no han terminado;",
+                "Cada servidor muestra su estado (en cola, en ejecución, correcto, fallido con su código de salida) y su salida; el progreso también aparece en las tarjetas y el panel se puede contraer para ver el progreso en las tarjetas;",
+                "\"Copy results\" (Copiar resultados) copia los resultados como Markdown, listo para pegar en un chat o un ticket;",
+                "\"Rerun the N that failed\" (Repetir los N que fallaron) repite la ejecución solo en los servidores que fallaron."
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "Registro de ejecuciones"
+            },
+            {
+              "t": "p",
+              "x": "Cada ejecución queda registrada en \"Settings › Command history\" (Configuración › Historial de comandos): cuándo, qué comando o plantilla, qué servidores, y el resultado y la salida de cada uno (se conserva la parte final). Desde ahí puedes copiar los resultados, eliminar registros o repetir la ejecución en los servidores que fallaron. También se puede ver directamente en el panel de ejecución, en el historial de ejecuciones anteriores de esos servidores. Los parámetros de comando marcados como secret no se escriben en el registro."
+            },
+            {
+              "t": "h3",
+              "x": "Escribir tus propios comandos"
+            },
+            {
+              "t": "p",
+              "x": "En \"Settings › Commands\" (Configuración › Comandos) puedes crear tus propios comandos: nombre, grupo, riesgo, si requiere root, parámetros (texto, entero, interruptor, selección única) y el script para cada sistema. En el script, {{nombre_del_parámetro}} hace referencia a un parámetro y {{#if nombre_del_parámetro}}…{{/if}} define una condición. El riesgo declarado no puede ser inferior al que las reglas determinan para el script. También puedes pedir al asistente de IA que te ayude a escribir el comando: lo describes con lenguaje natural, el asistente lo redacta según la especificación y lo prueba primero, y solo se guarda cuando tú lo confirmas. Los comandos incluidos se pueden editar u ocultar, y siempre puedes usar \"Restore defaults\" (Restaurar valores por defecto). La especificación completa está en el documento de especificación de comandos de la aplicación (se puede consultar ejecutando servermaster docs en la línea de comandos)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ai",
+      "title": "Asistente de IA",
+      "chapters": [
+        {
+          "id": "ai",
+          "title": "Asistente de IA",
+          "lead": "Consulta, diagnostica y procesa servidores en lote con lenguaje natural; tú decides si se ejecuta cada paso, y la información sensible no se envía al modelo.",
+          "blocks": [
+            {
+              "t": "p",
+              "x": "El asistente de IA puede responder preguntas como \"¿qué servidores requieren atención ahora?\", \"¿qué ha llenado el disco?\" o \"¿la versión del sistema y del kernel de estos servidores es la misma?\", y también puede ejecutar comandos en lote, gestionar archivos, añadir servidores, fijar precios y fechas de vencimiento y escribir comandos y plugins por ti. Todo lo que se puede hacer en la aplicación es una \"acción\"; el asistente, la línea de comandos y las herramientas de IA externas usan el mismo conjunto de acciones, con la misma clasificación de riesgo y las mismas confirmaciones."
+            },
+            {
+              "t": "h3",
+              "x": "Paso 1: añade un modelo"
+            },
+            {
+              "t": "p",
+              "x": "El asistente necesita un modelo compatible con la interfaz de OpenAI: un servicio en la nube o un Ollama que ejecutes en tu equipo. Ve a \"Settings › AI assistant\", pulsa \"Add model\" (Añadir modelo) en \"Models\" (Modelos), rellena el nombre, la dirección de la interfaz (\"Endpoint\", hasta /v1), el nombre del modelo (\"Model name\") y la API Key, pulsa \"Test connection\" para comprobar que funciona y después \"Make default\" (Establecer como predeterminado). Para un Ollama local, pulsa \"Add local Ollama\" (Añadir Ollama local) y se añade con un clic, sin necesidad de Key. La API Key solo se guarda en el llavero del sistema y no se escribe en la base de datos ni en los registros."
+            },
+            {
+              "t": "h3",
+              "x": "Paso 2: pregunta"
+            },
+            {
+              "t": "p",
+              "x": "Hay tres puntos de entrada: \"Ask assistant\" (preguntar al asistente) en la tarjeta, donde el asistente solo ve ese servidor; marcar varios servidores y pulsar \"Assistant\", donde el asistente solo opera los que has seleccionado; o \"AI assistant · all servers\" en la barra de estado, que puede ver todos los servidores. Debajo del cuadro de entrada se indica el alcance de lo que el asistente puede operar. Las operaciones de lectura se ejecutan automáticamente y las que modifican algo te piden confirmación primero."
+            },
+            {
+              "t": "shot",
+              "id": "ai-query",
+              "alt": "Se le pide al asistente que revise qué servidores tienen anomalías: primero ejecuta consultas de solo lectura y luego da sus conclusiones"
+            },
+            {
+              "t": "h3",
+              "x": "Ejemplo: actualización en lote"
+            },
+            {
+              "t": "p",
+              "x": "Primero pregunta \"¿qué servidores requieren atención ahora?\" y el asistente llamará a consultas de solo lectura para resumir las anomalías, como servidores sin conexión o alertas de disco. Después puedes decir \"actualiza todos estos Debian\". El asistente lo hará primero en uno y luego confirmará el resto, porque las operaciones que modifican servidores muestran una tarjeta de confirmación con lo que se va a hacer, los servidores de destino y el nivel de riesgo."
+            },
+            {
+              "t": "shot",
+              "id": "ai-confirm",
+              "alt": "Tarjeta de confirmación que aparece cuando el asistente va a actualizar en lote: comando, servidores de destino y riesgo"
+            },
+            {
+              "t": "shot",
+              "id": "ai-done",
+              "alt": "Tras confirmar, el asistente ejecuta servidor por servidor e informa del resultado de cada uno"
+            },
+            {
+              "t": "h3",
+              "x": "Niveles de ejecución automática"
+            },
+            {
+              "t": "p",
+              "x": "\"Auto-run\" (Ejecución automática), junto al cuadro de entrada, permite elegir entre tres niveles para la conversación actual; solo vale para esa conversación y cada vez que abres una nueva se vuelve al valor por defecto de la configuración:"
+            },
+            {
+              "t": "table",
+              "head": [
+                "Nivel",
+                "Significado"
+              ],
+              "rows": [
+                [
+                  "\"Ask Every Time\" (Confirmar todo)",
+                  "Te pregunta antes de cada paso, incluidas las consultas de solo lectura; útil para ir paso a paso."
+                ],
+                [
+                  "\"Read-Only Auto\" (Solo lectura automática; por defecto)",
+                  "Las operaciones de solo lectura, como ver registros o estados, se ejecutan directamente; todo lo que modifica algo te lo pregunta antes."
+                ],
+                [
+                  "\"Medium Risk Too\" (También riesgo medio)",
+                  "Añadir, modificar y reiniciar servicios también se ejecutan directamente; eliminar, sobrescribir y cambiar credenciales siguen preguntándote."
+                ]
+              ]
+            },
+            {
+              "t": "p",
+              "x": "Elijas el nivel que elijas, las operaciones de alto riesgo (eliminar servidores, sobrescribir datos, cambiar credenciales, etc.) siempre te lo preguntan y requieren una segunda confirmación; escribir en authorized_keys también se pregunta siempre. \"Highest Level in a Conversation\" (Nivel máximo en una conversación), en \"Settings › AI assistant\", limita hasta qué nivel se puede elegir en una conversación, y \"New Conversation Default\" (Valor por defecto de las conversaciones nuevas) determina con qué nivel empieza una conversación nueva."
+            },
+            {
+              "t": "table",
+              "head": [
+                "Riesgo",
+                "Significado",
+                "Ejemplos"
+              ],
+              "rows": [
+                [
+                  "Solo lectura",
+                  "Solo consulta, no cambia nada",
+                  "Ver el disco, procesos, registros, listar servidores"
+                ],
+                [
+                  "Riesgo medio",
+                  "Añadir o modificar",
+                  "Instalar software, modificar la configuración, reiniciar un servicio, añadir un servidor"
+                ],
+                [
+                  "Alto riesgo",
+                  "Eliminar, sobrescribir, cambiar credenciales; puede interrumpir el servicio o ser irreversible",
+                  "Eliminar un servidor, rm -rf, reiniciar un servidor, cambiar una contraseña, modificar el cortafuegos"
+                ]
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "Cómo se tratan las contraseñas y la información sensible"
+            },
+            {
+              "t": "ul",
+              "items": [
+                "Lo que se envía a un modelo en la nube se anonimiza antes automáticamente en tu equipo: las IP, los nombres de host, los usuarios, las contraseñas y las frases de contraseña de las claves de los servidores registrados, además de las claves privadas, claves y tokens, correos, dominios e IP públicas que se reconocen en el texto, se sustituyen por marcadores de posición como ‹IP_1› o ‹fra-db-01.ip›, y un mismo valor corresponde siempre al mismo marcador durante una conversación;",
+                "Cuando confirmas un comando escrito por el modelo y se envía al servidor, solo entonces se restauran en tu equipo los valores reales; la tabla de correspondencias solo se guarda en tu equipo: las contraseñas y claves únicamente en memoria, sin escribirse en disco, y el resto cifrado en la base de datos local, con la clave en el llavero del sistema;",
+                "En la conversación puedes pulsar \"Show hidden sensitive information\" (Mostrar la información sensible oculta) y \"View what was actually sent\" (Ver lo que realmente se envió) para comprobar exactamente qué ha salido;",
+                "Los modelos marcados como \"This computer\" (Este equipo; por ejemplo Ollama) mantienen los datos en tu equipo y no se anonimiza; si cambias a un modelo en la nube, lo que se envíe a partir de entonces (incluida la conversación anterior) se anonimiza antes de enviarse;",
+                "Cuando el asistente necesita una contraseña o clave, no te pide que la escribas en el chat, sino que muestra un cuadro \"The assistant needs a password or key\" (El asistente necesita una contraseña o clave): la escribes en tu equipo, al asistente solo se le da un marcador de posición, y el valor real no se envía al modelo ni queda en el historial de la conversación;",
+                "Cuando el asistente debe escribir una contraseña en un terminal usa igualmente un marcador de posición, que la aplicación rellena en tu equipo."
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "Adjuntos"
+            },
+            {
+              "t": "p",
+              "x": "Puedes añadir archivos locales a la conversación (con \"Add files\" (Añadir archivos), arrastrándolos al cuadro de entrada o pegándolos); los archivos solo se leen en este equipo, el asistente solo puede usarlos por su número de adjunto y nunca ve la ruta. Cada archivo tiene un nivel de lectura: L0 solo el nombre del archivo, el tamaño y un resumen de la estructura; L2 el principio, el final y las líneas clave (anonimizados); L3 el texto completo (anonimizado, requiere tu confirmación adicional); las imágenes requieren que actives por separado \"Let the assistant look at this picture\" (Dejar que el asistente vea esta imagen; L4), y las imágenes no se pueden anonimizar. El asistente nunca puede leer archivos protegidos como claves, credenciales o .env. El asistente también puede generar archivos (por ejemplo, una configuración nueva) y te los muestra en una tarjeta de vista previa para que los guardes en tu equipo o los subas a un servidor; al subir la configuración de un servicio se hace antes una copia del archivo anterior, se valida con el propio comando de comprobación del servicio y se reemplaza de forma atómica."
+            },
+            {
+              "t": "h3",
+              "x": "Capacidades del asistente en el terminal"
+            },
+            {
+              "t": "p",
+              "x": "En el \"Assistant\" de un terminal, el asistente solo trabaja en el servidor de ese terminal y gana tres capacidades: leer la pantalla del terminal (para ver qué pregunta el programa en ejecución), escribir un comando en el terminal sin pulsar Enter (lo revisas y lo ejecutas tú) y ejecutar un comando en un terminal que tienes abierto y esperar a que termine (lo ves todo; el directorio de trabajo, las variables de entorno y el estado de sudo se mantienen entre llamadas). Si estás usando el terminal (escribiendo, con un programa a pantalla completa o con el comando anterior sin terminar), el asistente espera y no escribe por la fuerza. La clasificación de riesgo y la aprobación de lo que ejecuta el asistente son exactamente las mismas que en el resto de casos."
+            },
+            {
+              "t": "h3",
+              "x": "Lo que la IA no puede hacer"
+            },
+            {
+              "t": "ul",
+              "items": [
+                "No puede modificar la política de aprobación (el límite de la ejecución automática, la aprobación de las llamadas externas), los tokens de acceso ni el interruptor de conexión de programas externos (MCP);",
+                "No puede cambiar ajustes que harían que la aplicación exponga información a terceros o alteraría el límite de seguridad, como \"Show 3-carrier info\" en las tarjetas, la configuración de proxies, la contraseña de gestión o la descarga e instalación automática de actualizaciones;",
+                "No puede añadir, modificar ni eliminar proxies; solo puede leerlos y probarlos;",
+                "No ve ninguna contraseña, frase de contraseña de clave, API Key ni token, y estos tampoco aparecen en la lista de ajustes;",
+                "No puede leer archivos protegidos ni asignar a un archivo una ruta local;",
+                "No puede saltarse el alcance que elegiste: un asistente abierto desde la tarjeta de un servidor solo puede operar ese servidor."
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "Historial de conversaciones"
+            },
+            {
+              "t": "p",
+              "x": "Cada conversación se guarda en \"Settings › Assistant conversations\" (Configuración › Conversaciones del asistente); puedes buscar nombres de servidor, preguntas, comandos o texto de las respuestas, seguir charlando con \"Continue in the assistant\" (Continuar en el asistente), o copiarla como Markdown, eliminarla o vaciarlo todo."
+            },
+            {
+              "t": "h3",
+              "x": "Herramientas de IA externas y línea de comandos"
+            },
+            {
+              "t": "p",
+              "x": "También puedes dejar que herramientas de IA externas compatibles con MCP, como Claude Desktop, o scripts de línea de comandos usen las acciones de ServerMaster. Este canal está desactivado por defecto: actívalo con \"Allow external programs to connect\" (Permitir que programas externos se conecten) en \"Settings › AI assistant › External access\" (Acceso externo) y luego crea un token de acceso. El token puede ser de solo lectura o de lectura y escritura, y también puedes limitar las acciones disponibles y los servidores que puede operar. El token solo se muestra una vez, al crearlo."
+            },
+            {
+              "t": "code",
+              "x": "servermaster tokens create claude-desktop\nservermaster tokens create ops --write --servers web1,web2\nservermaster actions\nservermaster call server.list\nservermaster mcp"
+            },
+            {
+              "t": "p",
+              "x": "Explicación de los comandos: tokens create crea un token (--write permite acciones que modifican, --actions y --servers limitan el alcance), tokens list los lista, tokens revoke los revoca; actions lista todas las acciones; call invoca una acción; mcp inicia un servidor MCP por entrada y salida estándar, y al crear el token la aplicación ofrece una configuración que puedes pegar directamente en el ajuste mcpServers del cliente. El token se pasa con el parámetro --token o con la variable de entorno SERVERMASTER_TOKEN."
+            },
+            {
+              "t": "ul",
+              "items": [
+                "Las llamadas externas también se clasifican por riesgo: por defecto, cada una la aprueba un cuadro de diálogo de la aplicación; en la aprobación automática de \"External callers\" (Llamadas externas) puedes elegir \"Never\" (Nunca), \"Read-only\" (Solo lectura), \"Up to medium\" (Hasta riesgo medio) o \"Up to high\" (Hasta alto riesgo); la aprobación automática de alto riesgo exige además marcar \"Confirm: auto-approve high risk\" (Confirmar: aprobar automáticamente el alto riesgo), y la página te lo advierte: si la IA se equivoca o es engañada por un prompt, nadie podrá detenerla;",
+                "Por defecto, las contraseñas las introduces tú en un cuadro de diálogo de la aplicación y la herramienta de IA externa no las ve; solo si activas \"Allow external callers to pass passwords directly\" (Permitir que las llamadas externas pasen contraseñas directamente) se pueden pasar en los parámetros;",
+                "Todas las llamadas quedan en el registro de auditoría."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "other",
+      "title": "Otros",
+      "chapters": [
+        {
+          "id": "settings",
+          "title": "Configuración",
+          "lead": "Qué contiene cada página de configuración y qué opciones relacionadas con la seguridad solo puedes cambiar tú.",
+          "blocks": [
+            {
+              "t": "p",
+              "x": "Se abre con el icono de configuración de la barra de herramientas. A la izquierda está la navegación entre páginas y a la derecha el contenido. La interfaz de la aplicación está disponible en chino y en inglés (\"Interface language\" en Appearance: seguir el sistema, 简体中文 o English); los nombres de pantalla de este manual son los de la interfaz en inglés."
+            },
+            {
+              "t": "shot",
+              "id": "settings",
+              "alt": "Página de configuración: a la izquierda la navegación entre páginas y a la derecha el contenido de la página actual"
+            },
+            {
+              "t": "table",
+              "head": [
+                "Página",
+                "Contenido"
+              ],
+              "rows": [
+                [
+                  "Appearance (Apariencia)",
+                  "Idioma de la interfaz (seguir el sistema, 简体中文, English), tema (seguir el sistema, claro, oscuro), Liquid Glass (desactivado, estándar, transparente), fuente y tamaño de la interfaz, fuente monoespaciada, \"Show 3-carrier info\" en las tarjetas, modo de gestión (contraseña de gestión, modo al iniciar)"
+                ],
+                [
+                  "Network (Red)",
+                  "Proxy que usa la aplicación para conectarse (directo, seguir el sistema, personalizado), lista de proxies personalizados y excepciones de conexión directa, reconexión del terminal y opciones de tmux"
+                ],
+                [
+                  "AI assistant (Asistente de IA)",
+                  "Modelos, comportamiento del asistente (número máximo de rondas de llamadas a herramientas por mensaje), aprobación automática, acceso externo y tokens de acceso"
+                ],
+                [
+                  "Monitoring & alerts (Monitorización y alertas)",
+                  "Frecuencia de recogida de datos, umbrales de alerta de CPU/memoria/disco, servicio de monitorización del servidor (servidores instalados, configuración global, envío a los servidores)"
+                ],
+                [
+                  "Network test settings (Parámetros de pruebas de red)",
+                  "Número de pruebas de latencia, dirección y duración del archivo de velocidad, límite de tráfico, destinos de la ruta de retorno, interruptores de las fuentes de pureza de IP"
+                ],
+                [
+                  "Commands (Comandos)",
+                  "Comandos incluidos y mis comandos; crear, editar y restaurar los comandos incluidos que se hayan eliminado"
+                ],
+                [
+                  "Plug-ins (Plugins)",
+                  "Instalar, activar y configurar plugins (pueden conectar servicios como Cloudflare)"
+                ],
+                [
+                  "Costs (Costes)",
+                  "Moneda base, tipos de cambio, avisos de vencimiento, avisos de tráfico"
+                ],
+                [
+                  "Command history (Historial de comandos)",
+                  "El resultado de cada ejecución en lote"
+                ],
+                [
+                  "Assistant conversations (Conversaciones del asistente)",
+                  "Todas las conversaciones del asistente"
+                ],
+                [
+                  "Import & export (Importar y exportar)",
+                  "Importar desde ~/.ssh/config, exportar e importar el archivo de configuración"
+                ],
+                [
+                  "About & Updates (Acerca de y actualizaciones)",
+                  "Versión actual, buscar actualizaciones, buscar actualizaciones automáticamente, descargar e instalar actualizaciones automáticamente"
+                ]
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "Modo de gestión y contraseña de gestión"
+            },
+            {
+              "t": "p",
+              "x": "En \"Appearance › Manage mode\" puedes fijar una contraseña de gestión (de al menos 8 caracteres). Una vez fijada, para pasar del modo de visualización al de gestión hay que introducirla, y también se usa para cifrar el archivo de configuración al exportarlo. Si la olvidas no hay forma de recuperarla y los archivos exportados cifrados con ella tampoco podrán abrirse, así que anótala bien. Sin contraseña, cualquiera puede pasar al modo de gestión y la configuración no se puede exportar. \"Mode at start\" (Modo al iniciar) decide si la aplicación arranca en visualización o en gestión. Al pasar al modo de visualización se cierran todos los terminales, conversaciones del asistente y ventanas de archivos, así como las pruebas y ejecuciones en curso. Tras demasiados intentos fallidos hay que esperar un tiempo antes de volver a intentarlo."
+            },
+            {
+              "t": "h3",
+              "x": "Importar y exportar"
+            },
+            {
+              "t": "p",
+              "x": "\"Export configuration\" (Exportar configuración) escribe en un archivo los servidores, grupos, costes, comandos personalizados, modelos, ajustes y plugins instalados. Si incluye contraseñas y claves privadas, el archivo se cifra con la contraseña de gestión (extensión .vpsm), por lo que antes de exportar hay que fijar una contraseña de gestión; al importar en otro equipo hay que introducir la misma contraseña. Al importar, los servidores con el mismo nombre se actualizan y el resto se añaden; los archivos cifrados requieren la contraseña de exportación. Si el llavero está bloqueado, puede que algunas contraseñas no se hayan escrito y la aplicación mostrará \"Retry\" (Reintentar la escritura); resuélvelo antes de cerrar el aviso."
+            },
+            {
+              "t": "h3",
+              "x": "Proxy de red"
+            },
+            {
+              "t": "p",
+              "x": "Las conexiones de la propia aplicación (por ejemplo, buscar actualizaciones u obtener tipos de cambio) y las conexiones SSH pueden usar el proxy SOCKS5 o HTTP que configures. Las conexiones SSH no usan proxy por defecto, salvo que en \"Jump host\" del servidor hayas elegido un proxy. El primer proxy que añades se establece automáticamente como predeterminado de la aplicación. Usa \"Test\" (Probar) para comprobar si el proxy conecta. Los ajustes de proxy solo los puedes cambiar tú; el asistente solo puede leerlos y probarlos."
+            },
+            {
+              "t": "h3",
+              "x": "Actualizaciones"
+            },
+            {
+              "t": "p",
+              "x": "\"Check for updates automatically\" (Buscar actualizaciones automáticamente) está activado por defecto; \"Download and install updates automatically\" (Descargar e instalar actualizaciones automáticamente) está desactivado por defecto y el asistente no puede modificarlo. Al detectar una versión nueva aparece una ventana de actualización donde puedes elegir \"Install Update\", \"Remind Me Later\" (Recordármelo más tarde) o \"Skip This Version\" (Omitir esta versión). El instalador descargado se verifica primero con su firma. No cierres ServerMaster antes de que termine la descarga."
+            },
+            {
+              "t": "h3",
+              "x": "Plugins"
+            },
+            {
+              "t": "p",
+              "x": "Los plugins añaden a la aplicación un conjunto de acciones nuevas, por ejemplo para operar Cloudflare. Las acciones de un plugin son como las propias de la aplicación: se rigen por la clasificación de riesgo, la confirmación y la auditoría, y el asistente también puede usarlas. El tipo de plugin recomendado es http: la propia aplicación hace las solicitudes según la descripción, sin ejecutar código del plugin, y el manifiesto y los permisos se pueden revisar por completo. La forma de escribir plugins está en el documento de especificación de plugins de la aplicación; con servermaster plugin lint, test y pack en la línea de comandos puedes comprobarlos y empaquetarlos."
+            }
+          ]
+        },
+        {
+          "id": "faq",
+          "title": "Preguntas frecuentes",
+          "lead": "Preguntas habituales sobre dónde están los datos, contraseñas olvidadas, problemas de conexión, actualizaciones, la versión móvil y más.",
+          "blocks": [
+            {
+              "t": "h3",
+              "x": "¿Dónde se guardan mis datos?"
+            },
+            {
+              "t": "p",
+              "x": "Todo está en tu propio equipo y no se sube a ningún servidor nuestro. La lista de servidores, los costes, la configuración, los comandos, el historial de conversaciones, etc. se guardan en un archivo de base de datos, servermaster.db: en Linux en ~/.local/share/servermaster/ (si está definida XDG_DATA_HOME, en el directorio servermaster dentro de ella); en Windows y macOS, en la carpeta servermaster del directorio de configuración del usuario del sistema (en Windows normalmente %AppData%\\servermaster y en macOS normalmente ~/Library/Application Support/servermaster). Los plugins, los registros y similares están en la carpeta servermaster del directorio de configuración del usuario. Las contraseñas, las frases de contraseña de las claves privadas, las API Key de los modelos y la contraseña de gestión solo se guardan en el llavero del sistema, no en la base de datos ni en los registros."
+            },
+            {
+              "t": "shot",
+              "id": "phone",
+              "alt": "Interfaz móvil: tarjetas en una sola columna en vertical y paneles a pantalla completa"
+            },
+            {
+              "t": "h3",
+              "x": "¿Qué hago si el llavero está bloqueado o aparece un error de lectura?"
+            },
+            {
+              "t": "p",
+              "x": "Desbloquea primero el llavero del sistema (por ejemplo, \"Acceso a Llaveros\" en macOS, o gnome-keyring o KWallet en Linux). En Linux, si no se está ejecutando un servicio de llavero, la aplicación no puede guardar contraseñas y primero hay que instalar e iniciar uno. Si al importar la configuración algún elemento no se escribió, la aplicación te avisa; tras desbloquear, pulsa \"Retry\"."
+            },
+            {
+              "t": "h3",
+              "x": "¿Qué hago si olvido la contraseña de gestión?"
+            },
+            {
+              "t": "p",
+              "x": "La contraseña de gestión la fijas tú y la aplicación no ofrece ninguna forma de recuperarla; los archivos exportados cifrados con ella tampoco se pueden abrir. \"Clear password\" (Borrar contraseña) requiere introducir antes la contraseña actual. Si tienes una configuración exportada, guarda la contraseña por separado y con cuidado."
+            },
+            {
+              "t": "h3",
+              "x": "El servidor no se conecta y la tarjeta muestra sin conexión o error de autenticación"
+            },
+            {
+              "t": "ul",
+              "items": [
+                "\"SSH port refused\" (Puerto SSH rechazado), \"SSH timeout\" (Tiempo de espera SSH agotado), \"Network unreachable\" (Red inalcanzable): comprueba la dirección del host, el puerto y el cortafuegos; si cambiaste de red, pulsa \"Reconnect\";",
+                "\"The server refused the login\", \"Authentication failed\": la contraseña o la clave privada no son correctas, o ese usuario no puede iniciar sesión de esa forma; corrígelo con \"Edit connection details\" y reconecta;",
+                "\"The jump host cannot connect to this server\" (El servidor de salto no puede conectarse a este servidor): comprueba el propio servidor de salto y su red hacia el destino;",
+                "\"The jump host does not allow forwarding\": el sshd del servidor de salto tiene AllowTcpForwarding no y hay que permitirlo;",
+                "\"Differs from the saved one!\": la huella del host ha cambiado; comprueba si el servidor se ha reinstalado antes de decidir si confías en ella;",
+                "\"Reconnect\" responde al instante e interrumpe el intento de conexión en curso."
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "¿Cómo se usa un servidor de salto?"
+            },
+            {
+              "t": "p",
+              "x": "En la página de edición del servidor, elige otro servidor ya añadido en \"Jump host\"; la aplicación se conectará primero a él y desde ahí al destino. El usuario, la contraseña o la clave privada del servidor de destino son los de su propia configuración. Servidor de salto y proxy son excluyentes. En los servidores accesibles por servidor de salto, la tarjeta no mide la latencia de \"this computer\" al servidor."
+            },
+            {
+              "t": "h3",
+              "x": "¿El asistente se niega a ejecutar o siempre me pide aprobación?"
+            },
+            {
+              "t": "p",
+              "x": "Es así por diseño. Las operaciones que modifican algo requieren tu confirmación por defecto; en la conversación puedes subir \"Auto-run\" a \"Read-Only Auto\" o \"Medium Risk Too\", pero el alto riesgo siempre te lo pregunta y requiere una segunda confirmación. Si en \"Auto-run\" no puedes elegir el nivel que quieres, lo limita \"Settings › AI assistant › Highest Level in a Conversation\". Si el asistente dice que no hay ningún modelo configurado, añade primero un modelo en \"Settings › AI assistant\". En el modo de visualización el asistente no está disponible."
+            },
+            {
+              "t": "h3",
+              "x": "¿Y las pestañas del terminal?"
+            },
+            {
+              "t": "p",
+              "x": "Cuando está integrado a la derecha de la ventana principal, el terminal no tiene pestañas; cambia de terminal con el menú \"Terminal\" de la barra de estado. Tras pulsar \"Pop out into its own window\", los terminales pasan a ser pestañas de una misma ventana, que se cambian con Ctrl+Tab, y \"+\" abre otro terminal del servidor actual."
+            },
+            {
+              "t": "h3",
+              "x": "¿Qué necesitan el servidor para las pruebas de velocidad y la ruta de retorno?"
+            },
+            {
+              "t": "p",
+              "x": "La ruta de retorno necesita mtr, traceroute o tracepath, o puedes marcar \"Allow downloading nexttrace\" para descargarlo temporalmente; la prueba de ancho de banda necesita una dirección de archivo de velocidad en \"Settings › Network test settings\" a la que el servidor pueda acceder; el benchmark de rendimiento necesita poder escribir un archivo temporal de 256 MB; el desbloqueo de streaming necesita curl en el servidor. La prueba de latencia solo se conecta al puerto SSH desde tu ordenador y no necesita nada en el servidor."
+            },
+            {
+              "t": "h3",
+              "x": "¿Cómo activo y desactivo la ruta de retorno de las tres operadoras?"
+            },
+            {
+              "t": "p",
+              "x": "Cambia \"Show 3-carrier info\" en \"Settings › Appearance › Host cards\"; antes de activarlo se explica que iniciará sesión en cada servidor y, si hace falta, instalará nexttrace. Al desactivarlo se deja de probar. El intervalo de prueba de la ruta de retorno se fija en el mismo lugar. El asistente no tiene permiso para modificar este interruptor."
+            },
+            {
+              "t": "h3",
+              "x": "¿Por qué no aparece ningún aviso de versión nueva?"
+            },
+            {
+              "t": "p",
+              "x": "Comprueba que \"Check for updates automatically\" esté activado en \"Settings › About & Updates\", o pulsa \"Check for Updates\" manualmente. La aplicación busca una vez al día en segundo plano. Si usas la versión instalada con el paquete del sistema (deb), se mostrará \"Download Package\"; descarga el instalador nuevo e instálalo otra vez. La búsqueda de actualizaciones usa el proxy de red que hayas configurado."
+            },
+            {
+              "t": "h3",
+              "x": "¿Qué diferencias tiene la versión móvil (Android)?"
+            },
+            {
+              "t": "ul",
+              "items": [
+                "La interfaz evita la barra de estado, la barra de navegación y el teclado, las zonas táctiles son más grandes y el idioma de la interfaz sigue al del sistema;",
+                "El botón de volver cierra por orden los paneles, la configuración, el terminal y la ventana de archivos, sin salir directamente al escritorio;",
+                "Deslizar el dedo sobre una tarjeta desplaza la lista; solo tras una pulsación larga en la tarjeta empieza el arrastre para reordenar; lo que en el escritorio se hacía con clic derecho (por ejemplo, probar las tres operadoras al instante) se hace con una pulsación larga;",
+                "En un plegable abierto se muestran dos columnas de tarjetas, y los detalles y el asistente pueden ir en pantalla dividida junto a la lista de servidores;",
+                "\"Open in an external SSH app\" puede delegar en aplicaciones como Termux o ConnectBot;",
+                "En el móvil, al pasar de datos móviles a Wi-Fi, el terminal cambia directamente a la nueva red."
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "¿Cómo se desinstala?"
+            },
+            {
+              "t": "p",
+              "x": "Desinstala la propia aplicación con el método habitual del sistema: en Windows, desde \"Aplicaciones y características\" (la versión sin instalación se borra eliminando los archivos); en macOS, arrastra ServerMaster de \"Aplicaciones\" a la papelera; en Linux, usa apt remove, dnf remove o borra el AppImage. Desinstalar no borra tus datos automáticamente: para eliminarlo todo, borra además el directorio de datos y el de configuración mencionados en \"¿Dónde se guardan mis datos?\" y elimina del llavero del sistema los elementos que guardó ServerMaster. Si instalaste el \"Host monitoring service\" en algún servidor, desinstálalo antes de desinstalar la aplicación desde el menú \"…\" de la tarjeta, y elige si también se borran los datos históricos del servidor."
+            },
+            {
+              "t": "h3",
+              "x": "¿Cómo cambio de ordenador?"
+            },
+            {
+              "t": "p",
+              "x": "En el ordenador antiguo, fija primero la contraseña de gestión y luego exporta la configuración en \"Settings › Import & export\" (incluye contraseñas y claves privadas, cifradas); en el ordenador nuevo, tras instalar la aplicación, impórtala en la misma página e introduce la misma contraseña."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

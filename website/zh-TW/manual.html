@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>快速開始 · 使用手冊 · ServerMaster</title>
+<meta name="description" content="五分鐘內裝好 ServerMaster、新增第一台伺服器，看到它的執行狀態並開啟終端機。">
+<meta property="og:title" content="快速開始 · 使用手冊 · ServerMaster">
+<meta property="og:description" content="五分鐘內裝好 ServerMaster、新增第一台伺服器，看到它的執行狀態並開啟終端機。">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0b0e1a">
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+<link rel="alternate" hreflang="zh-CN" href="../zh-CN/manual.html"><link rel="alternate" hreflang="zh-TW" href="../zh-TW/manual.html"><link rel="alternate" hreflang="en" href="../en/manual.html"><link rel="alternate" hreflang="es" href="../es/manual.html"><link rel="alternate" hreflang="pt" href="../pt/manual.html"><link rel="alternate" hreflang="ru" href="../ru/manual.html">
+<link rel="stylesheet" href="../assets/site.css">
+<script defer src="../assets/site.js"></script>
+</head>
+<body class="lang-zh-TW">
+<a class="skip" href="#main">跳到內文</a>
+<header class="top"><div class="wrap bar">
+<a class="brand" href="index.html"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#5a6cff"/><path d="M18.6 5 9 17.6h6L13.4 27 23 14.4h-6z" fill="#fff"/></svg><span>ServerMaster</span></a>
+<nav class="menu" aria-label="main"><a href="index.html">首頁</a><a href="features.html">功能</a><a href="manual.html" aria-current="page">使用手冊</a><a href="download.html">下載</a><a href="http://github.com/liuwenhuan/servermaster" rel="noopener">GitHub</a></nav>
+<div class="tools"><label class="sr" for="lang">語言</label><select id="lang" data-page="manual.html"><option value="zh-CN">简体中文</option><option value="zh-TW" selected>繁體中文</option><option value="en">English</option><option value="es">Español</option><option value="pt">Português</option><option value="ru">Русский</option></select></div>
+</div></header>
+<main id="main">
+<div class="wrap man"><aside class="side"><nav aria-label="目錄"><h4>入門</h4><a href="manual.html" aria-current="page">快速開始</a><a href="manual-install.html">安裝</a><a href="manual-add-host.html">新增伺服器</a><h4>日常使用</h4><a href="manual-monitor.html">監控與警示</a><a href="manual-terminal.html">終端機</a><a href="manual-files.html">檔案傳輸</a><a href="manual-nettest.html">網路測試</a><a href="manual-batch.html">批次執行與指令範本</a><h4>AI 助手</h4><a href="manual-ai.html">AI 助手</a><h4>其他</h4><a href="manual-settings.html">設定</a><a href="manual-faq.html">常見問題</a></nav></aside><article class="doc"><p class="crumb">使用手冊 / 入門</p><h1>快速開始</h1><p class="lead">五分鐘內裝好 ServerMaster、新增第一台伺服器，看到它的執行狀態並開啟終端機。</p><p>ServerMaster 是一款桌面軟體，用來集中監控和維護你的多台伺服器（VPS）。它透過 SSH 登入伺服器，不需要你事先在伺服器上安裝任何東西。軟體開源、免費，資料保存在你自己的電腦上；登入密碼、私鑰密語、模型 API Key 只放在系統金鑰圈裡。</p><h3 id="h-第一次使用">第一次使用</h3><ol class="steps"><li><div><strong>安裝並開啟</strong><p>到專案的發布頁下載對應系統的安裝套件，安裝後啟動。詳見「安裝」一章。</p></div></li><li><div><strong>新增伺服器</strong><p>點右上角工具列的「添加服务器」（快速鍵 Ctrl N），填寫名稱、主機、連接埠、使用者名稱和登入方式，點「测试连接」確認能連上，再點「保存」。</p></div></li><li><div><strong>查看狀態</strong><p>儲存後主機會出現在總覽裡，卡片顯示 CPU、記憶體、硬碟、流量、網速和上線時間。點卡片上的「更多操作」可以查看詳情。</p></div></li><li><div><strong>開啟終端機</strong><p>點主機卡片上的 SSH 終端機按鈕，終端機會顯示在主視窗右側。</p></div></li><li><div><strong>（可選）設定 AI 助手</strong><p>在「设置 › AI助手」裡新增一個相容 OpenAI 介面的模型，之後就可以用自然語言查看和管理伺服器。</p></div></li></ol><figure class="shot"><img class="" src="../assets/img/zh/overview.webp" alt="主機總覽：每台伺服器一張卡片，顯示 CPU、記憶體、硬碟、流量和上線時間" width="1600" height="900" loading="lazy" data-zoom><figcaption>主機總覽：每台伺服器一張卡片，顯示 CPU、記憶體、硬碟、流量和上線時間</figcaption></figure><h3 id="h-主視窗怎麼分區">主視窗怎麼分區</h3><ul><li>左邊是主機總覽，可以切換卡片檢視和列表檢視；</li><li>終端機、AI 助手、檔案傳輸、主機詳情、網路測試、執行指令等面板都顯示在主視窗右側，左邊的總覽縮成一欄；</li><li>視窗底部的狀態列有「终端」「AI助手」選單和檔案傳輸佇列，可以在已開啟的面板之間切換；</li><li>「设置」從工具列進入，左側是頁面導覽，右側是內容。</li></ul><div class="callout">工具列上有一個眼睛（檢視）和扳手（管理）的開關。檢視模式下只能看主機和執行狀態，執行指令、終端機、助手、檔案、網路測試、編輯和設定都是灰的；要進行任何操作請切換到管理模式。</div><nav class="pn"><span></span><a class="next" href="manual-install.html"><small>下一章 →</small>安裝</a></nav><p class="vnote">本手冊對應 ServerMaster 0.5.1。</p></article><aside class="outline"><b>本章內容</b><a href="#h-第一次使用">第一次使用</a><a href="#h-主視窗怎麼分區">主視窗怎麼分區</a></aside></div></main>
+<footer class="foot"><div class="wrap">
+<div class="fl"><a class="brand" href="index.html"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#5a6cff"/><path d="M18.6 5 9 17.6h6L13.4 27 23 14.4h-6z" fill="#fff"/></svg><span>ServerMaster</span></a><p>開源 · 免費 · 資料存在本機</p></div>
+<div class="fc"><a href="http://github.com/liuwenhuan/servermaster" rel="noopener">專案儲存庫</a><a href="http://github.com/liuwenhuan/servermaster/releases" rel="noopener">版本發布</a><a href="manual.html">使用手冊</a><a href="download.html">下載</a></div>
+<div class="fr"><span>http://github.com/liuwenhuan/servermaster</span><span>v0.5.1</span></div>
+</div></footer>
+</body></html>

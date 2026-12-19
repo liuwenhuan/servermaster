@@ -1,0 +1,98 @@
+{
+  "meta": {
+    "name": "简体中文",
+    "htmlLang": "zh-CN",
+    "title": "ServerMaster：桌面端服务器监控与运维工具",
+    "description": "开源、免费的桌面软件。一个窗口里完成服务器监控、SSH 终端、文件传输、网络测试和 AI 助手，数据全部存在本机。"
+  },
+  "nav": {"home": "首页", "features": "功能", "manual": "使用手册", "download": "下载", "github": "GitHub", "menu": "菜单"},
+  "ui": {"language": "语言", "skip": "跳到正文", "copy": "复制", "copied": "已复制", "shot": "截图"},
+  "home": {
+    "eyebrow": "开源 · 免费 · Windows / macOS / Linux / Android",
+    "title": "你的服务器，一个窗口管好",
+    "sub": "监控、终端、文件传输、AI 助手，都在同一个桌面应用里。数据全部留在本机。",
+    "cta_download": "下载 ServerMaster",
+    "cta_github": "在 GitHub 查看",
+    "hero_alt": "ServerMaster 主窗口：主机卡片和三网回程",
+    "tiles": [
+      {"id": "cards", "h": "三网回程，写在每张卡片上", "p": "电信、联通、移动的线路、延迟和丢包直接显示在主机卡片里，哪条线路变差了一眼看出。", "alt": "带三网回程的主机卡片"},
+      {"id": "term", "h": "内嵌终端", "p": "点一下，SSH 终端就在右侧打开，主机列表始终都在。", "alt": "内嵌在主窗口里的 SSH 终端"},
+      {"id": "files", "h": "双栏文件传输", "p": "服务器和本机左右对照，选中、复制，传输在后台继续。", "alt": "双栏文件传输窗口"},
+      {"id": "ai", "h": "AI 助手：问一句，批量升级", "p": "只读的操作它自己完成，要改动的先给你看命令和风险，你批准才执行。", "alt": "AI 助手的审批卡片"},
+      {"id": "tests", "h": "网络测试", "p": "延迟、回程路由和测速，结果按运营商分开显示。", "alt": "网络测试面板"},
+      {"id": "batch", "h": "批量执行", "p": "内置常用指令模板，选几台主机一键执行，结果按主机汇总。", "alt": "批量执行面板"}
+    ],
+    "band": [
+      {"h": "开源", "p": "代码公开，可以自己审阅和构建。"},
+      {"h": "免费", "p": "没有订阅，没有功能限制。"},
+      {"h": "数据存在本机", "p": "主机信息留在你的电脑上，密码和私钥只保存在系统钥匙串里。"}
+    ],
+    "show_h": "一句话，批量升级所有服务器",
+    "show_p": "先问“哪台服务器有异常”，再说“把所有在线的 Debian 服务器升级到最新补丁”。助手列出要在哪些主机上执行什么命令，你点一下“执行”，各主机的结果汇总在对话里。",
+    "show_alt": "AI 助手批量升级的对话",
+    "plats_h": "覆盖你用的每个系统",
+    "plats_p": "Windows、macOS（Intel 和 Apple 芯片）、Linux（deb、rpm、AppImage）和 Android。",
+    "plats_cta": "前往下载页"
+  },
+  "features": {
+    "title": "功能一览",
+    "sub": "每个功能都附真实界面截图。完整的操作说明在使用手册里。",
+    "more": "查看使用手册",
+    "items": [
+      {"id": "cards", "k": "监控", "h": "主机卡片与三网回程", "p": "每台主机一张卡片：CPU、内存、硬盘、流量和在线时间，出问题的卡片会标出原因。开启后卡片还会显示电信、联通、移动三条线路的回程名称、延迟和丢包，过去 30 次的结果用色块排成一条，变差的点一眼可见。", "li": ["卡片视图和列表视图可以切换", "“N 件事需要处理”集中列出离线、告警和即将到期的主机", "三网回程默认关闭，打开前会先询问"], "alt": "带三网回程的主机卡片", "link": "monitor"},
+      {"id": "details", "k": "监控", "h": "主机详情", "p": "点开一台主机，右侧显示 CPU、内存、网络速度的实时曲线，以及系统信息和最近的状态。左边的主机列表保持原位，可以随时切换到别的主机。", "li": ["实时曲线和历史采样", "系统、内核、虚拟化、包管理器等信息"], "alt": "主机详情面板", "link": "monitor"},
+      {"id": "term", "k": "终端", "h": "内嵌终端", "p": "点主机卡片上的终端按钮，SSH 终端内嵌在窗口右侧。需要时可以弹出成独立窗口，独立窗口支持多标签和复制标签。", "li": ["内嵌或弹出，随时切换", "断线自动重连", "终端旁边可以直接打开 AI 助手"], "alt": "内嵌在主窗口里的终端", "link": "terminal"},
+      {"id": "files", "k": "文件", "h": "双栏文件传输", "p": "左边是服务器，右边是本机。选中文件，点中间的复制按钮，传输在后台继续并显示进度。窗口同样可以内嵌或弹出，分栏宽度可以拖动调整。", "li": ["传输队列，支持同名冲突处理", "拖入文件即可上传"], "alt": "双栏文件传输窗口", "link": "files"},
+      {"id": "ai", "k": "AI 助手", "h": "问一句，批量处理", "p": "助手能读取状态、查看日志、执行命令、传输文件。只读的操作自动完成，新增和修改要你批准，删除、覆盖和改凭据属于高风险。密码和私钥只以占位符出现，不会交给模型。", "li": ["三档自动执行：全部确认、只读自动（默认）、中风险也自动", "发送给模型之前自动替换敏感信息，并可查看实际发送的内容", "助手不能修改审批策略、访问令牌和 MCP 开关"], "alt": "AI 助手的审批卡片", "link": "ai"},
+      {"id": "tests", "k": "网络", "h": "网络测试", "p": "延迟与丢包、回程路由、带宽、基准、IP 纯净度和流媒体解锁，选主机一键开始。结果按运营商分开显示并保留历史。", "li": ["回程线路判断，如 CN2 GIA、9929、CMIN2", "每项测试会先说明需要什么"], "alt": "网络测试面板", "link": "nettest"},
+      {"id": "batch", "k": "运维", "h": "批量执行与指令模板", "p": "选几台主机，用内置或自己写的指令模板批量执行，结果按主机汇总。指令按风险分级，中高风险先确认。", "li": ["系统升级、安装软件、重启服务、清理日志等内置模板", "支持并发、预演、暂停和执行记录"], "alt": "批量执行面板", "link": "batch"},
+      {"id": "billing", "k": "费用", "h": "费用与续费", "p": "为每台主机记录价格、周期和到期日，到期前提醒，并汇总每月和全年的花费。", "li": ["多币种和汇率设置", "导出 CSV"], "alt": "费用与续费面板", "link": "monitor"},
+      {"id": "phone", "k": "手机", "h": "手机上也能用", "p": "Android 版使用单栏布局：卡片、终端和面板按手机屏幕重新排布，监控和运维在手机上同样可用。", "li": ["同一套数据和动作", "适配手机的终端和对话框"], "alt": "Android 手机上的主机卡片", "link": "install"}
+    ]
+  },
+  "download": {
+    "title": "下载 ServerMaster",
+    "sub": "选择你的系统。安装包来自本站的 download 目录。",
+    "version": "当前版本",
+    "button": "下载",
+    "detected": "适合你的系统",
+    "size": "大小",
+    "items": [
+      {"id": "win-x64", "name": "Windows", "arch": "x64 · 64 位", "desc": "安装程序（.exe）", "req": "Windows 10 及以上"},
+      {"id": "mac-x64", "name": "macOS", "arch": "Intel · x86_64", "desc": "磁盘映像（.dmg）", "req": "搭载 Intel 处理器的 Mac"},
+      {"id": "mac-arm", "name": "macOS", "arch": "Apple 芯片 · arm64", "desc": "磁盘映像（.dmg）", "req": "M1 / M2 / M3 / M4 系列 Mac"},
+      {"id": "deb", "name": "Linux", "arch": "x86_64 · deb", "desc": "适用于 Debian、Ubuntu 及其衍生版（.deb）", "req": "amd64"},
+      {"id": "rpm", "name": "Linux", "arch": "x86_64 · rpm", "desc": "适用于 Fedora、RHEL、openSUSE（.rpm）", "req": "x86_64"},
+      {"id": "appimage", "name": "Linux", "arch": "x86_64 · AppImage", "desc": "免安装，下载后直接运行（.AppImage）", "req": "x86_64"}
+    ],
+    "install_h": "安装方法",
+    "install": [
+      {"id": "win-x64", "h": "Windows", "p": "运行安装程序，按提示完成安装。"},
+      {"id": "mac", "h": "macOS", "p": "打开 .dmg，把 ServerMaster 拖进“应用程序”。先确认你的 Mac 是 Intel 还是 Apple 芯片（苹果菜单 › 关于本机）。"},
+      {"id": "deb", "h": "Debian / Ubuntu", "code": "sudo apt install ./%deb%"},
+      {"id": "rpm", "h": "Fedora / RHEL / openSUSE", "code": "sudo dnf install ./%rpm%"},
+      {"id": "appimage", "h": "AppImage", "code": "chmod +x %appimage%\n./%appimage%"}
+    ],
+    "check_h": "校验文件",
+    "check_p": "download 目录里的 SHA256SUMS 列出了每个安装包的校验值，下载后可以用它核对。",
+    "check_code": "sha256sum -c SHA256SUMS --ignore-missing",
+    "other_h": "其他版本",
+    "other_p": "Android 安装包（.apk）和历史版本在 GitHub 的 Releases 页面。",
+    "other_cta": "打开 Releases 页面",
+    "manual_cta": "安装说明详见使用手册"
+  },
+  "manual": {
+    "title": "使用手册",
+    "toc": "目录",
+    "on_page": "本章内容",
+    "prev": "上一章",
+    "next": "下一章",
+    "version_note": "本手册对应 ServerMaster %version%。"
+  },
+  "footer": {
+    "tag": "开源 · 免费 · 数据存在本机",
+    "repo": "项目仓库",
+    "releases": "版本发布",
+    "rights": "ServerMaster"
+  }
+}

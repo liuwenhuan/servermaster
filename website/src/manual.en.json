@@ -1,0 +1,1213 @@
+{
+  "sections": [
+    {
+      "id": "start",
+      "title": "Getting started",
+      "chapters": [
+        {
+          "id": "quickstart",
+          "title": "Quick start",
+          "lead": "Install ServerMaster, add your first server, see its status and open a terminal, all within five minutes.",
+          "blocks": [
+            {
+              "t": "p",
+              "x": "ServerMaster is a desktop application for monitoring and maintaining many servers (VPS) in one place. It logs in to your servers over SSH and does not require you to install anything on them first. The software is open source and free, and your data stays on your own computer; login passwords, private key passphrases and model API keys are stored only in the system keychain."
+            },
+            {
+              "t": "h3",
+              "x": "First use"
+            },
+            {
+              "t": "steps",
+              "items": [
+                {
+                  "title": "Install and open",
+                  "x": "Download the package for your system from the project's releases page, install it and start it. See the \"Installation\" chapter for details."
+                },
+                {
+                  "title": "Add a server",
+                  "x": "Click \"Add server\" on the toolbar at the top right (shortcut Ctrl N), fill in the name, host, port, username and login method, click \"Test connection\" to confirm it connects, then click \"Save\"."
+                },
+                {
+                  "title": "Check the status",
+                  "x": "After saving, the host appears in the overview, and its card shows CPU, memory, disk, traffic, network speed and uptime. Click \"More actions\" on the card to see the details."
+                },
+                {
+                  "title": "Open a terminal",
+                  "x": "Click the SSH terminal button on the host card. The terminal appears on the right side of the main window."
+                },
+                {
+                  "title": "(Optional) Set up the AI assistant",
+                  "x": "In \"Settings › AI assistant\", add a model with an OpenAI-compatible interface. After that you can view and manage your servers in natural language."
+                }
+              ]
+            },
+            {
+              "t": "shot",
+              "id": "overview",
+              "alt": "Host overview: one card per server, showing CPU, memory, disk, traffic and uptime"
+            },
+            {
+              "t": "h3",
+              "x": "How the main window is laid out"
+            },
+            {
+              "t": "ul",
+              "items": [
+                "The host overview is on the left; you can switch between card view and list view;",
+                "Panels such as the terminal, AI assistant, file transfer, host details, network tests and Run commands all appear on the right of the main window, and the overview on the left shrinks to a single column;",
+                "The status bar at the bottom has the \"Terminal\" and \"AI assistant\" menus and the file transfer queue, so you can switch between the panels that are open;",
+                "\"Settings\" is reached from the toolbar: page navigation on the left, content on the right."
+              ]
+            },
+            {
+              "t": "callout",
+              "x": "The toolbar has a switch between an eye (View) and a wrench (Manage). In view mode you can only look at hosts and their status; Run commands, terminal, assistant, files, network tests, editing and settings are all greyed out. Switch to manage mode to do anything."
+            }
+          ]
+        },
+        {
+          "id": "install",
+          "title": "Installation",
+          "lead": "Packages are available for Windows, macOS and Linux, plus an Android version; all packages are downloaded from the project's releases page.",
+          "blocks": [
+            {
+              "t": "p",
+              "x": "Releases page: https://github.com/liuwenhuan/servermaster/releases . The download page of the website also offers the packages for each platform. In the file names below, <version> stands for the version number, for example 0.5.1."
+            },
+            {
+              "t": "table",
+              "head": [
+                "System",
+                "Package",
+                "Notes"
+              ],
+              "rows": [
+                [
+                  "Windows x64",
+                  "Installer (setup) or the portable ServerMaster.exe",
+                  "64-bit Windows"
+                ],
+                [
+                  "macOS Intel",
+                  "dmg",
+                  "Macs with an Intel processor"
+                ],
+                [
+                  "macOS Apple Silicon",
+                  "dmg",
+                  "Macs with an M-series chip"
+                ],
+                [
+                  "Linux deb",
+                  "servermaster_<version>_amd64.deb",
+                  "Debian, Ubuntu and derivatives"
+                ],
+                [
+                  "Linux rpm",
+                  "servermaster-<version>-1.x86_64.rpm",
+                  "Fedora, RHEL, openSUSE and others"
+                ],
+                [
+                  "Linux AppImage",
+                  "The ServerMaster AppImage file",
+                  "No installation needed; suits other distributions"
+                ],
+                [
+                  "Android",
+                  "Package (apk)",
+                  "Phones and foldables, with an interface adapted for touch screens"
+                ]
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "Windows"
+            },
+            {
+              "t": "steps",
+              "items": [
+                {
+                  "title": "Download",
+                  "x": "Download the Windows x64 installer, or the portable ServerMaster.exe."
+                },
+                {
+                  "title": "Install or run directly",
+                  "x": "For the installer, just follow the prompts; for the portable version, double-click ServerMaster.exe to run it. It can sit in any folder."
+                }
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "macOS"
+            },
+            {
+              "t": "steps",
+              "items": [
+                {
+                  "title": "Choose the right chip",
+                  "x": "Click the Apple menu at the top left of the screen › About This Mac and look at the \"Chip\" line: if it shows Apple M series, download the Apple Silicon version; if it shows Intel, download the Intel version."
+                },
+                {
+                  "title": "Install",
+                  "x": "Open the dmg, drag ServerMaster into the \"Applications\" folder, then open it from Launchpad."
+                }
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "Linux"
+            },
+            {
+              "t": "p",
+              "x": "Debian, Ubuntu and similar systems use the deb package, which automatically pulls in the components it depends on (libayatana-appindicator3-1 for the tray icon and libsecret-1-0 for storing passwords):"
+            },
+            {
+              "t": "code",
+              "x": "sudo apt install ./servermaster_<version>_amd64.deb\n# or\nsudo dpkg -i servermaster_<version>_amd64.deb"
+            },
+            {
+              "t": "p",
+              "x": "Fedora, RHEL and similar systems use the rpm package:"
+            },
+            {
+              "t": "code",
+              "x": "sudo dnf install ./servermaster-<version>-1.x86_64.rpm\n# or\nsudo rpm -i servermaster-<version>-1.x86_64.rpm"
+            },
+            {
+              "t": "p",
+              "x": "An AppImage needs no installation. Make it executable and run it:"
+            },
+            {
+              "t": "code",
+              "x": "chmod +x ServerMaster*.AppImage\n./ServerMaster*.AppImage"
+            },
+            {
+              "t": "callout",
+              "x": "On Linux, passwords are stored in the system keyring (libsecret). If the desktop environment does not run a keyring service, or the keyring is locked, saving and reading passwords will fail. Unlock it first or install a keyring service such as gnome-keyring or KWallet."
+            },
+            {
+              "t": "h3",
+              "x": "Android"
+            },
+            {
+              "t": "p",
+              "x": "Download the apk and install it on your phone (you need to allow installing apps from this source in the system settings). For the characteristics of the phone interface, see the \"FAQ\"."
+            },
+            {
+              "t": "h3",
+              "x": "Updates"
+            },
+            {
+              "t": "p",
+              "x": "The app checks for a new version once a day in the background (it only reads a small manifest on the release server). You can turn this off in \"Settings › About & Updates\" or run \"Check for Updates\" manually. When a new version is available, an update window shows what changed; click \"Install Update\" to download it, verify the signature and install it, and it takes effect after a restart. A version installed through a system package (deb) cannot replace itself and shows \"Download Package\" instead; download the new package and install it again. An AppImage cannot update itself either: download the new AppImage and replace the old file."
+            }
+          ]
+        },
+        {
+          "id": "add-host",
+          "title": "Adding a server",
+          "lead": "Fill in the address and login method, save once the connection test succeeds; you can also import in bulk from the SSH config file.",
+          "blocks": [
+            {
+              "t": "p",
+              "x": "Click \"Add server\" (Ctrl N) on the toolbar to open the dialog. To change an existing server, choose \"Edit connection details\" in the \"More actions\" menu of its card; it is the same dialog."
+            },
+            {
+              "t": "shot",
+              "id": "add-host",
+              "alt": "The Add server dialog: name, host, port, username, login method, provider and costs"
+            },
+            {
+              "t": "h3",
+              "x": "Required fields"
+            },
+            {
+              "t": "table",
+              "head": [
+                "Field",
+                "Description"
+              ],
+              "rows": [
+                [
+                  "Name",
+                  "The name you give this server. The assistant and commands refer to it by this name later, and it cannot duplicate an existing one."
+                ],
+                [
+                  "Host",
+                  "IP address or domain name."
+                ],
+                [
+                  "Port",
+                  "SSH port, 22 by default."
+                ],
+                [
+                  "Username",
+                  "The login user, commonly root."
+                ]
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "Login methods"
+            },
+            {
+              "t": "p",
+              "x": "The switch next to the username offers three login methods:"
+            },
+            {
+              "t": "ul",
+              "items": [
+                "Password: enter the login password. The password goes only into the system keychain and is never shown in the interface again after saving.",
+                "Private key: enter the path of the private key file, or click \"Pick a key from ~/.ssh\". Once chosen, the key is stored in the system keychain; you can also click \"Use a key file path instead\" to keep referring to the file on disk. If the key has a passphrase, enter it under \"Key passphrase\"; the passphrase is likewise kept only in the keychain.",
+                "ssh-agent: use the keys already loaded in ssh-agent; no credentials need to be stored in the app."
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "Jump hosts and proxies"
+            },
+            {
+              "t": "p",
+              "x": "In the \"Jump host\" drop-down you can pick another server you have added: ServerMaster connects to it first and then to the target server through it. You can also pick an SSH proxy (SOCKS5 or HTTP CONNECT) that you added in \"Settings › Network\". The default is \"None\". Choose either a jump host or a proxy, not both. If you see \"The jump host does not allow forwarding\", sshd on the jump host has AllowTcpForwarding no and it needs to be enabled there."
+            },
+            {
+              "t": "h3",
+              "x": "Host fingerprint"
+            },
+            {
+              "t": "p",
+              "x": "After you click \"Test connection\", the \"Host fingerprint\" is displayed. On the first connection it says \"First connection, trusted once saved\", and saving means trusting that fingerprint. If the fingerprint later differs from the saved one, it is shown in red as \"Differs from the saved one!\". The server may have been reinstalled, or someone may be impersonating it in the middle, so verify before you continue."
+            },
+            {
+              "t": "h3",
+              "x": "Provider, groups and costs (optional)"
+            },
+            {
+              "t": "ul",
+              "items": [
+                "Provider, country, city: detected automatically from the IP after you fill in the host, and you can change the result; used to group cards by provider or country.",
+                "Renewal page, console: the web addresses of your provider. Once filled in, the card gets \"Renew now\" and \"Provider console\" entries.",
+                "Costs (optional): price, currency, billing cycle, next due date, auto-renewal and traffic quota, used for the \"Costs & renewals\" page and expiry reminders; see the \"Monitoring and alerts\" chapter.",
+                "Groups: in \"More actions\" on a card you can \"Move to group\" or \"Manage groups…\"; you can also group by name, country or provider and drag to reorder.",
+                "Notes: free text."
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "Bulk import"
+            },
+            {
+              "t": "p",
+              "x": "In \"Settings › Import & export\" you can \"Import from ~/.ssh/config\": it lists the host aliases in the config file (entries with wildcards are ignored); tick the ones to import and choose a group. Hosts with a key file log in with that key, and the others use ssh-agent. Servers whose names already exist are skipped. You can also ask the AI assistant to add servers in bulk from a host list file."
+            },
+            {
+              "t": "callout",
+              "x": "If you see \"Authentication failed\" or \"The server refused the login\" after adding, the password or private key is wrong, or this user is not allowed to log in this way. Correct it with \"Edit connection details\" and click \"Reconnect\"."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "daily",
+      "title": "Everyday use",
+      "chapters": [
+        {
+          "id": "monitor",
+          "title": "Monitoring and alerts",
+          "lead": "Overview cards, the details panel, reminders for things that need attention, costs and renewals, all in one place.",
+          "blocks": [
+            {
+              "t": "h3",
+              "x": "Host cards and the list"
+            },
+            {
+              "t": "p",
+              "x": "The overview has a card view and a list view; click the view icon on the toolbar to switch. A card shows the operating system as an icon, plus CPU, memory, disk, inbound and outbound traffic accumulated in the current billing cycle, network speed and uptime. Metrics above the alert threshold are marked \"Needs attention\". When a host is offline, fails authentication or is unreachable, the card shows the reason and a \"Reconnect\" button; after you click it the card shows \"Reconnecting…\" until the first check after reconnecting completes."
+            },
+            {
+              "t": "ul",
+              "items": [
+                "Buttons on a card: open terminal, Run commands, Ask the assistant (this server only), File transfer, Network test, More actions;",
+                "\"More actions\" contains: View details, Edit connection details, Manage groups, Move to group, Reconnect, Remote desktop (Windows hosts), Open in an external SSH app, Provider console, Delete host;",
+                "Only the checkbox selects a host: clicking the card or row itself neither selects it nor expands the details. With several hosts selected, a floating action bar appears at the bottom for running commands in bulk;",
+                "Drag cards to reorder them, or group by name, country or provider."
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "3-carrier return routes on host cards"
+            },
+            {
+              "t": "p",
+              "x": "If your servers mainly serve users in China, the card can show the return routes to China Telecom, China Unicom and China Mobile, plus latency and packet loss. It is off by default: turn on \"Show 3-carrier info\" in \"Settings › Appearance › Host cards\". An explanation appears first and asks for your consent."
+            },
+            {
+              "t": "shot",
+              "id": "overview-net",
+              "alt": "With \"Show 3-carrier info\" on, the card shows the return routes of China Telecom, China Unicom and China Mobile, with latency and packet loss as color-block strips"
+            },
+            {
+              "t": "ul",
+              "items": [
+                "3-carrier return routes: the path back from the host to China Telecom, China Unicom and China Mobile is traced and the backbone networks it crosses are shown; by default it is traced once a day, and in the same place you can change this to every 6 hours, 12 hours, daily or weekly;",
+                "Latency and packet loss: on each collection the host measures latency and packet loss to the three carriers once (10 packets each time, 3 packets for Windows hosts). An extra row, \"This computer\", is the TCP latency from your computer to the host's SSH port. Equal-sized color blocks show how things changed over the recent period, with colors going from green to dark red;",
+                "Clicking this area opens the network test panel, and right-clicking (long-press on a phone) tests immediately;",
+                "For hosts reached through a jump host or proxy, the latency from \"This computer\" to the host is not measured, because the result would not reflect the real link."
+              ]
+            },
+            {
+              "t": "callout",
+              "x": "When turned on, the app logs in to every host. Tracing return routes needs nexttrace: if the host does not have it, it is downloaded and installed automatically into ~/.vpsmaster/bin of the login user on that host, saved after its SHA-256 is verified, and nothing else on the system is changed. Windows hosts use the built-in tracert and nothing is installed. Only you can turn this switch on; the AI assistant has no permission to change it."
+            },
+            {
+              "t": "h3",
+              "x": "Host details"
+            },
+            {
+              "t": "p",
+              "x": "Choose \"View details\" in the \"More actions\" menu of a card and the right side shows the details of this host: system, kernel, architecture, core count, virtualization type, uptime, logged-in users, IP addresses (copyable), load, memory, disk, package manager, the time of the latest collection, and a sampled CPU curve of the recent period. The details also have entries for opening the terminal, transferring files, network tests, asking the assistant, running commands and editing connection details. A host whose details are open is collected every 5 seconds."
+            },
+            {
+              "t": "shot",
+              "id": "details",
+              "alt": "The host details panel: system information, load and CPU curve"
+            },
+            {
+              "t": "h3",
+              "x": "Needs attention"
+            },
+            {
+              "t": "p",
+              "x": "The notice bar at the top of the overview shows \"N items need attention\" and lists offline hosts, authentication failures, unreachable hosts, traffic near or over the quota, services about to expire or already expired, and so on. Each item can be opened for details, or you can ask the assistant directly."
+            },
+            {
+              "t": "shot",
+              "id": "alerts",
+              "alt": "The list of things that need attention: offline, expiring soon, traffic near the quota and so on"
+            },
+            {
+              "t": "ul",
+              "items": [
+                "Done: means you have dealt with it. The item is hidden until the problem goes away and comes back, and only then is it shown again;",
+                "Ignore: this kind of problem is not reported again even if it recurs; you can click \"Restore\" under \"Ignored\" below to show it again;",
+                "The state of the notice bar and your choices are remembered and still apply after a restart."
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "Collection and thresholds"
+            },
+            {
+              "t": "p",
+              "x": "In \"Settings › Monitoring & alerts\" you can set the collection frequency (polling interval) and the alert thresholds for CPU, memory and disk. Hosts above a threshold are marked \"Needs attention\" on the card and appear under \"Needs attention\" in the notice bar."
+            },
+            {
+              "t": "h3",
+              "x": "Host monitoring service (optional)"
+            },
+            {
+              "t": "p",
+              "x": "No data is collected while the app is closed. If you want the server itself to keep recording traffic, CPU/memory/disk, whether the network was interrupted, whether the route to given targets changed, and reboot events while the app is closed, you can install the \"Host monitoring service\" from the \"…\" menu on the host card. It only records: it listens on no port, accepts no external connections and does not stay resident. A systemd timer (or cron, or a scheduled task on Windows) runs it for a few milliseconds every minute. Installing on Linux requires root, and the app runs it with sudo automatically. You can upgrade or uninstall it in the same dialog; when uninstalling you can choose whether to also delete the history data on the host."
+            },
+            {
+              "t": "h3",
+              "x": "Costs and renewals"
+            },
+            {
+              "t": "p",
+              "x": "On the server's edit page, enter the price, currency, billing cycle (month, quarter, half year, year and so on), next due date and auto-renewal, and optionally a monthly traffic quota and billing day. These are summarized on the \"Costs & renewals\" page. The page groups hosts by how soon they expire and shows the monthly total and the yearly estimate; different currencies are converted to the base currency, and currencies without an exchange rate are left out of the totals. You can export to CSV."
+            },
+            {
+              "t": "shot",
+              "id": "billing",
+              "alt": "Costs & renewals: grouped by due date, with the monthly total"
+            },
+            {
+              "t": "ul",
+              "items": [
+                "Expiry reminders: a system notification is sent the number of days before expiry that you set (\"New servers remind in advance by default\"); you can limit reminders to servers without auto-renewal;",
+                "Traffic reminders: a notification is sent when usage reaches the percentages you set (for example 80% and 95%); the billing basis for traffic can be inbound plus outbound, outbound only, or whichever is larger;",
+                "Exchange rates: fetched by default every 12 hours from a public rate source, and only currency codes are sent; you can also enter rates by hand in \"Settings › Costs\", and manual rates take priority;",
+                "\"Renew now\" opens the provider renewal page you entered for the server."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "terminal",
+          "title": "Terminal",
+          "lead": "A built-in SSH terminal, embedded on the right of the main window by default, reconnecting automatically after network loss, with optional tmux to keep sessions.",
+          "blocks": [
+            {
+              "t": "p",
+              "x": "Click the SSH terminal button on a host card (or \"Terminal\" in the details) to connect to this server. The terminal appears on the right of the main window, and the overview on the left shrinks to a column of cards. The window holds only the current terminal and has no tabs; to switch between the terminals of several hosts, use the \"Terminal\" menu in the status bar at the bottom of the window (it lists only the hosts that have a terminal open)."
+            },
+            {
+              "t": "shot",
+              "id": "term",
+              "alt": "An SSH terminal embedded on the right of the main window"
+            },
+            {
+              "t": "h3",
+              "x": "Embedding and popping out"
+            },
+            {
+              "t": "ul",
+              "items": [
+                "The title bar has \"Pop out into its own window\" and a close button. After you click \"Pop out into its own window\", terminals opened later all open in the separate window, until you click \"Embed in the app window\" to bring them back;",
+                "In the separate window, the terminals are tabs of the same window: each tab has a close button, when the tabs do not fit use the \"All tabs\" list, \"+\" opens another terminal for the host of the current tab, and Ctrl+Tab switches tabs; there are no tabs when embedded;",
+                "Drag the divider between the terminal and the overview to change the width; the terminal, assistant, file window, details and other right-hand panels share the same width;",
+                "Closing the current panel returns to the previously shown panel and does not lose the sessions in the other panels."
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "Usage notes"
+            },
+            {
+              "t": "ul",
+              "items": [
+                "Type exit in the terminal and it closes by itself; when the last terminal is closed, the window closes with it;",
+                "Right-click menu: \"Paste\" pastes the text from your local clipboard (multi-line text is pasted as a whole and not executed line by line); inside tmux, right-click also offers \"tmux menu…\";",
+                "Font and size can be adjusted in \"Settings › Appearance\", and the monospace font is set separately."
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "Automatic reconnect"
+            },
+            {
+              "t": "p",
+              "x": "After a network interruption such as switching Wi-Fi or waking from sleep, the terminal detects by itself that the connection is gone (3 probes in a row without a reply, about 30 seconds) and reconnects automatically within 5 minutes. The screen content is kept, the terminal marks the times of the disconnect and the reconnect, and the notice bar below offers \"Retry now\"."
+            },
+            {
+              "t": "h3",
+              "x": "Keeping terminal sessions across disconnects (tmux)"
+            },
+            {
+              "t": "p",
+              "x": "After you turn on \"Keep terminal sessions across disconnects (tmux)\" in the terminal section of \"Settings › Network\", newly opened terminals run inside tmux on the server and, after a reconnect, return to the original session, so running commands are not interrupted. If the server has no tmux, opening the terminal first explains the situation and stops to wait for your confirmation: typing y installs it with the system package manager, while typing n or just pressing Enter uses a plain terminal this time."
+            },
+            {
+              "t": "ul",
+              "items": [
+                "With \"Keep the tmux session when the tab is closed\" on, closing the tab or quitting the app leaves the session running on the server. The next time you open a terminal for that server, the preserved sessions are listed (showing the running command, directory and last activity time) so you can \"Resume\" or \"End\" them, or start a \"New session\";",
+                "Only typing exit inside the session really ends it."
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "The AI assistant in the terminal"
+            },
+            {
+              "t": "p",
+              "x": "Click \"Assistant\" in the terminal title bar and the assistant takes the full window height to the right of the terminal and operates only the server of the current terminal. Here the assistant gains a few abilities for reading and writing the terminal: reading the recent content on the terminal screen (to see what a program is asking or what error it reported); typing a command into the terminal without pressing Enter, so you can check it and press Enter yourself; and running a command in a terminal that you have open and can see, getting back its exit code and output. See the \"AI assistant\" chapter for details."
+            },
+            {
+              "t": "callout",
+              "x": "A password placeholder that the assistant types into the terminal is filled in with the real value by the app on your computer, and the model never sees it. If a full-screen program is running in the terminal, or you are typing, the assistant waits for you and does not force input."
+            }
+          ]
+        },
+        {
+          "id": "files",
+          "title": "File transfer",
+          "lead": "A two-pane file window: upload, download and copy between your computer and a server, or between servers.",
+          "blocks": [
+            {
+              "t": "p",
+              "x": "Click \"File transfer…\" on a host card to open the file window, which by default appears on the right of the main window. The window has a left and a right pane. The left pane is your own computer (This computer) by default, and the right pane can be switched to another host or to this computer. Both panes have exactly the same content and layout: name, size, modification time and, on servers, permissions and owner."
+            },
+            {
+              "t": "shot",
+              "id": "files",
+              "alt": "The two-pane file transfer window: this computer on the left, a server on the right"
+            },
+            {
+              "t": "h3",
+              "x": "Basic operations"
+            },
+            {
+              "t": "steps",
+              "items": [
+                {
+                  "title": "Choose both sides",
+                  "x": "Use the toggle button in the pane header, \"Switch the right pane: this computer or another host\", to choose which host the right pane shows. Click a path segment to jump there, or click the empty area to type a full path."
+                },
+                {
+                  "title": "Select files",
+                  "x": "Click files or folders to select them; multiple selection is supported."
+                },
+                {
+                  "title": "Copy",
+                  "x": "Use the \"Copy to the left\" and \"Copy to the right\" buttons on either side of the divider between the two panes in the title bar; you can also drag files straight to the other pane."
+                },
+                {
+                  "title": "Watch the progress",
+                  "x": "Transfers enter the \"File transfer queue\". The \"Transfers\" button in the status bar shows how many are in progress; expand it to view, cancel, retry or \"Clear finished\"."
+                }
+              ]
+            },
+            {
+              "t": "ul",
+              "items": [
+                "When both panes are set to two servers, files are copied directly from one to the other; the content passes through the memory of your computer and never lands on its disk;",
+                "Uploads and downloads verify size and SHA-256. Files are first written under a temporary name and renamed to the real name only after verification;",
+                "When an item with the same name exists you can choose \"Overwrite\", \"Skipped\" or \"Keep both\" (the new copy is renamed \"Name (1)\"), and you can also choose to apply the same to the remaining conflicts; for folders, \"Overwrite\" means merge: files with the same name are replaced and the rest are kept;",
+                "New folder, rename, copy path, refresh (F5) and showing or hiding hidden files are supported;",
+                "Deleting on a server has no recycle bin, and you are asked to confirm before deleting; deleting a local file moves it to the recycle bin; the root directory, system directories and the home directory itself cannot be deleted or renamed;",
+                "Files such as private keys and credentials cannot be read by the assistant."
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "Dragging files onto a host card"
+            },
+            {
+              "t": "p",
+              "x": "Drag a local file onto a host card and an upload dialog appears: choose the \"Target folder\" (recently used folders are listed, or use \"Browse…\") and click \"Upload\"; progress is shown under \"Transfers\" in the status bar. If you want the assistant to analyze it, you can instead choose \"Give to the assistant\": nothing is uploaded, and the file is placed as an attachment in the assistant conversation for this host."
+            },
+            {
+              "t": "h3",
+              "x": "Window position and width"
+            },
+            {
+              "t": "ul",
+              "items": [
+                "Like the terminal, the file window has \"Pop out into its own window\" and \"Embed in the app window\" in its title bar;",
+                "The divider between the embedded file window and the overview on the left can be dragged, and a double-click restores it;",
+                "The window cannot get any narrower than the point where the name, size and modification time columns of both panes would be cut off."
+              ]
+            },
+            {
+              "t": "callout",
+              "x": "A host without login credentials shows \"No login credentials: add them in \"Edit connection details\"\"; files of an offline host cannot be browsed."
+            }
+          ]
+        },
+        {
+          "id": "nettest",
+          "title": "Network tests",
+          "lead": "Latency, return routes, speed tests, performance benchmarks, streaming unlock and IP reputation checks for the selected servers.",
+          "blocks": [
+            {
+              "t": "p",
+              "x": "Click \"Network test…\" on a host card to open the test panel. Tests run only on the servers you selected, and before running they list \"What will happen\" (one server at a time); they start only after you confirm. Results can be shared (\"Share\"), and you can look back at the \"History\" and use \"Compared with last time\"."
+            },
+            {
+              "t": "shot",
+              "id": "tests",
+              "alt": "The network test panel: tick the tests, run them server by server and see the results"
+            },
+            {
+              "t": "table",
+              "head": [
+                "Test",
+                "What it does",
+                "Impact on the server and requirements"
+              ],
+              "rows": [
+                [
+                  "Latency and packet loss",
+                  "Connects to the server's SSH port from your computer several times to get latency and packet loss; it can also measure from the server to China Telecom, China Unicom and China Mobile",
+                  "Almost no traffic. For hosts with a jump host, the latency is the result of a direct connection from this computer, not through the jump host"
+                ],
+                [
+                  "Return route",
+                  "Traces, on the server, the route to each node of China Telecom, China Unicom and China Mobile and shows every hop",
+                  "The server needs one of mtr, traceroute or tracepath. If none is present you can tick \"Allow downloading nexttrace (off by default)\", which temporarily downloads about 10 MB into a temporary directory during the test and deletes it afterwards. Each node uses only a few KB of traffic"
+                ],
+                [
+                  "Bandwidth speed test",
+                  "The server downloads from a speed-test file address for a few seconds to get the downstream speed",
+                  "Each server is limited to a maximum number of MB downloaded, per the settings; a speed-test file address must first be set in \"Settings › Network test settings\""
+                ],
+                [
+                  "Performance benchmark",
+                  "CPU single-core and multi-core, memory, sequential disk reads and writes, and 4K reads and writes",
+                  "About 1 to 2 minutes, during which the load rises; a 256 MB temporary file is written and read back, then deleted"
+                ],
+                [
+                  "Streaming unlock",
+                  "Uses curl on the server to visit the public pages of various services, to see whether the exit IP can use Netflix, Disney+, ChatGPT, Gemini, Claude, Spotify and so on",
+                  "Only a few KB of traffic per item, with no login and no registration; not ticked by default; results represent only the exit IP at test time"
+                ],
+                [
+                  "IP reputation",
+                  "Looks up the records of the server's public IP at several third-party reputation sources",
+                  "The host's public IP is sent to those third-party services; not ticked by default and never run automatically with other tests; each source can be switched on or off in the settings"
+                ]
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "Reading the 3-carrier return routes"
+            },
+            {
+              "t": "p",
+              "x": "In the return-route result, each carrier (China Telecom, China Unicom, China Mobile) has several nodes, and each node shows one path. The app gives a route verdict based on the backbone networks crossed (the rules are in the built-in rules file). \"No response for the next N hops, omitted\" means the routers further along do not answer probes, which is normal."
+            },
+            {
+              "t": "ul",
+              "items": [
+                "If you switch to another host or page while a test is running, the progress and the results so far are still there when you come back; the same host never runs two tests at the same time;",
+                "In \"Settings › Network test settings\" you can change the number of connections for the latency test, the speed-test file address, the test duration, the traffic limit and the target nodes of the return route, and you can restore the defaults;",
+                "Tests install no software on the server (unless you tick \"Allow downloading nexttrace\", and even then it is only a temporary download)."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "batch",
+          "title": "Batch execution and command templates",
+          "lead": "Run a command or a command template on one or more servers, see the results per server, with built-in risk grading.",
+          "blocks": [
+            {
+              "t": "p",
+              "x": "Tick one or more hosts in the overview and click \"Run commands…\" on the floating action bar at the bottom (for a single host you can also click \"Run commands\" on its card). The run panel opens on the right. The top shows the targets (how many, and how many of them are Linux). You can type a command, or choose a command template from \"Common commands\"."
+            },
+            {
+              "t": "shot",
+              "id": "batch",
+              "alt": "The batch execution panel: choose a command, set how to run it and follow the progress server by server"
+            },
+            {
+              "t": "h3",
+              "x": "Two ways to use it"
+            },
+            {
+              "t": "ul",
+              "items": [
+                "Custom command: type a command directly, for example systemctl status nginx --no-pager. Linux hosts run it with sh, and Windows hosts run it with PowerShell;",
+                "Command template: built-in common commands, which automatically use the variant matching each machine's system (apt, dnf, apk, Windows and so on)."
+              ]
+            },
+            {
+              "t": "table",
+              "head": [
+                "Group",
+                "Built-in commands",
+                "Risk"
+              ],
+              "rows": [
+                [
+                  "System maintenance",
+                  "System upgrade (optional automatic reboot afterwards), restart a service, clean logs",
+                  "Medium risk"
+                ],
+                [
+                  "System maintenance",
+                  "Restart the server",
+                  "High risk"
+                ],
+                [
+                  "Software installation",
+                  "Install software",
+                  "Medium risk"
+                ],
+                [
+                  "Software installation",
+                  "Install Docker, install or upgrade the Xray proxy server",
+                  "High risk"
+                ],
+                [
+                  "Diagnostics",
+                  "Show disk usage, top resource-consuming processes, listening ports, recent failed logins",
+                  "Read-only"
+                ],
+                [
+                  "Host monitoring",
+                  "Install or upgrade the host monitoring service, update its configuration, uninstall it",
+                  "High risk"
+                ]
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "Risk grading and confirmation"
+            },
+            {
+              "t": "p",
+              "x": "Every command and every template has a risk level: read-only (viewing only), medium risk (additions or changes), high risk (deleting, overwriting, changing credentials, possibly interrupting services). The level is determined automatically from the command content by the built-in rules; for example rm -rf, dd, reboots, firewall changes and curl piped into sh are rated high risk. Read-only commands run directly; medium and high risk ones ask you to confirm before running, and high risk ones need one more click on \"Confirm (high risk)\"."
+            },
+            {
+              "t": "h3",
+              "x": "How multiple hosts are run"
+            },
+            {
+              "t": "ul",
+              "items": [
+                "Concurrency: set how many hosts run at the same time;",
+                "Try on 1 server first: run only on the first server, and continue with the rest after it succeeds. Good for the first run of a new command;",
+                "Pause on failure: after one server fails, no new tasks are started and those already running finish. You can choose \"Continue with the rest\", \"Continue\", \"Stop the rest\" or \"Skipped\";",
+                "\"Stop\" aborts the tasks that have not finished;",
+                "Each host shows queued, running, succeeded or failed (with exit code) and its output; the cards show progress too, and the panel can \"Collapse and follow the progress on the cards\";",
+                "\"Copy results\" copies the results as Markdown, ready to paste into a chat or ticket;",
+                "\"Rerun the N that failed\" repeats the run only on the failed hosts."
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "Execution history"
+            },
+            {
+              "t": "p",
+              "x": "Every run is recorded in \"Settings › Command history\": when, which command or template, which hosts, and each result and output (the last part is kept). There you can copy results, delete records or rerun failed hosts. \"Earlier runs on these servers\" in the run panel shows them directly as well. Command parameters marked as secret are not written to the history."
+            },
+            {
+              "t": "h3",
+              "x": "Writing your own commands"
+            },
+            {
+              "t": "p",
+              "x": "In \"Settings › Commands\" you can create your own commands: name, group, risk, whether root is needed, parameters (text, integer, switch, single choice) and a script for each system. In a script, refer to parameters with {{parameter_name}} and use {{#if parameter_name}}…{{/if}} for conditions. The declared risk cannot be lower than the risk the rules determine for the script. You can also click \"Let the AI assistant write one; it is saved only after you confirm\", describe what you want in natural language, and the assistant writes it according to the specification and does a trial run first. Built-in commands can be edited or hidden, and you can \"Restore defaults\" at any time. The complete specification is in the command specification document inside the app (run servermaster docs on the command line to view it)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ai",
+      "title": "AI assistant",
+      "chapters": [
+        {
+          "id": "ai",
+          "title": "AI assistant",
+          "lead": "View, diagnose and handle servers in bulk using natural language; you decide whether each step runs, and sensitive information is never sent to the model.",
+          "blocks": [
+            {
+              "t": "p",
+              "x": "The AI assistant can answer questions such as \"Which servers need attention right now?\", \"What is filling up the disk?\" and \"Do these servers run the same OS version and kernel?\", and it can also run commands in bulk, manage files, add servers, set prices and due dates, and write commands and plug-ins for you. Everything the app can do is an \"action\". The assistant, the command line and external AI tools all use the same set of actions, with the same risk grading and confirmation."
+            },
+            {
+              "t": "h3",
+              "x": "Step 1: add a model"
+            },
+            {
+              "t": "p",
+              "x": "The assistant needs a model with an OpenAI-compatible interface: a cloud service, or Ollama running on your own computer. Go to \"Settings › AI assistant\", click \"Add model\" under \"Models\", fill in the name, the interface address (up to /v1), the model name and the API key, click \"Test connection\" to confirm it works, then click \"Make default\". For a local Ollama, click \"Add local Ollama\" to add it in one step, and no key is needed. The API key is saved only in the system keychain, never in the database or logs."
+            },
+            {
+              "t": "h3",
+              "x": "Step 2: ask"
+            },
+            {
+              "t": "p",
+              "x": "There are three entry points: \"Ask the assistant (this server only)\" on a card, where the assistant can see only that server; tick several servers and click \"Assistant\", where it can operate only the servers you selected; or \"AI assistant · all servers\" in the status bar, which can see all servers. The scope the assistant can operate on is stated under the input box. Operations that read information run automatically, and operations that change things ask you to confirm first."
+            },
+            {
+              "t": "shot",
+              "id": "ai-query",
+              "alt": "Asking the assistant which servers have problems: it runs read-only queries first and then gives its conclusion"
+            },
+            {
+              "t": "h3",
+              "x": "Example: bulk upgrade"
+            },
+            {
+              "t": "p",
+              "x": "First ask \"Which servers need attention right now?\" and the assistant calls read-only queries and summarizes the problems such as offline hosts and disk alerts. Then you can say \"upgrade these Debian servers\". The assistant does one first and then confirms the rest, because operations that change servers raise a confirmation card, which shows what will be done, the target servers and the risk level."
+            },
+            {
+              "t": "shot",
+              "id": "ai-confirm",
+              "alt": "The confirmation card when the assistant is about to upgrade in bulk: commands, target servers and risk"
+            },
+            {
+              "t": "shot",
+              "id": "ai-done",
+              "alt": "After confirmation the assistant runs server by server and reports the result of each"
+            },
+            {
+              "t": "h3",
+              "x": "Auto-run levels"
+            },
+            {
+              "t": "p",
+              "x": "\"Auto-run\" next to the input box lets you choose one of three levels for the current conversation. It applies only to this conversation, and each new conversation starts with the default from the settings:"
+            },
+            {
+              "t": "table",
+              "head": [
+                "Level",
+                "Meaning"
+              ],
+              "rows": [
+                [
+                  "Confirm everything",
+                  "Every step asks you first, including read-only queries. Good for going step by step."
+                ],
+                [
+                  "Read-only auto (default)",
+                  "Read-only operations such as viewing logs and status run directly; anything that changes something asks you first."
+                ],
+                [
+                  "Medium risk too",
+                  "Additions, changes and service restarts also run directly; deleting, overwriting and changing credentials still ask you."
+                ]
+              ]
+            },
+            {
+              "t": "p",
+              "x": "Whichever level you choose, high risk operations (deleting servers, overwriting data, changing credentials and so on) always ask you, and need one more confirmation; writing to authorized_keys also always asks. \"Highest Level in a Conversation\" in \"Settings › AI assistant\" limits how high a conversation can go, and \"New Conversation Default\" decides which level a new conversation starts at."
+            },
+            {
+              "t": "table",
+              "head": [
+                "Risk",
+                "Meaning",
+                "Examples"
+              ],
+              "rows": [
+                [
+                  "Read-only",
+                  "Only looks, changes nothing",
+                  "View disks, processes and logs, list servers"
+                ],
+                [
+                  "Medium risk",
+                  "Additions or changes",
+                  "Install software, change configuration, restart services, add servers"
+                ],
+                [
+                  "High risk",
+                  "Deleting, overwriting, changing credentials; may interrupt services or be irreversible",
+                  "Delete servers, rm -rf, reboot servers, change passwords, firewall changes"
+                ]
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "How passwords and sensitive information are handled"
+            },
+            {
+              "t": "ul",
+              "items": [
+                "What is sent to a cloud model is first redacted automatically on your computer: the IPs, host names, usernames, passwords and key passphrases of registered servers, plus private keys, secrets and tokens, email addresses, domain names and public IPs recognized in text, are all replaced with placeholders such as ‹IP_1› and ‹fra-db-01.ip›, and within a conversation the same value always maps to the same placeholder;",
+                "Only when a command written by the model is confirmed by you and sent to the server are the placeholders restored to the real values on your computer. The mapping table is kept only locally: passwords and keys stay in memory only and are never written to disk, the rest is encrypted in the local database, and the key is in the system keychain;",
+                "In a conversation you can click \"Show hidden sensitive information\" and \"View what was actually sent\" to check exactly what went out;",
+                "For a model marked \"This computer\" (for example Ollama), data does not leave your computer and is not redacted; after switching to a cloud model, what is sent afterwards (including earlier conversation) is redacted before sending;",
+                "When the assistant needs a password or key, it does not ask you to type it into the chat. Instead it shows the input box \"The assistant needs a password or key\", you enter it locally, and the assistant gets only a placeholder: the real value is never sent to the model and never stays in the conversation record;",
+                "When the assistant has to type a password in a terminal it likewise uses a placeholder, which the app fills in locally."
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "Attachments"
+            },
+            {
+              "t": "p",
+              "x": "You can add local files to a conversation (click \"Add files\", or drag them into the input box or paste). Files are read only on this computer, and the assistant can use them only by attachment number and never sees the path. Each file has a read level: L0 shows only the file name, size and a structural summary; L2 the head, tail and key lines (redacted); L3 the full text (redacted, and you must confirm again); images need you to separately turn on \"Let the assistant look at this image\" (L4), and images cannot be redacted. Protected files such as keys, credentials and .env can never be read by the assistant. The assistant can also produce files (for example a new configuration) and show them to you as a card for preview, and you can save them locally or upload them to a server. When a service configuration is uploaded, the old file is backed up first, the new one is validated with the service's own check command, and then it is replaced atomically."
+            },
+            {
+              "t": "h3",
+              "x": "What the assistant can do in the terminal"
+            },
+            {
+              "t": "p",
+              "x": "In the \"Assistant\" of a terminal, the assistant works only on the server that terminal belongs to, and gains three abilities: reading the terminal screen (to see what the running program is asking), typing a command into the terminal without pressing Enter (you check it and press Enter yourself), and running a command in a terminal you have open and waiting for it to finish (you can watch everything; the working directory, environment variables and sudo state persist across calls). If you are using the terminal (typing, a full-screen program, or the previous command has not finished), the assistant waits for you and does not force input. Risk grading and approval for what the assistant runs are exactly the same as elsewhere."
+            },
+            {
+              "t": "h3",
+              "x": "What the AI cannot do"
+            },
+            {
+              "t": "ul",
+              "items": [
+                "It cannot change the approval policy (the upper limit of auto-run, the approval of external callers), access tokens, or the switch for external program connections (MCP);",
+                "It cannot change settings that would make the app expose information to third parties or alter a security boundary, for example \"Show the 3-carrier info on host cards\", proxy settings, the manage password, and whether updates are downloaded and installed automatically;",
+                "It cannot add, change or delete proxies, only read and test them;",
+                "It cannot see any password, key passphrase, API key or token, and these do not appear in the settings list either;",
+                "It cannot read protected files, and cannot give a file a local path;",
+                "It cannot go beyond the scope you chose: an assistant opened from the card of one server can operate only that server."
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "Conversation history"
+            },
+            {
+              "t": "p",
+              "x": "Each conversation is saved under \"Settings › Assistant conversations\". You can search for text in host names, questions, commands or answers, pick up where you left off with \"Continue in the assistant\", copy as Markdown, delete or clear."
+            },
+            {
+              "t": "h3",
+              "x": "External AI tools and the command line"
+            },
+            {
+              "t": "p",
+              "x": "You can also let external AI tools that support MCP, such as Claude Desktop, or command-line scripts use the actions of ServerMaster. This channel is off by default: turn on \"Allow external programs to connect\" in \"Settings › AI assistant › External access\", then create an access token. A token can be read-only or read-write, and you can also limit which actions it may use and which servers it may operate on. A token is shown only once, when it is created."
+            },
+            {
+              "t": "code",
+              "x": "servermaster tokens create claude-desktop\nservermaster tokens create ops --write --servers web1,web2\nservermaster actions\nservermaster call server.list\nservermaster mcp"
+            },
+            {
+              "t": "p",
+              "x": "What the commands do: tokens create creates a token (--write allows actions that change things, --actions and --servers limit the scope), tokens list lists them, tokens revoke revokes one; actions lists all actions; call calls one action; mcp starts an MCP server on standard input and output, and when a token is created the app gives you a configuration that can be pasted directly into the client's mcpServers settings. The token is passed with the --token argument or the environment variable SERVERMASTER_TOKEN."
+            },
+            {
+              "t": "ul",
+              "items": [
+                "External calls are graded by risk as well: by default every single one is approved by you in a pop-up in the app. Under auto-approval for \"External callers\" you can choose \"Never\", \"Read-only\", \"Up to medium\" or \"Up to high\"; auto-approving high risk also requires ticking \"Confirm: auto-approve high risk\", and the page warns that when the AI makes a mistake or is fooled by a prompt, nobody can stop it;",
+                "By default passwords are entered by you in a pop-up in the app, and the external AI tool does not see them; only after \"Allow external callers to pass passwords directly\" is turned on can they be passed directly in the parameters;",
+                "All calls are recorded in an audit log."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "other",
+      "title": "More",
+      "chapters": [
+        {
+          "id": "settings",
+          "title": "Settings",
+          "lead": "What each settings page contains, and which security-related options only you can change.",
+          "blocks": [
+            {
+              "t": "p",
+              "x": "Click Settings on the toolbar. Page navigation is on the left and the content on the right."
+            },
+            {
+              "t": "shot",
+              "id": "settings",
+              "alt": "The settings page: page navigation on the left, the content of the current page on the right"
+            },
+            {
+              "t": "table",
+              "head": [
+                "Page",
+                "Contents"
+              ],
+              "rows": [
+                [
+                  "Appearance",
+                  "Interface language (follow system, Simplified Chinese, English), theme (follow system, light, dark), liquid glass (off, standard, clear), interface font and size, monospace font, \"Show 3-carrier info\" for host cards, manage mode (manage password, mode at start)"
+                ],
+                [
+                  "Network",
+                  "The proxy the app uses for network access (direct, follow system, custom), the custom proxy list and direct-connection exceptions, terminal reconnect and tmux options"
+                ],
+                [
+                  "AI assistant",
+                  "Models, assistant behavior (maximum tool-call rounds per message), auto-approval, external access and access tokens"
+                ],
+                [
+                  "Monitoring & alerts",
+                  "Collection frequency, CPU/memory/disk alert thresholds, host monitoring service (installed hosts, global configuration, pushing to hosts)"
+                ],
+                [
+                  "Network test settings",
+                  "Latency test count, speed-test file address and duration, traffic limit, return-route targets, IP reputation source switches"
+                ],
+                [
+                  "Commands",
+                  "Built-in commands and my commands; create, edit, restore deleted built-in commands"
+                ],
+                [
+                  "Plug-ins",
+                  "Install, enable and configure plug-ins (which can connect services such as Cloudflare)"
+                ],
+                [
+                  "Costs",
+                  "Base currency, exchange rates, expiry reminders, traffic reminders"
+                ],
+                [
+                  "Command history",
+                  "The results of every batch run"
+                ],
+                [
+                  "Assistant conversations",
+                  "All assistant conversations"
+                ],
+                [
+                  "Import & export",
+                  "Import from ~/.ssh/config, export and import configuration files"
+                ],
+                [
+                  "About & Updates",
+                  "Current version, check for updates, check for updates automatically, download and install updates automatically"
+                ]
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "Manage mode and the manage password"
+            },
+            {
+              "t": "p",
+              "x": "\"Appearance › Manage mode\" lets you set a manage password (at least 8 characters). Once set, switching from view mode to manage mode requires it, and it is also used to encrypt exported configuration files. It cannot be recovered if forgotten, and export files encrypted with it can then no longer be opened, so be sure to keep it safe. When it is not set, anyone can switch to manage mode and the configuration cannot be exported. \"Mode at start\" decides whether the app starts in view or manage mode. Switching to view mode closes all terminals, assistant conversations, file windows and running tests and commands. Too many wrong attempts lock you out for a while before you can try again."
+            },
+            {
+              "t": "h3",
+              "x": "Import and export"
+            },
+            {
+              "t": "p",
+              "x": "\"Export configuration\" writes servers, groups, costs, custom commands, models, settings and installed plug-ins into one file. When it contains passwords and private keys, the file is encrypted with the manage password (extension .vpsm), so you must set a manage password before exporting; when importing on another computer you enter the same password. On import, servers with the same name are updated and the rest are added, and an encrypted file needs the export password. If the keychain is locked, some passwords may not have been written and the app shows \"Retry\"; deal with it before closing the notice."
+            },
+            {
+              "t": "h3",
+              "x": "Network proxy"
+            },
+            {
+              "t": "p",
+              "x": "The app's own network requests (for example checking for updates and fetching exchange rates) and SSH connections can go through a SOCKS5 or HTTP proxy that you set. SSH connections do not use a proxy by default, unless a proxy is chosen as the \"Jump host\" of the server. The first proxy you add is automatically set as the app default. Use \"Test\" to check whether a proxy is reachable. Proxy settings can be changed only by you; the assistant can only read and test them."
+            },
+            {
+              "t": "h3",
+              "x": "Updates"
+            },
+            {
+              "t": "p",
+              "x": "\"Check for updates automatically\" is on by default; \"Download and install updates automatically\" is off by default and the assistant is not allowed to change it. When a new version is found, an update window appears, and you can \"Install Update\", \"Remind Me Later\" or \"Skip This Version\". The downloaded package has its signature verified first. Do not close ServerMaster before the download finishes."
+            },
+            {
+              "t": "h3",
+              "x": "Plug-ins"
+            },
+            {
+              "t": "p",
+              "x": "A plug-in adds a new set of actions to the app, for example to operate Cloudflare. A plug-in's actions are like the app's own actions: they follow risk grading, confirmation and auditing, and the assistant can use them too. The recommended plug-in type is http: the app itself sends requests as described, no plug-in code runs, and the manifest and permissions can be fully inspected. For how to write a plug-in, see the plug-in specification document inside the app; running servermaster plugin lint, test and pack on the command line lets you check and package it."
+            }
+          ]
+        },
+        {
+          "id": "faq",
+          "title": "FAQ",
+          "lead": "Common questions: where your data is, a forgotten password, connection problems, updates, the phone version and more.",
+          "blocks": [
+            {
+              "t": "h3",
+              "x": "Where is my data stored?"
+            },
+            {
+              "t": "p",
+              "x": "All of it is on your own computer and is never uploaded to our servers. The server list, costs, settings, commands, conversation history and so on are stored in one database file, servermaster.db: on Linux in ~/.local/share/servermaster/ (in the servermaster directory under XDG_DATA_HOME if it is set), and on Windows and macOS in the servermaster folder under the system's user configuration directory (on Windows usually %AppData%\\servermaster, on macOS usually ~/Library/Application Support/servermaster). Plug-ins, logs and the like are in the servermaster folder under the user configuration directory. Passwords, key passphrases, model API keys and the manage password are stored only in the system keychain, not in the database or logs."
+            },
+            {
+              "t": "shot",
+              "id": "phone",
+              "alt": "The phone interface: a single column of cards in portrait, with panels shown full screen"
+            },
+            {
+              "t": "h3",
+              "x": "What if the keychain is locked or reading fails?"
+            },
+            {
+              "t": "p",
+              "x": "First unlock the system keychain (for example \"Keychain Access\" on macOS, gnome-keyring or KWallet on Linux). On Linux, if no keyring service is running, the app cannot save passwords, so install and start one first. If some items were not written during a configuration import, the app tells you; after unlocking, click \"Retry\"."
+            },
+            {
+              "t": "h3",
+              "x": "What if I forget the manage password?"
+            },
+            {
+              "t": "p",
+              "x": "The manage password is set by you, and there is no way to recover it in the app; export files encrypted with it cannot be opened either. \"Clear password\" requires the current password first. If you have an exported configuration, be sure to note the password separately."
+            },
+            {
+              "t": "h3",
+              "x": "The server cannot be reached; the card shows offline or authentication failed?"
+            },
+            {
+              "t": "ul",
+              "items": [
+                "\"SSH port refused the connection\", \"SSH timed out\", \"Network unreachable\": check the host address, port and firewall; if you changed networks, click \"Reconnect\";",
+                "\"The server refused the login\", \"Authentication failed\": the password or private key is wrong, or this user is not allowed to log in this way; fix it with \"Edit connection details\" and reconnect;",
+                "\"The jump host cannot connect to this server\": check the jump host itself and its network path to the target;",
+                "\"The jump host does not allow forwarding\": sshd on the jump host has AllowTcpForwarding no and it needs to be enabled;",
+                "\"Differs from the saved one!\": the host fingerprint changed; confirm whether the server was reinstalled before deciding to trust it;",
+                "Clicking \"Reconnect\" takes effect at once and interrupts any connection attempt in progress."
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "How do I use a jump host?"
+            },
+            {
+              "t": "p",
+              "x": "On the server's edit page, set \"Jump host\" to another server you have already added, and the app connects to it first and then forwards to the target. The target server's username, password or private key follow its own settings. Choose either a jump host or a proxy. For hosts reached through a jump host, the latency from \"This computer\" to the host is not measured on the card."
+            },
+            {
+              "t": "h3",
+              "x": "The assistant refuses to run, or always asks for my approval?"
+            },
+            {
+              "t": "p",
+              "x": "This is by design. Operations that change things need your confirmation by default; in a conversation you can set \"Auto-run\" to \"Read-only auto\" or \"Medium risk too\", but high risk always asks you and needs one more confirmation. If you cannot select the level you want under \"Auto-run\", it is limited by \"Settings › AI assistant › Highest Level in a Conversation\". If the assistant says no model is configured, add one in \"Settings › AI assistant\" first. The assistant is unavailable in view mode."
+            },
+            {
+              "t": "h3",
+              "x": "Where are the terminal tabs?"
+            },
+            {
+              "t": "p",
+              "x": "The terminal has no tabs when embedded on the right of the main window; switch with the \"Terminal\" menu in the status bar. After you click \"Pop out into its own window\", the terminals become tabs of the same window, which you can switch with Ctrl+Tab, and \"+\" opens another terminal for the current host."
+            },
+            {
+              "t": "h3",
+              "x": "What does the server need for speed tests and return routes?"
+            },
+            {
+              "t": "p",
+              "x": "The return route needs one of mtr, traceroute or tracepath, and you can tick \"Allow downloading nexttrace\" to download it temporarily; the bandwidth speed test needs a speed-test file address in \"Settings › Network test settings\" and the server must be able to reach it; the performance benchmark needs to be able to write a 256 MB temporary file; streaming unlock needs curl on the server. The latency test only connects to the SSH port from your computer and needs nothing on the server."
+            },
+            {
+              "t": "h3",
+              "x": "How do I turn the 3-carrier return routes on and off?"
+            },
+            {
+              "t": "p",
+              "x": "Toggle \"Show 3-carrier info\" in \"Settings › Appearance › Host cards\"; before it is turned on, you are told that it logs in to every host and (when needed) installs nexttrace. Once it is off, no more tests are run. The test interval for return routes is set in the same place. The assistant has no permission to change this switch."
+            },
+            {
+              "t": "h3",
+              "x": "Why is there no new-version notice?"
+            },
+            {
+              "t": "p",
+              "x": "Make sure \"Check for updates automatically\" in \"Settings › About & Updates\" is on, or click \"Check for Updates\" manually. The app checks once a day in the background. If you use a version installed from a system package (deb), it shows \"Download Package\"; download the new package and install it again. The update check goes through the network proxy you set."
+            },
+            {
+              "t": "h3",
+              "x": "What is different on the phone (Android)?"
+            },
+            {
+              "t": "ul",
+              "items": [
+                "The interface avoids the status bar, navigation bar and keyboard, with larger tap targets, and the interface language follows the system language;",
+                "The back key closes panels, settings, the terminal and the file window in turn, and does not drop straight to the home screen;",
+                "Swiping a finger over a card scrolls the list, and dragging to reorder starts only after a long press on a card; things that used a right-click (for example testing the 3 carriers immediately) use a long press instead;",
+                "On an unfolded foldable, two columns of cards are shown, and details and the assistant can be split side by side with the host list;",
+                "\"Open in an external SSH app\" can hand the host over to apps such as Termux and ConnectBot;",
+                "When the phone switches from mobile data to Wi-Fi, the terminal moves to the new network directly."
+              ]
+            },
+            {
+              "t": "h3",
+              "x": "How do I uninstall?"
+            },
+            {
+              "t": "p",
+              "x": "Uninstall the app itself in the way your system provides: on Windows uninstall under \"Apps & features\" (for the portable version just delete the file); on macOS drag ServerMaster from \"Applications\" to the Trash; on Linux use apt remove, dnf remove, or simply delete the AppImage. Uninstalling does not delete your data automatically. To remove everything, also delete the data and configuration directories described in \"Where is my data stored?\", and delete the items ServerMaster saved in the system keychain. If you installed the \"Host monitoring service\" on a server, uninstall it before removing the app, from the \"…\" menu on the card, and choose whether to also delete the history data on the host."
+            },
+            {
+              "t": "h3",
+              "x": "How do I move to a new computer?"
+            },
+            {
+              "t": "p",
+              "x": "On the old computer, first set a manage password, then export the configuration in \"Settings › Import & export\" (with passwords and private keys, encrypted). On the new computer, install the app, import on the same page, and enter the same password."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

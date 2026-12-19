@@ -1,0 +1,98 @@
+{
+  "meta": {
+    "name": "Español",
+    "htmlLang": "es",
+    "title": "ServerMaster: monitorización y mantenimiento de servidores de escritorio",
+    "description": "Aplicación de escritorio gratuita y de código abierto. Monitorización de servidores, terminal SSH, transferencia de archivos, pruebas de red y asistente de IA en una sola ventana, con todos los datos guardados en tu equipo."
+  },
+  "nav": {"home": "Inicio", "features": "Funciones", "manual": "Manual", "download": "Descargas", "github": "GitHub", "menu": "Menú"},
+  "ui": {"language": "Idioma", "skip": "Saltar al contenido", "copy": "Copiar", "copied": "Copiado", "shot": "Captura"},
+  "home": {
+    "eyebrow": "Código abierto · Gratis · Windows / macOS / Linux / Android",
+    "title": "Todos tus servidores, en una sola ventana",
+    "sub": "Monitorización, terminal, transferencia de archivos y asistente de IA en la misma aplicación de escritorio. Todos los datos se quedan en tu equipo.",
+    "cta_download": "Descargar ServerMaster",
+    "cta_github": "Ver en GitHub",
+    "hero_alt": "Ventana principal de ServerMaster: tarjetas de servidores y ruta de retorno de las tres operadoras",
+    "tiles": [
+      {"id": "cards", "h": "Ruta de retorno de las tres operadoras, en cada tarjeta", "p": "La ruta, la latencia y la pérdida de paquetes hacia China Telecom, China Unicom y China Mobile aparecen directamente en la tarjeta del servidor, así que ves de un vistazo qué ruta ha empeorado.", "alt": "Tarjeta de servidor con la ruta de retorno de las tres operadoras"},
+      {"id": "term", "h": "Terminal integrada", "p": "Con un clic, el terminal SSH se abre a la derecha y la lista de servidores sigue siempre a la vista.", "alt": "Terminal SSH integrada en la ventana principal"},
+      {"id": "files", "h": "Transferencia de archivos en dos paneles", "p": "Servidor y equipo local lado a lado: selecciona, copia y la transferencia continúa en segundo plano.", "alt": "Ventana de transferencia de archivos en dos paneles"},
+      {"id": "ai", "h": "Asistente de IA: una frase y actualizas en lote", "p": "Las operaciones de solo lectura las hace por sí mismo. Las que modifican algo te muestran primero el comando y el riesgo, y solo se ejecutan si las apruebas.", "alt": "Tarjeta de aprobación del asistente de IA"},
+      {"id": "tests", "h": "Pruebas de red", "p": "Latencia, rutas de retorno y pruebas de velocidad, con los resultados separados por operadora.", "alt": "Panel de pruebas de red"},
+      {"id": "batch", "h": "Ejecución en lote", "p": "Plantillas de comandos habituales incluidas: elige varios servidores, ejecuta con un clic y obtén los resultados agrupados por servidor.", "alt": "Panel de ejecución en lote"}
+    ],
+    "band": [
+      {"h": "Código abierto", "p": "El código es público: puedes revisarlo y compilarlo tú mismo."},
+      {"h": "Gratis", "p": "Sin suscripciones ni límites de funciones."},
+      {"h": "Datos en tu equipo", "p": "La información de tus servidores se queda en tu ordenador, y las contraseñas y claves privadas solo se guardan en el llavero del sistema."}
+    ],
+    "show_h": "Una frase para actualizar todos los servidores",
+    "show_p": "Primero preguntas \"¿qué servidor tiene alguna anomalía?\" y luego dices \"actualiza a los últimos parches todos los servidores Debian que estén en línea\". El asistente lista qué comando se ejecutará en qué servidores, tú pulsas \"Ejecutar\" y los resultados de cada servidor se resumen en la conversación.",
+    "show_alt": "Conversación del asistente de IA actualizando servidores en lote",
+    "plats_h": "Cubre todos los sistemas que usas",
+    "plats_p": "Windows, macOS (Intel y chip Apple), Linux (deb, rpm, AppImage) y Android.",
+    "plats_cta": "Ir a la página de descargas"
+  },
+  "features": {
+    "title": "Funciones",
+    "sub": "Cada función incluye una captura real de la interfaz. Las instrucciones completas están en el manual.",
+    "more": "Ver el manual",
+    "items": [
+      {"id": "cards", "k": "Monitorización", "h": "Tarjetas de servidor y ruta de retorno de las tres operadoras", "p": "Cada servidor tiene una tarjeta con CPU, memoria, disco, tráfico y tiempo en línea, y las tarjetas con problemas indican la causa. Si lo activas, la tarjeta muestra además el nombre de la ruta de retorno, la latencia y la pérdida de paquetes hacia China Telecom, China Unicom y China Mobile; los últimos 30 resultados se dibujan como una fila de bloques de color, de modo que los puntos que empeoran se ven al instante.", "li": ["Cambia entre vista de tarjetas y vista de lista", "\"N cosas requieren atención\" reúne los servidores sin conexión, con alertas o a punto de vencer", "La ruta de retorno de las tres operadoras está desactivada por defecto y te pregunta antes de activarse"], "alt": "Tarjeta de servidor con la ruta de retorno de las tres operadoras", "link": "monitor"},
+      {"id": "details", "k": "Monitorización", "h": "Detalles del servidor", "p": "Al abrir un servidor, a la derecha aparecen las curvas en tiempo real de CPU, memoria y velocidad de red, además de la información del sistema y el estado reciente. La lista de servidores de la izquierda se mantiene y puedes cambiar a otro servidor en cualquier momento.", "li": ["Curvas en tiempo real y muestras históricas", "Información del sistema, kernel, virtualización, gestor de paquetes y más"], "alt": "Panel de detalles del servidor", "link": "monitor"},
+      {"id": "term", "k": "Terminal", "h": "Terminal integrada", "p": "Pulsa el botón de terminal de la tarjeta y el terminal SSH se integra en el lado derecho de la ventana. Cuando lo necesites, puedes sacarlo a una ventana independiente, que admite varias pestañas y duplicar pestañas.", "li": ["Integrada o en ventana aparte, cambia cuando quieras", "Reconexión automática si se corta la conexión", "El asistente de IA se puede abrir junto al terminal"], "alt": "Terminal integrada en la ventana principal", "link": "terminal"},
+      {"id": "files", "k": "Archivos", "h": "Transferencia de archivos en dos paneles", "p": "A la izquierda, el servidor; a la derecha, tu equipo. Selecciona archivos, pulsa el botón de copiar del centro y la transferencia continúa en segundo plano con su progreso. La ventana también puede integrarse o sacarse a una ventana aparte, y el ancho de los paneles se ajusta arrastrando.", "li": ["Cola de transferencias, con gestión de conflictos de nombres", "Arrastra archivos para subirlos"], "alt": "Ventana de transferencia de archivos en dos paneles", "link": "files"},
+      {"id": "ai", "k": "Asistente de IA", "h": "Pregunta una vez y procesa en lote", "p": "El asistente puede leer el estado, consultar registros, ejecutar comandos y transferir archivos. Las operaciones de solo lectura se hacen solas; las que añaden o modifican requieren tu aprobación, y las que eliminan, sobrescriben o cambian credenciales son de alto riesgo. Las contraseñas y claves privadas aparecen solo como marcadores de posición y nunca se entregan al modelo.", "li": ["Tres niveles de ejecución automática: confirmar todo, solo lectura automática (por defecto) y también riesgo medio", "La información sensible se sustituye antes de enviarse al modelo, y puedes ver exactamente lo que se envió", "El asistente no puede modificar la política de aprobación, los tokens de acceso ni el interruptor de MCP"], "alt": "Tarjeta de aprobación del asistente de IA", "link": "ai"},
+      {"id": "tests", "k": "Red", "h": "Pruebas de red", "p": "Latencia y pérdida de paquetes, ruta de retorno, ancho de banda, benchmark, pureza de IP y desbloqueo de streaming: elige los servidores y empieza con un clic. Los resultados se muestran separados por operadora y se conserva el historial.", "li": ["Detección de la ruta de retorno, como CN2 GIA, 9929 o CMIN2", "Cada prueba explica primero qué necesita"], "alt": "Panel de pruebas de red", "link": "nettest"},
+      {"id": "batch", "k": "Operaciones", "h": "Ejecución en lote y plantillas de comandos", "p": "Elige varios servidores y ejecuta plantillas de comandos, incluidas o escritas por ti, en lote; los resultados se agrupan por servidor. Los comandos se clasifican por riesgo y los de riesgo medio y alto piden confirmación primero.", "li": ["Plantillas incluidas: actualizar el sistema, instalar software, reiniciar servicios, limpiar registros y más", "Admite concurrencia, prueba previa, pausa y registro de ejecuciones"], "alt": "Panel de ejecución en lote", "link": "batch"},
+      {"id": "billing", "k": "Costes", "h": "Costes y renovaciones", "p": "Registra el precio, el ciclo y la fecha de vencimiento de cada servidor, recibe avisos antes de que venza y consulta el gasto mensual y anual total.", "li": ["Varias monedas y ajuste de tipos de cambio", "Exportación a CSV"], "alt": "Panel de costes y renovaciones", "link": "monitor"},
+      {"id": "phone", "k": "Móvil", "h": "También en el móvil", "p": "La versión de Android usa un diseño de una sola columna: las tarjetas, el terminal y los paneles se reorganizan para la pantalla del teléfono, y la monitorización y el mantenimiento funcionan igual de bien en el móvil.", "li": ["Los mismos datos y las mismas acciones", "Terminal y cuadros de diálogo adaptados al móvil"], "alt": "Tarjetas de servidor en un teléfono Android", "link": "install"}
+    ]
+  },
+  "download": {
+    "title": "Descargar ServerMaster",
+    "sub": "Elige tu sistema. Los instaladores provienen del directorio download de este sitio.",
+    "version": "Versión actual",
+    "button": "Descargar",
+    "detected": "Recomendado para tu sistema",
+    "size": "Tamaño",
+    "items": [
+      {"id": "win-x64", "name": "Windows", "arch": "x64 · 64 bits", "desc": "Instalador (.exe)", "req": "Windows 10 o posterior"},
+      {"id": "mac-x64", "name": "macOS", "arch": "Intel · x86_64", "desc": "Imagen de disco (.dmg)", "req": "Mac con procesador Intel"},
+      {"id": "mac-arm", "name": "macOS", "arch": "Chip Apple · arm64", "desc": "Imagen de disco (.dmg)", "req": "Mac de la serie M1 / M2 / M3 / M4"},
+      {"id": "deb", "name": "Linux", "arch": "x86_64 · deb", "desc": "Para Debian, Ubuntu y derivadas (.deb)", "req": "amd64"},
+      {"id": "rpm", "name": "Linux", "arch": "x86_64 · rpm", "desc": "Para Fedora, RHEL, openSUSE (.rpm)", "req": "x86_64"},
+      {"id": "appimage", "name": "Linux", "arch": "x86_64 · AppImage", "desc": "Sin instalación: descarga y ejecuta (.AppImage)", "req": "x86_64"}
+    ],
+    "install_h": "Cómo instalar",
+    "install": [
+      {"id": "win-x64", "h": "Windows", "p": "Ejecuta el instalador y sigue las indicaciones."},
+      {"id": "mac", "h": "macOS", "p": "Abre el .dmg y arrastra ServerMaster a \"Aplicaciones\". Antes comprueba si tu Mac es Intel o con chip Apple (menú Apple › Acerca de este Mac)."},
+      {"id": "deb", "h": "Debian / Ubuntu", "code": "sudo apt install ./%deb%"},
+      {"id": "rpm", "h": "Fedora / RHEL / openSUSE", "code": "sudo dnf install ./%rpm%"},
+      {"id": "appimage", "h": "AppImage", "code": "chmod +x %appimage%\n./%appimage%"}
+    ],
+    "check_h": "Verificar los archivos",
+    "check_p": "El archivo SHA256SUMS del directorio download lista la suma de verificación de cada instalador; úsalo para comprobar tu descarga.",
+    "check_code": "sha256sum -c SHA256SUMS --ignore-missing",
+    "other_h": "Otras versiones",
+    "other_p": "El instalador de Android (.apk) y las versiones anteriores están en la página de Releases de GitHub.",
+    "other_cta": "Abrir la página de Releases",
+    "manual_cta": "Consulta el manual para ver las instrucciones de instalación"
+  },
+  "manual": {
+    "title": "Manual",
+    "toc": "Índice",
+    "on_page": "En este capítulo",
+    "prev": "Capítulo anterior",
+    "next": "Capítulo siguiente",
+    "version_note": "Este manual corresponde a ServerMaster %version%."
+  },
+  "footer": {
+    "tag": "Código abierto · Gratis · Datos en tu equipo",
+    "repo": "Repositorio del proyecto",
+    "releases": "Versiones",
+    "rights": "ServerMaster"
+  }
+}
