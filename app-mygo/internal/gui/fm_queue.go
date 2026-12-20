@@ -37,6 +37,11 @@ func (fw *fmWin) queueView(c *ui.Context, tk *Tokens, w float32) {
 					fw.clearFinished()
 				}
 			}
+			if failed > 0 {
+				if smallButton(c, tk, tr("清除失败项"), nil).Clicked() {
+					fw.clearFailed()
+				}
+			}
 			chev, tip := iDown, tr("收起")
 			if q.hidden {
 				chev, tip = iChevUp, tr("展开")

@@ -110,6 +110,7 @@
     "涉及 authorized_keys（谁能登录这台服务器）：始终高风险，必须逐次确认": "Involves authorized_keys (who can log in to this server): always high risk, asked every time",
     "涉及 authorized_keys（谁能登录这台服务器）：必须逐次确认": "Involves authorized_keys (who can log in to this server): asked every time",
     "清除已完成": "Clear finished",
+    "清除失败项": "Clear failed",
     "点击路径段跳转；点空白处输入路径": "Click a part to go there; click the empty space to type a path",
     "目标一侧还没有打开文件夹": "The other side has no folder open yet",
     "目标已存在同名项": "An item of the same name exists at the target",

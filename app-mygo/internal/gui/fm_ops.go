@@ -675,6 +675,17 @@ func (fw *fmWin) clearFinished() {
 	fw.queue.tasks = keep
 }
 
+// clearFailed drops the failed transfers from the queue (the finished and the running ones stay).
+func (fw *fmWin) clearFailed() {
+	var keep []*fmTask
+	for _, t := range fw.queue.tasks {
+		if t.state != "failed" {
+			keep = append(keep, t)
+		}
+	}
+	fw.queue.tasks = keep
+}
+
 // fmEta is the time left of a transfer, "" when unknown.
 func fmEta(t *fmTask) string {
 	if t.speed <= 1 || t.total <= 0 || t.done >= t.total {
