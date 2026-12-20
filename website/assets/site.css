@@ -188,3 +188,5 @@ pre.code .copy:hover{color:var(--fg)}
 
 .mac h3{font-size:17px;margin:18px 0 8px}.mac .callout{margin:10px 0 6px}.mac .steps{margin:8px 0 14px!important}
 .mac .steps strong{font-weight:500}
+
+.vid{padding-top:30px;padding-bottom:10px;text-align:center}.vid h2{margin:0 0 18px}.vid video{width:100%;max-width:960px;aspect-ratio:16/9;background:#000;border:1px solid #3a4272;border-radius:12px;box-shadow:0 20px 60px #0008}.vid .note{color:var(--mut);font-size:14px;margin:10px 0 0}

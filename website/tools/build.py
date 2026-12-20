@@ -101,6 +101,11 @@ def page_home(code, shots, site, others):
 <ul class="chips"><li>Windows</li><li>macOS</li><li>Linux</li><li>Android</li></ul></div>
 <div class="hero-s">{img(shots, 'overview-net', h['hero_alt'], lazy=False)}</div></section>
 '''
+    vset = 'zh' if shots == 'zh' else 'en'
+    out += (f'<section class="wrap vid"><h2>{esc(h["video_h"])}</h2>'
+            f'<video controls preload="metadata" playsinline poster="../assets/video/promo-{vset}.jpg" aria-label="{esc(h["video_label"])}">'
+            f'<source src="../assets/video/promo-{vset}.mp4" type="video/mp4"></video>'
+            + (f'<p class="note">{esc(h["video_note"])}</p>' if h.get('video_note') else '') + '</section>\n')
     tiles = {'cards': 'overview-net', 'term': 'term', 'files': 'files', 'ai': 'ai-confirm', 'tests': 'tests', 'batch': 'batch'}
     spans = ['w4', 'w2', 'w2', 'w4', 'w3', 'w3']
     out += '<section class="wrap bento">'

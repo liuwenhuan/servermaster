@@ -84,7 +84,10 @@
     "show_alt": "An AI assistant conversation upgrading servers in bulk",
     "plats_h": "Every system you use",
     "plats_p": "Windows, macOS (Intel and Apple silicon), Linux (deb, rpm, AppImage) and Android.",
-    "plats_cta": "Go to downloads"
+    "plats_cta": "Go to downloads",
+    "video_h": "ServerMaster in 60 seconds",
+    "video_note": "",
+    "video_label": "Promo video"
   },
   "features": {
     "title": "Features",

@@ -84,7 +84,10 @@
     "show_alt": "Диалог пакетного обновления с ИИ-помощником",
     "plats_h": "Для каждой вашей системы",
     "plats_p": "Windows, macOS (Intel и Apple Silicon), Linux (deb, rpm, AppImage) и Android.",
-    "plats_cta": "Перейти к загрузке"
+    "plats_cta": "Перейти к загрузке",
+    "video_h": "ServerMaster за 60 секунд",
+    "video_note": "Видео с английскими субтитрами.",
+    "video_label": "Promo video"
   },
   "features": {
     "title": "Возможности",

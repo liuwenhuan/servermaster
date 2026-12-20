@@ -84,7 +84,10 @@
     "show_alt": "Conversa do assistente de IA fazendo uma atualização em lote",
     "plats_h": "Para todos os sistemas que você usa",
     "plats_p": "Windows, macOS (Intel e chip Apple), Linux (deb, rpm, AppImage) e Android.",
-    "plats_cta": "Ir para a página de download"
+    "plats_cta": "Ir para a página de download",
+    "video_h": "ServerMaster em 60 segundos",
+    "video_note": "Vídeo com legendas em inglês.",
+    "video_label": "Promo video"
   },
   "features": {
     "title": "Visão geral dos recursos",

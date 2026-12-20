@@ -8,6 +8,7 @@ website/
   index.html            picks the language of the visitor (assets/redirect.js), links to every language
   <lang>/               index, features, download, manual (+ manual-<chapter>.html), generated
   assets/               site.css, site.js, favicon, img/<zh|en>/*.webp (app screenshots)
+                        video/promo-<zh|en>.mp4 + .jpg poster (60 s promo, 1280x720; full-quality masters are not in the repo)
   download/             the installers (you put them here), SHA256SUMS (generated)
   config/downloads.json version and the file name of each installer
   src/                  site.<lang>.json (page texts), manual.<lang>.json (the manual): edit these

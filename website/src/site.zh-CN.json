@@ -84,7 +84,10 @@
     "show_alt": "AI 助手批量升级的对话",
     "plats_h": "覆盖你用的每个系统",
     "plats_p": "Windows、macOS（Intel 和 Apple 芯片）、Linux（deb、rpm、AppImage）和 Android。",
-    "plats_cta": "前往下载页"
+    "plats_cta": "前往下载页",
+    "video_h": "60 秒看懂 ServerMaster",
+    "video_note": "",
+    "video_label": "宣传视频"
   },
   "features": {
     "title": "功能一览",
