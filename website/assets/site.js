@@ -42,7 +42,7 @@
   if (cards.length) {
     var p = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
     var ua = navigator.userAgent || '';
-    var os = /win/i.test(p) || /Windows/.test(ua) ? 'win' : /mac/i.test(p) || /Mac OS X/.test(ua) ? 'mac' : /linux|x11/i.test(p + ua) && !/Android/.test(ua) ? 'linux' : '';
+    var os = /Android/.test(ua) ? 'android' : /win/i.test(p) || /Windows/.test(ua) ? 'win' : /mac/i.test(p) || /Mac OS X/.test(ua) ? 'mac' : /linux|x11/i.test(p + ua) && !/Android/.test(ua) ? 'linux' : '';
     cards.forEach(function (c) {
       if (c.getAttribute('data-os') === os) { c.classList.add('mine'); var b = c.querySelector('.badge'); if (b) b.hidden = false; }
     });

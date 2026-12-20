@@ -141,7 +141,7 @@ def page_download(code, site, others):
     out = head(code, site, 'download.html', f"{d['title']} · ServerMaster", d['sub'], others) + header(code, site, 'download.html', 'download')
     out += f'<section class="wrap pagehead"><h1>{esc(d["title"])}</h1><p>{esc(d["sub"])} <span class="ver">{esc(d["version"])}: v{esc(VERSION)}</span></p></section>'
     out += '<section class="wrap dl-grid">'
-    osmap = {'win-x64': 'win', 'mac-x64': 'mac', 'mac-arm': 'mac', 'deb': 'linux', 'rpm': 'linux', 'appimage': 'linux'}
+    osmap = {'win-x64': 'win', 'mac-x64': 'mac', 'mac-arm': 'mac', 'deb': 'linux', 'rpm': 'linux', 'appimage': 'linux', 'android': 'android'}
     for it in d['items']:
         fn = FILES[it['id']]
         size = ''
@@ -164,11 +164,27 @@ def page_download(code, site, others):
             c = c.replace('%deb%', FILES['deb']).replace('%rpm%', FILES['rpm']).replace('%appimage%', FILES['appimage'])
             out += f'<pre class="code" data-copy="{esc(site["ui"]["copy"])}|{esc(site["ui"]["copied"])}"><code>{esc(c)}</code></pre>'
         out += '</div>'
-    out += f'</div></section><section class="wrap how"><h2>{esc(d["check_h"])}</h2><p>{esc(d["check_p"])}</p>'
+    out += '</div></section>' + mac_section(d, site) + f'<section class="wrap how"><h2>{esc(d["check_h"])}</h2><p>{esc(d["check_p"])}</p>'
     out += f'<pre class="code" data-copy="{esc(site["ui"]["copy"])}|{esc(site["ui"]["copied"])}"><code>{esc(d["check_code"])}</code></pre></section>'
     out += (f'<section class="wrap plats"><div><h2>{esc(d["other_h"])}</h2><p>{esc(d["other_p"])}</p></div>'
             f'<a class="btn" href="{RELEASES}" rel="noopener">{esc(d["other_cta"])}</a></section>')
     return out + footer(code, site)
+
+
+def mac_section(d, site):
+    m = d['mac']
+    cp = f'{esc(site["ui"]["copy"])}|{esc(site["ui"]["copied"])}'
+    li = lambda xs: '<ol class="steps">' + ''.join(f'<li><div><strong>{esc(x)}</strong></div></li>' for x in xs) + '</ol>'
+    return (f'<section class="wrap how mac" id="mac-open"><h2>{esc(m["h"])}</h2><div class="callout">{esc(m["p"])}</div>'
+            f'<h3>{esc(m["m1_h"])}</h3>{li(m["m1"])}<h3>{esc(m["m2_h"])}</h3><p>{esc(m["m2_p"])}</p>'
+            f'<pre class="code" data-copy="{cp}"><code>{esc(m["code"])}</code></pre>{li(m["m2"])}</section>')
+
+
+def mac_blocks(d):
+    m = d['mac']
+    return [{'t': 'callout', 'x': m['p']}, {'t': 'h3', 'x': m['m1_h']}, {'t': 'steps', 'items': [{'title': x, 'x': ''} for x in m['m1']]},
+            {'t': 'h3', 'x': m['m2_h']}, {'t': 'p', 'x': m['m2_p']}, {'t': 'code', 'x': m['code']},
+            {'t': 'steps', 'items': [{'title': x, 'x': ''} for x in m['m2']]}]
 
 
 def render_block(b, shots, site, slug):
@@ -180,7 +196,7 @@ def render_block(b, shots, site, slug):
     if t == 'ul':
         return '<ul>' + ''.join(f'<li>{esc(x)}</li>' for x in b['items']) + '</ul>'
     if t == 'steps':
-        return '<ol class="steps">' + ''.join(f'<li><div><strong>{esc(s["title"])}</strong><p>{esc(s["x"])}</p></div></li>' for s in b['items']) + '</ol>'
+        return '<ol class="steps">' + ''.join(f'<li><div><strong>{esc(s["title"])}</strong>{f"<p>{esc(s['x'])}</p>" if s["x"] else ""}</div></li>' for s in b['items']) + '</ol>'
     if t == 'callout':
         return f'<div class="callout">{esc(b["x"])}</div>'
     if t == 'code':
@@ -196,6 +212,12 @@ def render_block(b, shots, site, slug):
 
 
 def page_manual(code, shots, site, man, others):
+    for s_ in man['sections']:
+        for c_ in s_['chapters']:
+            if c_['id'] == 'install' and not c_.get('_mac'):
+                i_ = next(i for i, b in enumerate(c_['blocks']) if b['t'] == 'steps')
+                c_['blocks'][i_ + 1:i_ + 1] = mac_blocks(site['download'])
+                c_['_mac'] = True
     chapters = [(s, c) for s in man['sections'] for c in s['chapters']]
     first = chapters[0][1]['id']
     pages = []

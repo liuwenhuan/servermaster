@@ -6,6 +6,7 @@
     "mac-arm": "servermaster-0.5.2-arm64.dmg",
     "deb": "servermaster_0.5.2_amd64.deb",
     "rpm": "servermaster-0.5.2-1.x86_64.rpm",
-    "appimage": "ServerMaster-0.5.2-x86_64.AppImage"
+    "appimage": "ServerMaster-0.5.2-x86_64.AppImage",
+    "android": "servermaster-0.5.2.apk"
   }
 }

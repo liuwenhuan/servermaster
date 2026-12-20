@@ -9,7 +9,7 @@ tag="${1:-v$ver}"
 dest="$here/download"
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 gh release download "$tag" --repo liuwenhuan/servermaster --dir "$tmp" \
-  --pattern '*.exe' --pattern '*.deb' --pattern '*.rpm' --pattern '*.dmg' --pattern '*.AppImage' || true
+  --pattern '*.exe' --pattern '*.deb' --pattern '*.rpm' --pattern '*.dmg' --pattern '*.AppImage' --pattern '*.apk' || true
 # (the dmg of v0.5.1 and older is one universal image named servermaster-<version>.dmg: it is not picked up here)
 mv_ () { # source-glob target-name
   local f; f="$(ls $tmp/$1 2>/dev/null | head -n1 || true)"
@@ -20,6 +20,7 @@ mv_ 'servermaster-setup-*-amd64.exe' "$(files win-x64)"
 mv_ '*.deb' "$(files deb)"
 mv_ '*.rpm' "$(files rpm)"
 mv_ '*.AppImage' "$(files appimage)"
+mv_ '*.apk' "$(files android)"
 mv_ '*-arm64.dmg' "$(files mac-arm)"
 mv_ '*-amd64.dmg' "$(files mac-x64)"
 python3 "$here/tools/build.py" >/dev/null && echo "SHA256SUMS updated"

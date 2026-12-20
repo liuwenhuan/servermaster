@@ -5,8 +5,21 @@
     "title": "ServerMaster: monitoramento e manutenção de servidores no desktop",
     "description": "Software de desktop gratuito e de código aberto. Monitoramento de servidores, terminal SSH, transferência de arquivos, testes de rede e assistente de IA em uma única janela, com todos os dados guardados no seu computador."
   },
-  "nav": {"home": "Início", "features": "Recursos", "manual": "Manual", "download": "Baixar", "github": "GitHub", "menu": "Menu"},
-  "ui": {"language": "Idioma", "skip": "Ir para o conteúdo", "copy": "Copiar", "copied": "Copiado", "shot": "Captura de tela"},
+  "nav": {
+    "home": "Início",
+    "features": "Recursos",
+    "manual": "Manual",
+    "download": "Baixar",
+    "github": "GitHub",
+    "menu": "Menu"
+  },
+  "ui": {
+    "language": "Idioma",
+    "skip": "Ir para o conteúdo",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "shot": "Captura de tela"
+  },
   "home": {
     "eyebrow": "Código aberto · Gratuito · Windows / macOS / Linux / Android",
     "title": "Seus servidores, gerenciados em uma só janela",
@@ -15,17 +28,56 @@
     "cta_github": "Ver no GitHub",
     "hero_alt": "Janela principal do ServerMaster: cartões de host com a rota de retorno das três operadoras",
     "tiles": [
-      {"id": "cards", "h": "Rota de retorno das três operadoras em cada cartão", "p": "A rota, a latência e a perda de pacotes da China Telecom, China Unicom e China Mobile aparecem direto no cartão do host. Dá para ver de relance qual rota piorou.", "alt": "Cartão de host com a rota de retorno das três operadoras"},
-      {"id": "term", "h": "Terminal integrado", "p": "Um clique e o terminal SSH abre à direita, com a lista de hosts sempre à vista.", "alt": "Terminal SSH integrado à janela principal"},
-      {"id": "files", "h": "Transferência de arquivos em dois painéis", "p": "Servidor e computador lado a lado: selecione, copie e a transferência continua em segundo plano.", "alt": "Janela de transferência de arquivos em dois painéis"},
-      {"id": "ai", "h": "Assistente de IA: uma frase, atualização em lote", "p": "As operações somente leitura ele faz sozinho. Para qualquer alteração, ele mostra o comando e o risco, e só executa depois da sua aprovação.", "alt": "Cartão de aprovação do assistente de IA"},
-      {"id": "tests", "h": "Testes de rede", "p": "Latência, rota de retorno e teste de velocidade, com os resultados separados por operadora.", "alt": "Painel de testes de rede"},
-      {"id": "batch", "h": "Execução em lote", "p": "Modelos de comandos prontos: escolha alguns hosts, execute com um clique e veja os resultados reunidos por host.", "alt": "Painel de execução em lote"}
+      {
+        "id": "cards",
+        "h": "Rota de retorno das três operadoras em cada cartão",
+        "p": "A rota, a latência e a perda de pacotes da China Telecom, China Unicom e China Mobile aparecem direto no cartão do host. Dá para ver de relance qual rota piorou.",
+        "alt": "Cartão de host com a rota de retorno das três operadoras"
+      },
+      {
+        "id": "term",
+        "h": "Terminal integrado",
+        "p": "Um clique e o terminal SSH abre à direita, com a lista de hosts sempre à vista.",
+        "alt": "Terminal SSH integrado à janela principal"
+      },
+      {
+        "id": "files",
+        "h": "Transferência de arquivos em dois painéis",
+        "p": "Servidor e computador lado a lado: selecione, copie e a transferência continua em segundo plano.",
+        "alt": "Janela de transferência de arquivos em dois painéis"
+      },
+      {
+        "id": "ai",
+        "h": "Assistente de IA: uma frase, atualização em lote",
+        "p": "As operações somente leitura ele faz sozinho. Para qualquer alteração, ele mostra o comando e o risco, e só executa depois da sua aprovação.",
+        "alt": "Cartão de aprovação do assistente de IA"
+      },
+      {
+        "id": "tests",
+        "h": "Testes de rede",
+        "p": "Latência, rota de retorno e teste de velocidade, com os resultados separados por operadora.",
+        "alt": "Painel de testes de rede"
+      },
+      {
+        "id": "batch",
+        "h": "Execução em lote",
+        "p": "Modelos de comandos prontos: escolha alguns hosts, execute com um clique e veja os resultados reunidos por host.",
+        "alt": "Painel de execução em lote"
+      }
     ],
     "band": [
-      {"h": "Código aberto", "p": "O código é público: você pode revisá-lo e compilá-lo por conta própria."},
-      {"h": "Gratuito", "p": "Sem assinatura e sem limites de recursos."},
-      {"h": "Dados no seu computador", "p": "As informações dos hosts ficam na sua máquina; senhas e chaves privadas são guardadas apenas no chaveiro do sistema."}
+      {
+        "h": "Código aberto",
+        "p": "O código é público: você pode revisá-lo e compilá-lo por conta própria."
+      },
+      {
+        "h": "Gratuito",
+        "p": "Sem assinatura e sem limites de recursos."
+      },
+      {
+        "h": "Dados no seu computador",
+        "p": "As informações dos hosts ficam na sua máquina; senhas e chaves privadas são guardadas apenas no chaveiro do sistema."
+      }
     ],
     "show_h": "Uma frase para atualizar todos os servidores em lote",
     "show_p": "Primeiro pergunte \"qual servidor tem alguma anormalidade\" e depois diga \"atualize todos os servidores Debian online para os patches mais recentes\". O assistente lista quais comandos serão executados em quais hosts, você clica em \"Executar\" e os resultados de cada host são reunidos na conversa.",
@@ -39,15 +91,117 @@
     "sub": "Cada recurso vem com uma captura de tela real da interface. As instruções completas estão no manual.",
     "more": "Ver o manual",
     "items": [
-      {"id": "cards", "k": "Monitoramento", "h": "Cartões de host e rota de retorno das três operadoras", "p": "Um cartão por host: CPU, memória, disco, tráfego e tempo de atividade, e os cartões com problema mostram o motivo. Quando ativado, o cartão também exibe o nome da rota de retorno, a latência e a perda de pacotes das linhas da China Telecom, China Unicom e China Mobile, e os últimos 30 resultados formam uma faixa de blocos coloridos em que os pontos piores saltam aos olhos.", "li": ["Alterne entre a visualização em cartões e em lista", "\"N itens precisam de atenção\" reúne hosts offline, com alertas ou prestes a vencer", "A rota de retorno das três operadoras vem desativada e pede sua permissão antes de ser ligada"], "alt": "Cartão de host com a rota de retorno das três operadoras", "link": "monitor"},
-      {"id": "details", "k": "Monitoramento", "h": "Detalhes do host", "p": "Abra um host e, à direita, aparecem as curvas em tempo real de CPU, memória e velocidade de rede, além das informações do sistema e do estado recente. A lista de hosts à esquerda permanece no lugar, e você pode trocar de host a qualquer momento.", "li": ["Curvas em tempo real e amostras do histórico", "Sistema, kernel, virtualização, gerenciador de pacotes e mais"], "alt": "Painel de detalhes do host", "link": "monitor"},
-      {"id": "term", "k": "Terminal", "h": "Terminal integrado", "p": "Clique no botão de terminal no cartão do host e o terminal SSH abre integrado, no lado direito da janela. Se quiser, você pode destacá-lo em uma janela própria, que oferece várias abas e duplicação de abas.", "li": ["Integrado ou destacado, alterne quando quiser", "Reconexão automática após queda de conexão", "O assistente de IA pode ser aberto ao lado do terminal"], "alt": "Terminal integrado à janela principal", "link": "terminal"},
-      {"id": "files", "k": "Arquivos", "h": "Transferência de arquivos em dois painéis", "p": "O servidor fica de um lado e o seu computador do outro. Selecione os arquivos, clique no botão de copiar ao centro e a transferência segue em segundo plano, com progresso. A janela também pode ser integrada ou destacada, e a largura dos painéis é ajustável arrastando.", "li": ["Fila de transferências, com tratamento de conflito de nomes iguais", "Arraste arquivos para enviá-los"], "alt": "Janela de transferência de arquivos em dois painéis", "link": "files"},
-      {"id": "ai", "k": "Assistente de IA", "h": "Uma frase, processamento em lote", "p": "O assistente consegue ler o estado, consultar logs, executar comandos e transferir arquivos. As operações somente leitura são feitas automaticamente; criar e alterar exige a sua aprovação, e excluir, sobrescrever e mudar credenciais são de alto risco. Senhas e chaves privadas aparecem apenas como marcadores e nunca são entregues ao modelo.", "li": ["Três níveis de execução automática: confirmar tudo, somente leitura automática (padrão) e também risco médio", "Os dados sensíveis são substituídos antes do envio ao modelo, e você pode ver exatamente o que foi enviado", "O assistente não pode alterar a política de aprovação, os tokens de acesso nem a chave do MCP"], "alt": "Cartão de aprovação do assistente de IA", "link": "ai"},
-      {"id": "tests", "k": "Rede", "h": "Testes de rede", "p": "Latência e perda de pacotes, rota de retorno, largura de banda, benchmark, pureza do IP e desbloqueio de streaming: escolha os hosts e comece com um clique. Os resultados são separados por operadora e o histórico é mantido.", "li": ["Identificação da rota de retorno, como CN2 GIA, 9929 e CMIN2", "Cada teste explica antes do que precisa"], "alt": "Painel de testes de rede", "link": "nettest"},
-      {"id": "batch", "k": "Operações", "h": "Execução em lote e modelos de comandos", "p": "Escolha alguns hosts e execute em lote com modelos de comandos prontos ou criados por você, com os resultados reunidos por host. Os comandos são classificados por risco, e os de risco médio e alto pedem confirmação antes.", "li": ["Modelos prontos: atualização do sistema, instalação de programas, reinício de serviços, limpeza de logs e mais", "Suporte a concorrência, execução de teste, pausa e histórico de execuções"], "alt": "Painel de execução em lote", "link": "batch"},
-      {"id": "billing", "k": "Custos", "h": "Custos e renovações", "p": "Registre o preço, o ciclo e a data de vencimento de cada host, receba lembretes antes do vencimento e veja o total gasto por mês e por ano.", "li": ["Várias moedas e configuração de câmbio", "Exportação para CSV"], "alt": "Painel de custos e renovações", "link": "monitor"},
-      {"id": "phone", "k": "Celular", "h": "Também funciona no celular", "p": "A versão para Android usa um layout de coluna única: cartões, terminal e painéis são reorganizados para a tela do celular, e o monitoramento e a manutenção funcionam igualmente bem no aparelho.", "li": ["Os mesmos dados e as mesmas ações", "Terminal e caixas de diálogo adaptados ao celular"], "alt": "Cartões de host em um celular Android", "link": "install"}
+      {
+        "id": "cards",
+        "k": "Monitoramento",
+        "h": "Cartões de host e rota de retorno das três operadoras",
+        "p": "Um cartão por host: CPU, memória, disco, tráfego e tempo de atividade, e os cartões com problema mostram o motivo. Quando ativado, o cartão também exibe o nome da rota de retorno, a latência e a perda de pacotes das linhas da China Telecom, China Unicom e China Mobile, e os últimos 30 resultados formam uma faixa de blocos coloridos em que os pontos piores saltam aos olhos.",
+        "li": [
+          "Alterne entre a visualização em cartões e em lista",
+          "\"N itens precisam de atenção\" reúne hosts offline, com alertas ou prestes a vencer",
+          "A rota de retorno das três operadoras vem desativada e pede sua permissão antes de ser ligada"
+        ],
+        "alt": "Cartão de host com a rota de retorno das três operadoras",
+        "link": "monitor"
+      },
+      {
+        "id": "details",
+        "k": "Monitoramento",
+        "h": "Detalhes do host",
+        "p": "Abra um host e, à direita, aparecem as curvas em tempo real de CPU, memória e velocidade de rede, além das informações do sistema e do estado recente. A lista de hosts à esquerda permanece no lugar, e você pode trocar de host a qualquer momento.",
+        "li": [
+          "Curvas em tempo real e amostras do histórico",
+          "Sistema, kernel, virtualização, gerenciador de pacotes e mais"
+        ],
+        "alt": "Painel de detalhes do host",
+        "link": "monitor"
+      },
+      {
+        "id": "term",
+        "k": "Terminal",
+        "h": "Terminal integrado",
+        "p": "Clique no botão de terminal no cartão do host e o terminal SSH abre integrado, no lado direito da janela. Se quiser, você pode destacá-lo em uma janela própria, que oferece várias abas e duplicação de abas.",
+        "li": [
+          "Integrado ou destacado, alterne quando quiser",
+          "Reconexão automática após queda de conexão",
+          "O assistente de IA pode ser aberto ao lado do terminal"
+        ],
+        "alt": "Terminal integrado à janela principal",
+        "link": "terminal"
+      },
+      {
+        "id": "files",
+        "k": "Arquivos",
+        "h": "Transferência de arquivos em dois painéis",
+        "p": "O servidor fica de um lado e o seu computador do outro. Selecione os arquivos, clique no botão de copiar ao centro e a transferência segue em segundo plano, com progresso. A janela também pode ser integrada ou destacada, e a largura dos painéis é ajustável arrastando.",
+        "li": [
+          "Fila de transferências, com tratamento de conflito de nomes iguais",
+          "Arraste arquivos para enviá-los"
+        ],
+        "alt": "Janela de transferência de arquivos em dois painéis",
+        "link": "files"
+      },
+      {
+        "id": "ai",
+        "k": "Assistente de IA",
+        "h": "Uma frase, processamento em lote",
+        "p": "O assistente consegue ler o estado, consultar logs, executar comandos e transferir arquivos. As operações somente leitura são feitas automaticamente; criar e alterar exige a sua aprovação, e excluir, sobrescrever e mudar credenciais são de alto risco. Senhas e chaves privadas aparecem apenas como marcadores e nunca são entregues ao modelo.",
+        "li": [
+          "Três níveis de execução automática: confirmar tudo, somente leitura automática (padrão) e também risco médio",
+          "Os dados sensíveis são substituídos antes do envio ao modelo, e você pode ver exatamente o que foi enviado",
+          "O assistente não pode alterar a política de aprovação, os tokens de acesso nem a chave do MCP"
+        ],
+        "alt": "Cartão de aprovação do assistente de IA",
+        "link": "ai"
+      },
+      {
+        "id": "tests",
+        "k": "Rede",
+        "h": "Testes de rede",
+        "p": "Latência e perda de pacotes, rota de retorno, largura de banda, benchmark, pureza do IP e desbloqueio de streaming: escolha os hosts e comece com um clique. Os resultados são separados por operadora e o histórico é mantido.",
+        "li": [
+          "Identificação da rota de retorno, como CN2 GIA, 9929 e CMIN2",
+          "Cada teste explica antes do que precisa"
+        ],
+        "alt": "Painel de testes de rede",
+        "link": "nettest"
+      },
+      {
+        "id": "batch",
+        "k": "Operações",
+        "h": "Execução em lote e modelos de comandos",
+        "p": "Escolha alguns hosts e execute em lote com modelos de comandos prontos ou criados por você, com os resultados reunidos por host. Os comandos são classificados por risco, e os de risco médio e alto pedem confirmação antes.",
+        "li": [
+          "Modelos prontos: atualização do sistema, instalação de programas, reinício de serviços, limpeza de logs e mais",
+          "Suporte a concorrência, execução de teste, pausa e histórico de execuções"
+        ],
+        "alt": "Painel de execução em lote",
+        "link": "batch"
+      },
+      {
+        "id": "billing",
+        "k": "Custos",
+        "h": "Custos e renovações",
+        "p": "Registre o preço, o ciclo e a data de vencimento de cada host, receba lembretes antes do vencimento e veja o total gasto por mês e por ano.",
+        "li": [
+          "Várias moedas e configuração de câmbio",
+          "Exportação para CSV"
+        ],
+        "alt": "Painel de custos e renovações",
+        "link": "monitor"
+      },
+      {
+        "id": "phone",
+        "k": "Celular",
+        "h": "Também funciona no celular",
+        "p": "A versão para Android usa um layout de coluna única: cartões, terminal e painéis são reorganizados para a tela do celular, e o monitoramento e a manutenção funcionam igualmente bem no aparelho.",
+        "li": [
+          "Os mesmos dados e as mesmas ações",
+          "Terminal e caixas de diálogo adaptados ao celular"
+        ],
+        "alt": "Cartões de host em um celular Android",
+        "link": "install"
+      }
     ]
   },
   "download": {
@@ -58,28 +212,114 @@
     "detected": "Indicado para o seu sistema",
     "size": "Tamanho",
     "items": [
-      {"id": "win-x64", "name": "Windows", "arch": "x64 · 64 bits", "desc": "Instalador (.exe)", "req": "Windows 10 ou superior"},
-      {"id": "mac-x64", "name": "macOS", "arch": "Intel · x86_64", "desc": "Imagem de disco (.dmg)", "req": "Mac com processador Intel"},
-      {"id": "mac-arm", "name": "macOS", "arch": "Chip Apple · arm64", "desc": "Imagem de disco (.dmg)", "req": "Mac da série M1 / M2 / M3 / M4"},
-      {"id": "deb", "name": "Linux", "arch": "x86_64 · deb", "desc": "Para Debian, Ubuntu e derivados (.deb)", "req": "amd64"},
-      {"id": "rpm", "name": "Linux", "arch": "x86_64 · rpm", "desc": "Para Fedora, RHEL, openSUSE (.rpm)", "req": "x86_64"},
-      {"id": "appimage", "name": "Linux", "arch": "x86_64 · AppImage", "desc": "Sem instalação: baixe e execute (.AppImage)", "req": "x86_64"}
+      {
+        "id": "win-x64",
+        "name": "Windows",
+        "arch": "x64 · 64 bits",
+        "desc": "Instalador (.exe)",
+        "req": "Windows 10 ou superior"
+      },
+      {
+        "id": "mac-x64",
+        "name": "macOS",
+        "arch": "Intel · x86_64",
+        "desc": "Imagem de disco (.dmg)",
+        "req": "Mac com processador Intel"
+      },
+      {
+        "id": "mac-arm",
+        "name": "macOS",
+        "arch": "Chip Apple · arm64",
+        "desc": "Imagem de disco (.dmg)",
+        "req": "Mac da série M1 / M2 / M3 / M4"
+      },
+      {
+        "id": "deb",
+        "name": "Linux",
+        "arch": "x86_64 · deb",
+        "desc": "Para Debian, Ubuntu e derivados (.deb)",
+        "req": "amd64"
+      },
+      {
+        "id": "rpm",
+        "name": "Linux",
+        "arch": "x86_64 · rpm",
+        "desc": "Para Fedora, RHEL, openSUSE (.rpm)",
+        "req": "x86_64"
+      },
+      {
+        "id": "appimage",
+        "name": "Linux",
+        "arch": "x86_64 · AppImage",
+        "desc": "Sem instalação: baixe e execute (.AppImage)",
+        "req": "x86_64"
+      },
+      {
+        "id": "android",
+        "name": "Android",
+        "arch": "arm64 · APK",
+        "desc": "Pacote (.apk) para celulares e tablets",
+        "req": "Dispositivo ARM de 64 bits"
+      }
     ],
     "install_h": "Como instalar",
     "install": [
-      {"id": "win-x64", "h": "Windows", "p": "Execute o instalador e siga as instruções para concluir a instalação."},
-      {"id": "mac", "h": "macOS", "p": "Abra o .dmg e arraste o ServerMaster para \"Aplicativos\". Antes, confirme se o seu Mac é Intel ou chip Apple (menu Apple › Sobre Este Mac)."},
-      {"id": "deb", "h": "Debian / Ubuntu", "code": "sudo apt install ./%deb%"},
-      {"id": "rpm", "h": "Fedora / RHEL / openSUSE", "code": "sudo dnf install ./%rpm%"},
-      {"id": "appimage", "h": "AppImage", "code": "chmod +x %appimage%\n./%appimage%"}
+      {
+        "id": "win-x64",
+        "h": "Windows",
+        "p": "Execute o instalador e siga as instruções para concluir a instalação."
+      },
+      {
+        "id": "mac",
+        "h": "macOS",
+        "p": "Abra o .dmg e arraste o ServerMaster para \"Aplicativos\". Antes, confirme se o seu Mac é Intel ou chip Apple (menu Apple › Sobre Este Mac)."
+      },
+      {
+        "id": "deb",
+        "h": "Debian / Ubuntu",
+        "code": "sudo apt install ./%deb%"
+      },
+      {
+        "id": "rpm",
+        "h": "Fedora / RHEL / openSUSE",
+        "code": "sudo dnf install ./%rpm%"
+      },
+      {
+        "id": "appimage",
+        "h": "AppImage",
+        "code": "chmod +x %appimage%\n./%appimage%"
+      },
+      {
+        "id": "android",
+        "h": "Android",
+        "p": "Baixe o .apk e abra-o no dispositivo. O Android pergunta se o aplicativo que você está usando pode instalar aplicativos de fontes desconhecidas; permita e continue."
+      }
     ],
     "check_h": "Verificar os arquivos",
     "check_p": "O arquivo SHA256SUMS no diretório download lista a soma de verificação de cada instalador, para você conferir depois de baixar.",
     "check_code": "sha256sum -c SHA256SUMS --ignore-missing",
     "other_h": "Outras versões",
-    "other_p": "O pacote para Android (.apk) e as versões anteriores estão na página de Releases do GitHub.",
+    "other_p": "As versões anteriores estão na página de Releases do GitHub.",
     "other_cta": "Abrir a página de Releases",
-    "manual_cta": "Veja as instruções de instalação no manual"
+    "manual_cta": "Veja as instruções de instalação no manual",
+    "mac": {
+      "h": "Abrir o aplicativo pela primeira vez no macOS",
+      "p": "Os pacotes do ServerMaster para macOS ainda não são assinados pela Apple, por isso o macOS bloqueia o aplicativo na primeira vez que você o abre. Libere-o somente se tiver certeza de que o pacote vem deste site ou da página oficial de versões no GitHub. Abra o .dmg, arraste o ServerMaster para a pasta \"Aplicativos\" e use um dos métodos abaixo.",
+      "m1_h": "Método 1: liberar em \"Privacidade e Segurança\" (recomendado)",
+      "m1": [
+        "Clique duas vezes no aplicativo. O macOS diz que não pode verificar o desenvolvedor ou que o aplicativo está danificado: clique em \"OK\" ou \"Concluído\". Nas versões recentes do macOS (Sequoia / Tahoe) não clique em \"Mover para o Lixo\".",
+        "Abra o menu Apple > Ajustes do Sistema > Privacidade e Segurança.",
+        "Role até a seção \"Segurança\", encontre o aviso sobre o aplicativo que acabou de ser bloqueado e clique em \"Abrir Mesmo Assim\" ao lado dele.",
+        "Digite a senha do seu Mac e confirme. Depois disso o aplicativo abre normalmente."
+      ],
+      "m2_h": "Método 2: remover a marca de quarentena no Terminal",
+      "m2_p": "Se \"Abrir Mesmo Assim\" não aparecer no método 1, ou o macOS disser que o aplicativo está danificado e não pode ser aberto, é porque o macOS marcou o arquivo baixado como em quarentena. Depois de arrastar o aplicativo para \"Aplicativos\", abra o \"Terminal\" e digite o comando abaixo, deixando um espaço no final. Ainda não pressione Return:",
+      "m2": [
+        "Abra a pasta \"Aplicativos\" e arraste o ícone do ServerMaster para a janela do Terminal; o Terminal completa o caminho.",
+        "Pressione Return, digite a senha do seu Mac (nada aparece enquanto você digita) e pressione Return de novo. Depois é só iniciar o aplicativo."
+      ],
+      "code": "sudo xattr -rd com.apple.quarantine "
+    }
   },
   "manual": {
     "title": "Manual",

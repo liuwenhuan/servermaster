@@ -185,3 +185,6 @@ pre.code .copy:hover{color:var(--fg)}
 .root ul{list-style:none;padding:0;margin:0;display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .root li a{display:block;border:1px solid var(--line2);border-radius:99px;padding:8px 20px}
 .root li a:hover{border-color:var(--acc)}
+
+.mac h3{font-size:17px;margin:18px 0 8px}.mac .callout{margin:10px 0 6px}.mac .steps{margin:8px 0 14px!important}
+.mac .steps strong{font-weight:500}
