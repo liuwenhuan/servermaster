@@ -1,0 +1,5 @@
+# the installers are uploaded to the web server, not committed
+*
+!.gitignore
+!README.txt
+!SHA256SUMS
