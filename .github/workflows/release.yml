@@ -141,10 +141,15 @@ jobs:
           path: out
           merge-multiple: true
 
-      - name: Release notes from CHANGELOG
+      - name: Release notes from CHANGELOG (English, then Chinese)
         run: |
           v="${TAG#v}"
-          awk -v h="## $v" '$0==h {on=1; next} on && /^## / {exit} on {print}' app-mygo/CHANGELOG.md > notes.md
+          section() { awk -v h="## $v" '$0==h {on=1; next} on && /^## / {exit} on {print}' "$1" 2>/dev/null || true; }
+          section app-mygo/CHANGELOG.en.md > en.md
+          section app-mygo/CHANGELOG.md > zh.md
+          : > notes.md
+          if [ -s en.md ]; then { echo "## English"; cat en.md; echo; } >> notes.md; fi
+          if [ -s zh.md ]; then { echo "## 中文"; cat zh.md; } >> notes.md; fi
           [ -s notes.md ] || echo "ServerMaster $v" > notes.md
           cat notes.md
 
